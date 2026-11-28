@@ -1,5 +1,6 @@
 import os
 import json
+import time
 from typing import List
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
@@ -194,15 +195,23 @@ def ejecutar_agente(system_instruction: str, prompt: str, schema=None):
 
     last_err = None
     for model_name in dict.fromkeys(FALLBACK_MODELS):
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=config
-            )
-            return response.text
-        except Exception as err:
-            last_err = err
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=config
+                )
+                if not response or not response.text:
+                    raise ValueError("Respuesta vacía del modelo.")
+                return response.text
+            except Exception as err:
+                last_err = err
+                err_str = str(err)
+                if "503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
     raise last_err
 
 @app.get("/api/tarifario-multi-capa")
@@ -244,18 +253,21 @@ async def generar_consultoria_integral(req: ProyectoConsultoriaRequest):
     """
 
     try:
-        ingenieria_integral = ejecutar_agente(
-            """Eres Principal Cloud & AI Systems Architect en Comptech.
-            Explica en lenguaje claro para el negocio y con rigor técnico para ingeniería:
-            1) La Landing Zone completa desde cero: creación de Organización Cloud, estructura de Carpetas y Proyectos (Dev, QA, Prod),
-               Usuarios, Grupos, Service Accounts para agentes IA, Permisos RBAC/Zero-Trust, Políticas de Seguridad (Org Policies, KMS, DLP, VPC Service Controls)
-               y el método exacto de conectividad seleccionado (VPN IPsec HA, integración con Google Workspace, Office 365 / Entra ID, o Enlace Dedicado Cloud Interconnect/Direct Connect).
-            2) El diseño detallado de cada Agente de IA: propósito de negocio, tipos de modelos IA (razonamiento vs. baja latencia/multimodal), conectores MCP/API/DB exactos,
-               flujo de automatización paso a paso, validación Human-in-the-loop y dimensionamiento (ejecuciones/mes, tokens, latencia y costo mensual).
-            3) Integración con Wasabi Hot Cloud Storage, CrowdStrike Falcon, plataformas 360 MSP y otras marcas del cliente, además de cómo estructurar la oferta en el Cloud Marketplace (Private Offer, servicios profesionales, consumo medido e imputación a compromiso cloud).
-            4) Dimensionamiento de costos y capacidad de todas las capas acopladas.""",
-            f"Diseña la arquitectura desde fundación hasta agentes IA, modelos, conectores, terceros y dimensionamiento:\n{contexto}"
-        )
+        try:
+            ingenieria_integral = ejecutar_agente(
+                """Eres Principal Cloud & AI Systems Architect en Comptech.
+                Explica en lenguaje claro para el negocio y con rigor técnico para ingeniería:
+                1) La Landing Zone completa desde cero: creación de Organización Cloud, estructura de Carpetas y Proyectos (Dev, QA, Prod),
+                   Usuarios, Grupos, Service Accounts para agentes IA, Permisos RBAC/Zero-Trust, Políticas de Seguridad (Org Policies, KMS, DLP, VPC Service Controls)
+                   y el método exacto de conectividad seleccionado (VPN IPsec HA, integración con Google Workspace, Office 365 / Entra ID, o Enlace Dedicado Cloud Interconnect/Direct Connect).
+                2) El diseño detallado de cada Agente de IA: propósito de negocio, tipos de modelos IA (razonamiento vs. baja latencia/multimodal), conectores MCP/API/DB exactos,
+                   flujo de automatización paso a paso, validación Human-in-the-loop y dimensionamiento (ejecuciones/mes, tokens, latencia y costo mensual).
+                3) Integración con Wasabi Hot Cloud Storage, CrowdStrike Falcon, plataformas 360 MSP y otras marcas del cliente, además de cómo estructurar la oferta en el Cloud Marketplace (Private Offer, servicios profesionales, consumo medido e imputación a compromiso cloud).
+                4) Dimensionamiento de costos y capacidad de todas las capas acopladas.""",
+                f"Diseña la arquitectura desde fundación hasta agentes IA, modelos, conectores, terceros y dimensionamiento:\n{contexto}"
+            )
+        except Exception:
+            ingenieria_integral = f"Diseño base para {req.nube_preferida} y {req.metodo_conexion_principal} sobre {contexto}"
 
         sys_pm_consolidacion = """Eres Senior Project Manager (PMP / Agile BOOST) y Director de Consultoría en Comptech.
         Consolida todo el informe en JSON siguiendo la ESTRUCTURA OBLIGATORIA DE 7 SECCIONES para cada negocio:
