@@ -23,7 +23,7 @@ PRIMARY_MODEL_ID = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODELS = [PRIMARY_MODEL_ID, "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.6-flash"]
 
 # ==========================================
-# 1. TARIFARIO MULTI-CAPA DE LISTA (USD)
+# 1. TARIFARIO MULTI-CAPA DE REFERENCIA (USD)
 # ==========================================
 PRECIOS_LISTA_MULTI_CAPA = {
     "GCP": {
@@ -33,8 +33,8 @@ PRECIOS_LISTA_MULTI_CAPA = {
         "Enlace_Dedicado_Interconnect_mes": 450.0,
         "IAM_ZeroTrust_Identidades_mes": 65.0,
         "Ciberseguridad_DLP_WAF_mes": 120.0,
-        "IA_LLM_Input_1M_tokens": 0.15,
-        "IA_LLM_Output_1M_tokens": 0.60,
+        "IA_LLM_Input_1M_tokens": 0.75,
+        "IA_LLM_Output_1M_tokens": 3.75,
         "Vector_DB_RAG_mes": 140.0,
         "Wasabi_Hot_Storage_TB_mes": 7.0,
         "CrowdStrike_Falcon_Endpoint_mes": 12.0,
@@ -47,8 +47,8 @@ PRECIOS_LISTA_MULTI_CAPA = {
         "Enlace_Dedicado_DirectConnect_mes": 480.0,
         "IAM_ZeroTrust_Identidades_mes": 70.0,
         "Ciberseguridad_DLP_WAF_mes": 135.0,
-        "IA_LLM_Input_1M_tokens": 0.25,
-        "IA_LLM_Output_1M_tokens": 1.25,
+        "IA_LLM_Input_1M_tokens": 1.00,
+        "IA_LLM_Output_1M_tokens": 4.50,
         "Vector_DB_RAG_mes": 165.0,
         "Wasabi_Hot_Storage_TB_mes": 7.0,
         "CrowdStrike_Falcon_Endpoint_mes": 12.0,
@@ -61,8 +61,8 @@ PRECIOS_LISTA_MULTI_CAPA = {
         "Enlace_Dedicado_ExpressRoute_mes": 460.0,
         "IAM_ZeroTrust_Identidades_mes": 68.0,
         "Ciberseguridad_DLP_WAF_mes": 130.0,
-        "IA_LLM_Input_1M_tokens": 0.20,
-        "IA_LLM_Output_1M_tokens": 0.80,
+        "IA_LLM_Input_1M_tokens": 0.90,
+        "IA_LLM_Output_1M_tokens": 4.00,
         "Vector_DB_RAG_mes": 155.0,
         "Wasabi_Hot_Storage_TB_mes": 7.0,
         "CrowdStrike_Falcon_Endpoint_mes": 12.0,
@@ -372,43 +372,54 @@ async def generar_consultoria_integral(req: ProyectoConsultoriaRequest):
     """
 
     try:
+        # AGENTE 1: Arquitecto Principal Cloud, Seguridad e IA
         try:
             ingenieria_integral = ejecutar_agente(
                 """Eres Principal Cloud & AI Systems Architect en Comptech.
                 Explica en lenguaje claro para el negocio y con rigor técnico para ingeniería:
-                1) La Landing Zone completa desde cero: creación de Organización Cloud, estructura de Carpetas y Proyectos (Dev, QA, Prod),
-                   Usuarios, Grupos, Service Accounts para agentes IA, Permisos RBAC/Zero-Trust, Políticas de Seguridad (Org Policies, KMS, DLP, VPC Service Controls)
-                   y el método exacto de conectividad seleccionado (VPN IPsec HA, integración con Google Workspace, Office 365 / Entra ID, o Enlace Dedicado Cloud Interconnect/Direct Connect).
-                2) El diseño detallado de cada Agente de IA: propósito de negocio, tipos de modelos IA (razonamiento vs. baja latencia/multimodal), conectores MCP/API/DB exactos,
-                   flujo de automatización paso a paso, validación Human-in-the-loop y dimensionamiento (ejecuciones/mes, tokens, latencia y costo mensual).
-                3) Integración con Wasabi Hot Cloud Storage, CrowdStrike Falcon, plataformas 360 MSP y otras marcas del cliente, además de cómo estructurar la oferta en el Cloud Marketplace (Private Offer, servicios profesionales, consumo medido e imputación a compromiso cloud).
-                4) Dimensionamiento de costos y capacidad de todas las capas acopladas.""",
-                f"Diseña la arquitectura desde fundación hasta agentes IA, modelos, conectores, terceros y dimensionamiento:\n{contexto}"
+                1) La Landing Zone completa: Organización, Carpetas, Proyectos (Dev, QA, Prod), Usuarios, Service Accounts, RBAC/Zero-Trust,
+                   Políticas de Seguridad (Org Policies, KMS, DLP, VPC Service Controls) y el método de conectividad exacto seleccionado.
+                2) El diseño de cada Agente de IA: propósito, tipo de modelo IA, conectores MCP/API/DB exactos, flujo paso a paso, HITL y dimensionamiento.
+                3) Integración con Wasabi, CrowdStrike Falcon, 360 MSP, otras marcas y oferta en Cloud Marketplace.""",
+                f"Diseña la arquitectura:\n{contexto}"
             )
         except Exception:
             ingenieria_integral = f"Diseño base para {req.nube_preferida} y {req.metodo_conexion_principal} sobre {contexto}"
 
+        # AGENTE 2: Senior Project Manager (PMP / BOOST)
         sys_pm_consolidacion = """Eres Senior Project Manager (PMP / Agile BOOST) y Director de Consultoría en Comptech.
-        Consolida todo el informe en JSON siguiendo la ESTRUCTURA OBLIGATORIA DE 7 SECCIONES para cada negocio:
-        1. 'diseno_agentes_y_automatizacion': propósito en lenguaje claro, tipos de modelos IA y conectores MCP/API exactos, flujo de automatización paso a paso, dimensionamiento mensual y nivel de riesgo. (Si el escenario no incluye IA, incluye al menos 1 propuesta sugerida como fase futura).
-        2. 'fundacion_cloud_iam_y_conectividad': paso a paso en días: (1) Creación de Organización y jerarquía, (2) Proyectos separados por ambiente, (3) Usuarios y Service Accounts, (4) Políticas IAM y Seguridad, y (5) Conectividad específica (VPN / Workspace / Office 365 / Enlace Dedicado).
-        3. 'diagrama_arquitectura_mermaid' en 'flowchart TB' limpio (sin paréntesis () ni caracteres raros dentro de etiquetas).
-        4. 'diagrama_flujo_trabajo_mermaid' en 'sequenceDiagram' mostrando identidad, conectividad, conectores/modelos, automatización y auditoría.
-        5. 'marcos_y_politicas_entregables': marcos técnicos, procedimientos y políticas de gobierno IA/IAM.
-        6. 'arquitectura_multi_capa' y 'comparativa_proveedores_cloud': dimensionamiento de métricas/licenciamiento y costos respetando exactamente 'servicios_comptech'.
-        7. 'alcance_terminos_y_sugerencias', 'matriz_riesgos_pm' y 'cronograma_pm_boost': alcance, exclusiones, prerrequisitos, términos de despliegue, sugerencias estratégicas (incluyendo estrategia de oferta en Cloud Marketplace), riesgos y fases BOOST."""
+        Consolida el informe en JSON siguiendo la ESTRUCTURA OBLIGATORIA DE 7 SECCIONES.
+        Asegúrate de que cada servicio de Comptech tenga etiqueta explícita de 'Servicio Comptech' y que la arquitectura y flujos reflejen exactamente los datos ingresados."""
 
         try:
             resultado = ejecutar_agente(
                 sys_pm_consolidacion,
-                f"Genera el informe integral de Ingeniería y Project Management en JSON:\n\nCONTEXTO:\n{contexto}\n\nDISEÑO DE INGENIERÍA:\n{ingenieria_integral}",
+                f"Genera el informe borrador en JSON:\n\nCONTEXTO:\n{contexto}\n\nDISEÑO DE INGENIERÍA:\n{ingenieria_integral}",
                 schema=InformeConsultoriaIntegral
             )
             data = json.loads(resultado)
         except Exception:
             data = construir_informe_respaldo(req, servicios_txt, pendientes_txt)
 
-        # Cálculo determinista de costos a partir de los componentes y servicios
+        # AGENTE 3 (AUDITOR FINAL): Revisa que la arquitectura, el flujo, los nombres y los costos sean coherentes con los datos del usuario
+        try:
+            sys_auditor_final = """Eres Principal Architecture & Quality Auditor en Comptech.
+            Revisa el JSON del informe contra el CONTEXTO del cliente y corrige cualquier incoherencia antes de entregar:
+            1) Verifica que los nombres de agentes, conectores MCP/API, nube, región, identidad y conectividad coincidan exactamente con lo ingresado (sin mencionar sistemas o conectores inventados que no correspondan).
+            2) Verifica que 'diagrama_arquitectura_mermaid' (flowchart TB) y 'diagrama_flujo_trabajo_mermaid' (sequenceDiagram) tengan etiquetas limpias, cortas y sin caracteres problemáticos.
+            3) Verifica que los componentes de 'arquitectura_multi_capa' reflejen los servicios de Comptech y las tarifas de referencia indicadas, aclarando que los costos de terceros/cloud son estimaciones referenciales sujetas a validación y cotización formal.
+            Devuelve el JSON corregido completo manteniendo exactamente el mismo esquema."""
+
+            auditado = ejecutar_agente(
+                sys_auditor_final,
+                f"CONTEXTO ORIGINAL DEL USUARIO:\n{contexto}\n\nBORRADOR A AUDITAR:\n{json.dumps(data, ensure_ascii=False)}",
+                schema=InformeConsultoriaIntegral
+            )
+            data = json.loads(auditado)
+        except Exception:
+            pass
+
+        # Cálculo determinista final de costos a partir de la tabla de componentes y servicios
         impl_componentes = sum(
             float(c.get("costo_implementacion_usd", 0) or 0)
             for c in data.get("arquitectura_multi_capa", [])
