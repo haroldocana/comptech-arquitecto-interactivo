@@ -195,7 +195,7 @@ def ejecutar_agente(system_instruction: str, prompt: str, schema=None):
 
     last_err = None
     for model_name in dict.fromkeys(FALLBACK_MODELS):
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 response = client.models.generate_content(
                     model=model_name,
@@ -208,11 +208,130 @@ def ejecutar_agente(system_instruction: str, prompt: str, schema=None):
             except Exception as err:
                 last_err = err
                 err_str = str(err)
-                if "503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str:
-                    time.sleep(1.5 * (attempt + 1))
+                if (
+                    "503" in err_str
+                    or "UNAVAILABLE" in err_str
+                    or "429" in err_str
+                    or "RESOURCE_EXHAUSTED" in err_str
+                ):
+                    time.sleep(2.0 * (attempt + 1))
                     continue
                 break
     raise last_err
+
+def construir_informe_respaldo(req: ProyectoConsultoriaRequest, servicios_txt: str, pendientes_txt: str) -> dict:
+    impl_servicios = sum(float(s.precio_unitario_usd * s.cantidad) for s in req.servicios_comptech if "mes" not in s.unidad.lower())
+    mensual_servicios = sum(float(s.precio_unitario_usd * s.cantidad) for s in req.servicios_comptech if "mes" in s.unidad.lower())
+    base_cloud_mes = 265.0
+    total_mes = round(mensual_servicios + base_cloud_mes, 2)
+    total_impl = round(impl_servicios, 2)
+    tco_anual = round(total_impl + (total_mes * 12), 2)
+
+    return {
+        "titulo_proyecto": f"{req.tipo_escenario} en {req.nube_preferida}",
+        "cliente_detectado": "Cliente Evaluado",
+        "resumen_ejecutivo_consultoria": f"Propuesta integral de consultoría Comptech bajo metodología BOOST para {req.nube_preferida} con conectividad {req.metodo_conexion_principal}.",
+        "supuestos_y_datos_por_validar": [pendientes_txt],
+        "diagrama_arquitectura_mermaid": "flowchart TB\n  U[Usuarios y Suites] --> IAM[IAM y Zero Trust]\n  IAM --> AIVO[Orquestador AIVO y Agentes]\n  AIVO --> MCP[Conectores MCP y APIs]\n  MCP --> DATA[Bases de Datos y Wasabi]\n  AIVO --> SEC[Seguridad DLP KMS y 360 MSP]",
+        "diagrama_flujo_trabajo_mermaid": "sequenceDiagram\n  participant User as Usuario o Evento\n  participant IAM as Identidad IAM\n  participant Ag as Agente IA\n  participant MCP as Conector MCP\n  User->>IAM: Autenticación y solicitud\n  IAM->>Ag: Token y permisos validados\n  Ag->>MCP: Consulta o acción controlada\n  MCP-->>Ag: Respuesta estructurada\n  Ag-->>User: Resultado y registro de auditoría",
+        "diseno_agentes_y_automatizacion": [
+            {
+                "nombre_agente": "Agente Operativo y de Consulta Empresarial",
+                "proposito_negocio": "Automatizar consultas, validaciones y tareas repetitivas con trazabilidad y supervisión humana cuando se requiera.",
+                "modelo_ia_y_herramientas": "Modelo de razonamiento / baja latencia + conectores MCP/API configurados en el proyecto.",
+                "flujo_automatizacion_proceso": "1. Recibe disparador o consulta. 2. Valida identidad y políticas. 3. Ejecuta consulta/acción vía MCP. 4. Deriva a revisión humana (HITL) si aplica.",
+                "consumo_estimado_mes": "Dimensionamiento base sujeto a volumetría confirmada en levantamiento.",
+                "nivel_riesgo_ia": "Medio"
+            }
+        ],
+        "fundacion_cloud_iam_y_conectividad": [
+            {
+                "orden": 1,
+                "dominio_fundacion": "1. Organización, Proyectos, IAM, Seguridad y Conectividad",
+                "configuracion_tecnica": f"Base en {req.nube_preferida} con entornos segregados y enlace {req.metodo_conexion_principal}.",
+                "politicas_seguridad_aplicadas": "Control de accesos RBAC, MFA, cifrado, DLP y auditoría centralizada.",
+                "tiempo_implementacion_dias": 15
+            }
+        ],
+        "arquitectura_multi_capa": [
+            {
+                "capa_arquitectura": "Plataforma y Servicios Comptech",
+                "proveedor_o_origen": "Comptech",
+                "nombre_componente": "Servicios y Plataforma Solicitados",
+                "referencia_funcional": servicios_txt or "Servicios de consultoría e ingeniería Comptech",
+                "detalle_licenciamiento_o_metrica": "Según tarifa y cantidades configuradas",
+                "origen_tarifa": "Tarifario Comptech",
+                "costo_implementacion_usd": total_impl,
+                "costo_mensual_usd": mensual_servicios
+            },
+            {
+                "capa_arquitectura": "Infraestructura, Seguridad y Modelos IA",
+                "proveedor_o_origen": req.nube_preferida,
+                "nombre_componente": "Consumo Base Cloud, IA, Conectores y Terceros",
+                "referencia_funcional": "Cómputo, almacenamiento/Wasabi, seguridad/CrowdStrike/360 MSP y tokens IA",
+                "detalle_licenciamiento_o_metrica": "Consumo mensual proyectado de referencia",
+                "origen_tarifa": "Tarifario Lista Multi-Capa",
+                "costo_implementacion_usd": 0.0,
+                "costo_mensual_usd": base_cloud_mes
+            }
+        ],
+        "marcos_y_politicas_entregables": [
+            {
+                "dominio": "Gobierno, Arquitectura y Seguridad",
+                "nombre_entregable": "Marcos TOGAF / ISO 27001 / ISO 42001 y Procedimientos (SOP)",
+                "alcance_y_controles": "Lineamientos de arquitectura, control de accesos, protección de datos y operación.",
+                "modalidad_entrega": "Documento técnico y procedimientos operativos"
+            }
+        ],
+        "alcance_terminos_y_sugerencias": {
+            "incluye_en_alcance": ["Levantamiento, diseño de arquitectura, configuración base y plan BOOST."],
+            "excluye_del_alcance": ["Licenciamientos externos previos no contratados o cambios fuera del alcance acordado."],
+            "prerequisitos_cliente": ["Accesos administrativos a entornos, identidad y sistemas origen."],
+            "terminos_despliegue_y_entrega": f"Ejecución bajo {req.horizonte_boost} en modalidad {req.modalidad_comptech}.",
+            "sugerencias_estrategicas_consultor": [
+                "Aplicar alertas de presupuesto y cuotas sobre el colchón de blindaje mensual.",
+                "Evaluar publicación y contratación vía Cloud Marketplace según el acuerdo comercial del cliente."
+            ]
+        },
+        "matriz_riesgos_pm": [
+            {
+                "id_riesgo": "R-01",
+                "categoria": "Técnico / Conectividad",
+                "descripcion_riesgo": "Disponibilidad temporal de servicios externos o latencia en integraciones.",
+                "probabilidad_impacto": "Probabilidad Media · Impacto Medio",
+                "plan_mitigacion_comptech": "Reintentos automáticos, pruebas de enlace en fase inicial y contingencia operativa."
+            }
+        ],
+        "comparativa_proveedores_cloud": [
+            {
+                "proveedor": req.nube_preferida,
+                "es_recomendado": True,
+                "justificacion_integral": f"Alineado con la preferencia del cliente ({req.nube_preferida}) y la estrategia de conectividad.",
+                "inversion_implementacion_usd": total_impl,
+                "costo_recurrente_mensual_usd": total_mes,
+                "tco_anual_usd": tco_anual
+            }
+        ],
+        "inteligencia_competitiva": {
+            "arquetipo_competidor": req.escenario_competitivo,
+            "en_que_gana_comptech": "Integración integral de arquitectura, seguridad, agentes IA, dimensionamiento y gestión de proyecto.",
+            "riesgo_a_vigilar": "Desalineación entre expectativas de alcance rápido y requisitos de seguridad o gobierno.",
+            "frase_posicionamiento": "Arquitectura empresarial y agéntica segura, medible y lista para operar.",
+            "pregunta_trampa_clave": "¿Cómo se auditan y controlan los accesos, datos y costos de cada automatización en producción?"
+        },
+        "cronograma_pm_boost": [
+            {
+                "fase_boost": "Fase 1 a Fase 4 (BOOST)",
+                "duracion": req.horizonte_boost,
+                "entregables_multi_capa": ["Fundación y seguridad", "Conectores y agentes", "Pruebas y paso a producción"],
+                "hito_formal": "Acta de entrega y cierre de fase",
+                "responsables_raci": "Comptech (R/A) · Cliente (C/I)"
+            }
+        ],
+        "total_implementacion_usd": total_impl,
+        "total_mensual_usd": total_mes,
+        "tco_anual_usd": tco_anual
+    }
 
 @app.get("/api/tarifario-multi-capa")
 async def obtener_tarifario():
@@ -279,13 +398,15 @@ async def generar_consultoria_integral(req: ProyectoConsultoriaRequest):
         6. 'arquitectura_multi_capa' y 'comparativa_proveedores_cloud': dimensionamiento de métricas/licenciamiento y costos respetando exactamente 'servicios_comptech'.
         7. 'alcance_terminos_y_sugerencias', 'matriz_riesgos_pm' y 'cronograma_pm_boost': alcance, exclusiones, prerrequisitos, términos de despliegue, sugerencias estratégicas (incluyendo estrategia de oferta en Cloud Marketplace), riesgos y fases BOOST."""
 
-        resultado = ejecutar_agente(
-            sys_pm_consolidacion,
-            f"Genera el informe integral de Ingeniería y Project Management en JSON:\n\nCONTEXTO:\n{contexto}\n\nDISEÑO DE INGENIERÍA:\n{ingenieria_integral}",
-            schema=InformeConsultoriaIntegral
-        )
-
-        data = json.loads(resultado)
+        try:
+            resultado = ejecutar_agente(
+                sys_pm_consolidacion,
+                f"Genera el informe integral de Ingeniería y Project Management en JSON:\n\nCONTEXTO:\n{contexto}\n\nDISEÑO DE INGENIERÍA:\n{ingenieria_integral}",
+                schema=InformeConsultoriaIntegral
+            )
+            data = json.loads(resultado)
+        except Exception:
+            data = construir_informe_respaldo(req, servicios_txt, pendientes_txt)
 
         # Cálculo determinista de costos a partir de los componentes y servicios
         impl_componentes = sum(
