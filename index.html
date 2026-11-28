@@ -491,7 +491,7 @@
             </div>
           </div>
 
-          <div class="diagram-viewport border border-gray-200 rounded-xl p-4 min-h-[340px] flex items-center justify-center">
+          <div class="diagram-viewport border border-gray-200 rounded-xl p-4 min-h-[420px] flex items-center justify-center">
             <div id="archRender" class="transition-transform origin-center"></div>
           </div>
 
@@ -520,7 +520,7 @@
             </div>
           </div>
 
-          <div class="diagram-viewport border border-gray-200 rounded-xl p-4 min-h-[300px] flex items-center justify-center">
+          <div class="diagram-viewport border border-gray-200 rounded-xl p-4 min-h-[420px] flex items-center justify-center">
             <div id="flowRender" class="transition-transform origin-center"></div>
           </div>
         </div>
@@ -916,29 +916,39 @@
     function descargarPNG(containerId, filename) {
       const svg = document.getElementById(containerId).querySelector('svg');
       if (!svg) return alert("No hay diagrama renderizado para exportar a PNG.");
+
       const serializer = new XMLSerializer();
       let svgStr = serializer.serializeToString(svg);
       if (!svgStr.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
         svgStr = svgStr.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
       }
+
+      const bbox = svg.getBBox ? svg.getBBox() : { width: 1200, height: 650 };
+      const baseW = Math.max(bbox.width || 1200, 950);
+      const baseH = Math.max(bbox.height || 650, 520);
+      const scale = 3;
+
       const img = new Image();
       const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(svgBlob);
+
       img.onload = function() {
         const canvas = document.createElement('canvas');
-        canvas.width = (img.width || 900) * 2;
-        canvas.height = (img.height || 500) * 2;
+        canvas.width = Math.round(baseW * scale);
+        canvas.height = Math.round(baseH * scale);
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
         canvas.toBlob(function(blob) {
+          const pngUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
+          a.href = pngUrl;
           a.download = filename;
           a.click();
-          URL.revokeObjectURL(url);
-        }, 'image/png');
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, 'image/png', 1.0);
       };
       img.src = url;
     }
@@ -949,6 +959,19 @@
         const cleanCode = code.replace(/```mermaid/g, '').replace(/```/g, '').trim();
         const { svg } = await mermaid.render(uid, cleanCode);
         el.innerHTML = svg;
+
+        const svgEl = el.querySelector('svg');
+        if (svgEl) {
+          svgEl.removeAttribute('width');
+          svgEl.removeAttribute('height');
+          svgEl.style.width = '1150px';
+          svgEl.style.maxWidth = 'none';
+          svgEl.style.height = 'auto';
+          svgEl.style.minHeight = '420px';
+          svgEl.style.background = '#ffffff';
+          svgEl.style.borderRadius = '12px';
+          svgEl.style.padding = '12px';
+        }
       } catch (err) {
         el.innerHTML = `<pre class="text-xs text-red-600 p-3 bg-red-50 rounded">${code}</pre>`;
       }
