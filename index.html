@@ -41,6 +41,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 no-print">
+        <button onclick="exportarPresentacionPPT()" id="btnPpt" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-semibold hover:bg-amber-100">📊 Presentación (.PPT)</button>
         <button onclick="exportarDoc()" id="btnDoc" class="hidden px-3.5 py-2 rounded-xl border border-violet-300 bg-violet-50 text-violet-900 text-xs font-semibold hover:bg-violet-100">📄 Descargar (.DOC)</button>
         <button onclick="exportarMarkdown()" id="btnMd" class="hidden px-3.5 py-2 rounded-xl border border-gray-300 text-xs font-semibold hover:bg-gray-50">⬇️ Informe (.MD)</button>
         <button onclick="window.print()" id="btnPdf" class="hidden btn-primary px-4 py-2 rounded-xl text-xs font-semibold shadow-sm">🖨️ Imprimir / PDF</button>
@@ -131,7 +132,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Empresa / Cliente</label>
-              <input type="text" id="cli_empresa" value="Corporación Financiera y Logística del Sur" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <input type="text" id="cli_empresa" value="Corporación Financiera y Logística del Sur" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Usuarios Totales / Concurrentes</label>
@@ -142,7 +143,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Nube Principal</label>
-              <select id="nube_preferida" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <select id="nube_preferida" onchange="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
                 <option value="GCP">Google Cloud (GCP)</option>
                 <option value="AWS">Amazon Web Services (AWS)</option>
                 <option value="Azure">Microsoft Azure</option>
@@ -192,6 +193,88 @@
           </div>
         </div>
 
+        <!-- NUEVO MÓDULO: WORKSPACE VS MICROSOFT 365, MIGRACIÓN Y CIBERSEGURIDAD / SIEM-SOAR -->
+        <div class="border border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40 space-y-2.5">
+          <div class="text-xs font-bold text-indigo-950">⚖️ Comparativa Workspace vs. Microsoft 365, Migración y Ciberseguridad / SIEM-SOAR</div>
+          <div class="help-box">
+            <b>Guía rápida:</b> Configura licencias de <b>Google Workspace</b> vs. <b>Microsoft 365</b> (capacidad, adopción, costos, administración y migración bidireccional) y compara <b>CrowdStrike Falcon</b> (SOC / respuesta a incidentes), <b>Datadog</b>, <b>Wiz</b> y <b>SIEM/SOAR</b> frente a otras marcas o al estado actual del cliente.
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Licencias Google Workspace (USD/usuario/mes)</label>
+              <input type="number" id="gw_precio_usuario" value="14" step="0.5" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Licencias Microsoft 365 (USD/usuario/mes)</label>
+              <input type="number" id="m365_precio_usuario" value="22" step="0.5" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Usuarios a Licenciar / Migrar</label>
+              <input type="number" id="suite_usuarios_count" value="250" min="1" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Ruta de Migración de Suite</label>
+              <select id="ruta_migracion_suite" onchange="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+                <option value="Microsoft 365 -> Google Workspace">Microsoft 365 → Google Workspace</option>
+                <option value="Google Workspace -> Microsoft 365">Google Workspace → Microsoft 365</option>
+                <option value="Coexistencia Híbrida / Sin Migración">Coexistencia / Sin Migración</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Herramienta Actual del Cliente</label>
+              <input type="text" id="herramienta_actual_cliente" value="Antivirus tradicional + logs dispersos" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-600">Marcas a Comparar vs. Stack</label>
+              <input type="text" id="marcas_comparar_sec" value="Palo Alto Cortex / SentinelOne / Splunk / Defender" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- NUEVO MÓDULO DEDICADO: DIMENSIONAMIENTO WIZ + GOOGLE SECOPS (INGESTA GB Y LISTA GOOGLE) -->
+        <div class="border border-emerald-300 rounded-xl p-3.5 bg-emerald-50/40 space-y-2.5">
+          <div class="text-xs font-bold text-emerald-950">📡 Dimensionamiento Dedicado: Wiz (Multinube) & Google SecOps (Ingesta GB)</div>
+          <div class="help-box">
+            <b>Guía rápida:</b> Calcula el dimensionamiento y costo según la <b>ingesta diaria de logs en GB</b> para <b>Google SecOps (lista de precios de Google)</b> y el alcance de <b>Wiz</b> (CSPM/CNAPP/DSPM/AI-SPM) frente a otras marcas, con integración si el cliente no cuenta con estas herramientas.
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-700">Ingesta Diaria SecOps (GB / día)</label>
+              <input type="number" id="secops_gb_dia" value="100" min="1" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-700">Tier Lista Google SecOps</label>
+              <select id="secops_tier" onchange="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+                <option value="Enterprise" selected>Enterprise ($2.40 / GB / año · SOAR + UEBA)</option>
+                <option value="Standard">Standard ($1.95 / GB / año · SIEM + SOAR)</option>
+                <option value="Enterprise Plus">Enterprise Plus ($4.60 / GB / año · Hunt)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-700">Cuentas / Cargas Cloud en Wiz</label>
+              <input type="number" id="wiz_cargas_count" value="25" min="1" oninput="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-gray-700">Estado Actual en el Cliente</label>
+              <select id="wiz_secops_estado_cliente" onchange="recalcularModulosEspecializados()" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">
+                <option value="No tiene estas herramientas (Integración desde cero)">No las tiene (Integrar desde cero)</option>
+                <option value="Reemplazo / Evolución de herramienta actual">Reemplazar / Evolucionar actual</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <!-- WASABI, CROWDSTRIKE, 360 MSP, OTRAS MARCAS Y MARKETPLACE -->
         <div class="border border-violet-200 rounded-xl p-3.5 bg-violet-50/30 space-y-2.5">
           <div class="text-xs font-bold text-violet-950">🧩 Wasabi, CrowdStrike, 360 MSP, Otras Marcas y Marketplace</div>
@@ -206,7 +289,7 @@
             </label>
             <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-white cursor-pointer">
               <input type="checkbox" id="plat_crowdstrike" checked class="accent-violet-700">
-              <span><b>CrowdStrike Falcon</b> (EDR / XDR / Identity / Cloud / MDR / Telemetría y respuesta)</span>
+              <span><b>CrowdStrike Falcon</b> (EDR / XDR / Identity / Cloud / MDR / SOC y Respuesta a Incidentes)</span>
             </label>
             <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-white cursor-pointer">
               <input type="checkbox" id="plat_360msp" checked class="accent-violet-700">
@@ -216,7 +299,7 @@
 
           <div>
             <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Otras Marcas / Sistemas del Cliente y Tipo de Integración</label>
-            <input type="text" id="otras_marcas_cliente" value="SAP / Odoo, Microsoft Defender / SentinelOne / Bitdefender, SharePoint / Drive, SQL/Oracle (Lectura RAG + MCP controlado)" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            <input type="text" id="otras_marcas_cliente" value="SAP / Odoo, Datadog, Wiz, Google SecOps, SharePoint / Drive, SQL/Oracle (Lectura RAG + MCP controlado)" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -352,7 +435,7 @@
           <input type="text" id="lic_detalle" value="Tienen Workspace/M365; cotizar consumo Cloud, DB, Tokens LLM, Enlaces, Conectores MCP y Wasabi/CrowdStrike" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
           <div class="flex items-center justify-between gap-2 pt-1">
             <label class="text-[11px] font-semibold text-gray-700">Colchón / Blindaje Consumo Mensual (%)</label>
-            <input type="number" id="blindaje_pct" value="15" min="0" max="50" class="w-20 border rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-violet-900">
+            <input type="number" id="blindaje_pct" value="15" min="0" max="50" oninput="recalcularModulosEspecializados()" class="w-20 border rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-violet-900">
           </div>
         </div>
 
@@ -388,7 +471,7 @@
     </aside>
 
     <!-- ==========================================
-         PANEL DERECHO: BUSCADOR DE CONSULTAS + INFORME INTEGRAL
+         PANEL DERECHO: BUSCADOR DE CONSULTAS + MÓDULOS ESPECIALIZADOS + INFORME INTEGRAL
     =========================================== -->
     <section class="lg:col-span-7 space-y-6">
 
@@ -411,6 +494,68 @@
         />
 
         <div id="listaConsultasGuardadas" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+      </div>
+
+      <!-- MÓDULO ESPECIALIZADO 1: WORKSPACE VS MICROSOFT 365 + MIGRACIÓN + CIBERSEGURIDAD / SIEM-SOAR -->
+      <div class="card p-6 space-y-4 border-l-4 border-l-indigo-700" id="moduloSuitesSeguridad">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Módulo Especializado · Suites, Migración y Ciberseguridad</span>
+            <h2 class="text-lg font-bold">Comparativa Workspace vs. Microsoft 365, Migración y CrowdStrike / Datadog / Wiz / SIEM-SOAR</h2>
+          </div>
+          <button type="button" onclick="exportarPresentacionPPT()" class="no-print px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 text-xs font-semibold hover:bg-amber-200">
+            📊 Exportar PPT de Comparativa y Protección
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-indigo-50 border-b text-indigo-950">
+              <tr>
+                <th class="p-2.5">Eje de Evaluación</th>
+                <th class="p-2.5">Google Workspace</th>
+                <th class="p-2.5">Microsoft 365</th>
+              </tr>
+            </thead>
+            <tbody id="tablaSuiteBody" class="divide-y"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-violet-50/60 border border-violet-200 rounded-xl p-3.5 text-xs" id="boxMigracionSuite"></div>
+
+        <div class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-gray-50 border-b text-gray-700">
+              <tr>
+                <th class="p-2.5">Plataforma / Enfoque</th>
+                <th class="p-2.5">Alcance SOC, Respuesta, Observabilidad o SIEM/SOAR</th>
+                <th class="p-2.5">Ventaja vs. Otras Marcas y Estado del Cliente</th>
+              </tr>
+            </thead>
+            <tbody id="tablaSecOpsBrandsBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MÓDULO ESPECIALIZADO 2: DIMENSIONAMIENTO WIZ + GOOGLE SECOPS (INGESTA GB Y LISTA GOOGLE) + ARQUITECTURA DE PROTECCIÓN -->
+      <div class="card p-6 space-y-4 border-l-4 border-l-emerald-600" id="moduloDimensionamientoWizSecOps">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Módulo Dedicado · Dimensionamiento Wiz y Google SecOps</span>
+            <h2 class="text-lg font-bold">Cálculo por Ingesta GB (Lista Google), Beneficios y Arquitectura de Protección Corporativa</h2>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs no-print">
+            <button onclick="descargarSVG('proteccionDiagramRender', 'arquitectura-proteccion-corporativa.svg')" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg font-semibold">SVG</button>
+            <button onclick="descargarPNG('proteccionDiagramRender', 'arquitectura-proteccion-corporativa.png')" class="px-2.5 py-1 bg-indigo-100 text-indigo-900 rounded-lg font-semibold">PNG</button>
+          </div>
+        </div>
+
+        <div id="kpisWizSecOps" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+        <div id="beneficiosWizSecOpsBox" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950"></div>
+
+        <div class="diagram-viewport border border-gray-200 rounded-xl p-4 min-h-[380px] flex items-center justify-center">
+          <div id="proteccionDiagramRender" class="transition-transform origin-center"></div>
+        </div>
       </div>
 
       <div id="emptyState" class="card p-16 text-center">
@@ -659,10 +804,17 @@
     mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: { primaryColor: '#ede9fe', primaryTextColor: '#1e1b4b', primaryBorderColor: '#6d28d9', lineColor: '#5b21b6', secondaryColor: '#f8fafc', tertiaryColor: '#f1f5f9' } });
 
     const fmt = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-    const zoomLevels = { archRender: 1, flowRender: 1 };
+    const fmtDec = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    const zoomLevels = { archRender: 1, flowRender: 1, proteccionDiagramRender: 1 };
     const STORAGE_KEY_CONSULTAS = 'comptech_consultas_guardadas_v1';
     let informeActual = null;
     let tipoEscenarioActual = "Proyecto Combinado Integral (Fundación + Migración + Agentes IA + IAM)";
+
+    const SECOPS_LIST_PRICE_PER_GB_YEAR = {
+      "Standard": 1.95,
+      "Enterprise": 2.40,
+      "Enterprise Plus": 4.60
+    };
 
     let agentesDiseno = [
       {
@@ -715,90 +867,138 @@
       }
     };
 
-    function obtenerConsultasGuardadas() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY_CONSULTAS) || '[]');
-      } catch (e) {
-        return [];
-      }
-    }
+    function obtenerMetricasEspecializadas() {
+      const usuarios = Math.max(1, parseFloat(document.getElementById('suite_usuarios_count')?.value) || 250);
+      const gwPrecio = Math.max(0, parseFloat(document.getElementById('gw_precio_usuario')?.value) || 14);
+      const m365Precio = Math.max(0, parseFloat(document.getElementById('m365_precio_usuario')?.value) || 22);
+      const rutaMigracion = document.getElementById('ruta_migracion_suite')?.value || "Microsoft 365 -> Google Workspace";
+      const herramientaActual = document.getElementById('herramienta_actual_cliente')?.value || "Herramienta actual";
+      const marcasComparar = document.getElementById('marcas_comparar_sec')?.value || "Otras marcas del mercado";
 
-    function guardarConsultaEnHistorial(d) {
-      if (!d) return;
-      const blindajePct = parseFloat(document.getElementById('blindaje_pct')?.value) || 15;
-      const consumoMensualBlindado = (d.total_mensual_usd || 0) * (1 + blindajePct / 100);
-      const tcoBlindadoAnio1 = (d.total_implementacion_usd || 0) + (consumoMensualBlindado * 12);
+      const gbDia = Math.max(1, parseFloat(document.getElementById('secops_gb_dia')?.value) || 100);
+      const tierSecOps = document.getElementById('secops_tier')?.value || "Enterprise";
+      const tarifaAnualGB = SECOPS_LIST_PRICE_PER_GB_YEAR[tierSecOps] || 2.40;
+      const gbAnio = gbDia * 365;
+      const secOpsAnualLista = gbAnio * tarifaAnualGB;
+      const secOpsMensualLista = secOpsAnualLista / 12;
 
-      const consultas = obtenerConsultasGuardadas();
-      const nuevoRegistro = {
-        id: 'cons_' + Date.now(),
-        fecha: new Date().toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }),
-        cliente: d.cliente_detectado || document.getElementById('cli_empresa')?.value || 'Cliente',
-        titulo: d.titulo_proyecto || 'Consultoría Comptech',
-        escenario: tipoEscenarioActual || '',
-        nube: document.getElementById('nube_preferida')?.value || '',
-        resumenCostos: `Impl: ${fmt(d.total_implementacion_usd)} · Blindado: ${fmt(consumoMensualBlindado)}/mes · TCO: ${fmt(tcoBlindadoAnio1)}`,
-        informe: d
+      const wizCargas = Math.max(1, parseFloat(document.getElementById('wiz_cargas_count')?.value) || 25);
+      const wizMensualRef = wizCargas * 18; // estimación referencial por carga/cuenta
+      const estadoCliente = document.getElementById('wiz_secops_estado_cliente')?.value || "No tiene estas herramientas (Integración desde cero)";
+
+      const gwMensual = usuarios * gwPrecio;
+      const m365Mensual = usuarios * m365Precio;
+
+      return {
+        usuarios, gwPrecio, m365Precio, gwMensual, m365Mensual,
+        rutaMigracion, herramientaActual, marcasComparar,
+        gbDia, tierSecOps, tarifaAnualGB, gbAnio, secOpsAnualLista, secOpsMensualLista,
+        wizCargas, wizMensualRef, estadoCliente
       };
-
-      const filtradas = consultas.filter(c => !(c.cliente === nuevoRegistro.cliente && c.titulo === nuevoRegistro.titulo));
-      filtradas.unshift(nuevoRegistro);
-      localStorage.setItem(STORAGE_KEY_CONSULTAS, JSON.stringify(filtradas.slice(0, 50)));
-      renderHistorialConsultas();
     }
 
-    function renderHistorialConsultas() {
-      const listaEl = document.getElementById('listaConsultasGuardadas');
-      const contadorEl = document.getElementById('contadorConsultas');
-      if (!listaEl) return;
+    async function recalcularModulosEspecializados() {
+      const m = obtenerMetricasEspecializadas();
+      const empresa = document.getElementById('cli_empresa')?.value || "Corporación Cliente";
+      const nube = document.getElementById('nube_preferida')?.value || "GCP";
 
-      const filtro = (document.getElementById('buscadorConsultas')?.value || '').trim().toLowerCase();
-      const consultas = obtenerConsultasGuardadas().filter(c => {
-        if (!filtro) return true;
-        const texto = `${c.cliente} ${c.titulo} ${c.escenario} ${c.nube} ${c.fecha}`.toLowerCase();
-        return texto.includes(filtro);
-      });
+      document.getElementById('tablaSuiteBody').innerHTML = `
+        <tr>
+          <td class="p-2.5 font-bold text-indigo-950">Capacidad y Colaboración</td>
+          <td class="p-2.5">Edición colaborativa en navegador, Drive compartido y Meet integrado; Gemini en planes elegibles.</td>
+          <td class="p-2.5">Apps de escritorio (Word/Excel/PowerPoint), OneDrive/SharePoint, Teams y ecosistema Copilot/Graph.</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-indigo-950">Adopción y Cambio</td>
+          <td class="p-2.5">Curva rápida en equipos web-first; requiere ajuste en macros VBA complejas o flujos legacy.</td>
+          <td class="p-2.5">Alta familiaridad en usuarios de escritorio y entornos corporativos Windows/Entra ID existentes.</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-indigo-950">Costos (${m.usuarios} usuarios)</td>
+          <td class="p-2.5 font-semibold text-violet-800">${fmtDec(m.gwMensual)}/mes (${fmtDec(m.gwPrecio)}/usr)</td>
+          <td class="p-2.5 font-semibold text-indigo-800">${fmtDec(m.m365Mensual)}/mes (${fmtDec(m.m365Precio)}/usr)</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-indigo-950">Administración y Gobernanza</td>
+          <td class="p-2.5">Consola centralizada Google Admin, Vault, Endpoint Management y políticas de contexto.</td>
+          <td class="p-2.5">Entra ID, Intune, Purview y políticas de cumplimiento/retención centralizadas.</td>
+        </tr>
+      `;
 
-      if (contadorEl) contadorEl.textContent = `(${consultas.length})`;
+      const guionMigracion = m.rutaMigracion.includes("Microsoft 365 -> Google Workspace")
+        ? `<b>Ruta Microsoft 365 → Google Workspace:</b> 1) Auditoría de buzones, Drive/OneDrive y permisos. 2) Sincronización de identidad/SSO y coexistencia de correo. 3) Migración por oleadas (piloto, áreas operativas, cierre) con validación de integridad y retención.`
+        : m.rutaMigracion.includes("Google Workspace -> Microsoft 365")
+        ? `<b>Ruta Google Workspace → Microsoft 365:</b> 1) Inventario de usuarios, Gmail, Shared Drives y grupos. 2) Preparación de tenant Entra ID, dominios y coexistencia. 3) Migración incremental por lotes, reasignación de permisos y corte final.`
+        : `<b>Ruta de Coexistencia / Sin Migración:</b> Se mantiene la suite actual del cliente y se integra identidad, mensajería/notificaciones y conectores de forma segura sin interrumpir la operación diaria.`;
 
-      if (consultas.length === 0) {
-        listaEl.innerHTML = `<div class="text-gray-400 italic py-2 text-center">No hay consultas grabadas que coincidan con la búsqueda.</div>`;
-        return;
-      }
+      document.getElementById('boxMigracionSuite').innerHTML = `${guionMigracion}`;
 
-      listaEl.innerHTML = consultas.map(c => `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-gray-200 bg-gray-50/70 hover:border-violet-300 transition">
-          <div class="min-w-0 flex-1">
-            <div class="font-bold text-violet-950 truncate">${c.cliente} <span class="text-[10px] font-normal text-gray-500">· ${c.fecha}</span></div>
-            <div class="text-[11px] text-gray-700 truncate">${c.titulo}</div>
-            <div class="text-[10px] text-violet-700 font-semibold truncate">${c.nube} · ${c.resumenCostos}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="cargarConsultaGuardada('${c.id}')" class="px-2.5 py-1 rounded-lg bg-violet-700 text-white text-[11px] font-semibold hover:bg-violet-800">Abrir</button>
-            <button type="button" onclick="eliminarConsultaGuardada('${c.id}')" class="px-2 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-bold hover:bg-red-50">✕</button>
-          </div>
+      document.getElementById('tablaSecOpsBrandsBody').innerHTML = `
+        <tr>
+          <td class="p-2.5 font-bold text-violet-950">CrowdStrike Falcon (SOC / Respuesta / MDR)</td>
+          <td class="p-2.5">Telemetría de endpoints, identidad y nube en tiempo real, detección de comportamiento y respuesta a incidentes (EDR/XDR/MDR).</td>
+          <td class="p-2.5">Respuesta rápida y contención automatizada frente a <b>${m.marcasComparar}</b>; complementa o reemplaza <b>${m.herramientaActual}</b>.</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-violet-950">Datadog</td>
+          <td class="p-2.5">Observabilidad APM, métricas, trazas e infraestructura con correlación operativa y alertas.</td>
+          <td class="p-2.5">Visibilidad profunda de rendimiento de aplicaciones frente a herramientas fragmentadas; se integra con alertas de seguridad.</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-violet-950">Wiz (Multinube / CNAPP)</td>
+          <td class="p-2.5">Mapeo de postura cloud, exposición de datos/identidades, vulnerabilidades y rutas tóxicas de ataque en entornos multinube.</td>
+          <td class="p-2.5">Priorización por riesgo real de ataque sin fricción operativa; estado en cliente: <b>${m.estadoCliente}</b>.</td>
+        </tr>
+        <tr>
+          <td class="p-2.5 font-bold text-violet-950">Google SecOps (SIEM + SOAR)</td>
+          <td class="p-2.5">Ingesta de logs de seguridad, detección continua, reglas curadas y automatización de respuesta (SOAR) sobre infraestructura de Google.</td>
+          <td class="p-2.5">Búsqueda rápida a escala y playbooks SOAR frente a SIEM tradicionales; ideal cuando el cliente <b>${m.estadoCliente.toLowerCase()}</b>.</td>
+        </tr>
+      `;
+
+      document.getElementById('kpisWizSecOps').innerHTML = `
+        <div class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-3">
+          <div class="text-[10px] font-bold text-emerald-800 uppercase">Google SecOps (${m.tierSecOps} · Lista Google)</div>
+          <div class="text-base font-bold text-emerald-950 mt-0.5">${fmtDec(m.secOpsMensualLista)}/mes</div>
+          <div class="text-[11px] text-gray-600">${m.gbDia} GB/día (${m.gbAnio.toLocaleString()} GB/año × ${fmtDec(m.tarifaAnualGB)}/GB-año = ${fmtDec(m.secOpsAnualLista)}/año precio lista)</div>
         </div>
-      `).join('');
-    }
+        <div class="border border-violet-200 bg-violet-50/50 rounded-xl p-3">
+          <div class="text-[10px] font-bold text-violet-800 uppercase">Wiz Protección Multinube (Ref.)</div>
+          <div class="text-base font-bold text-violet-950 mt-0.5">${fmtDec(m.wizMensualRef)}/mes</div>
+          <div class="text-[11px] text-gray-600">${m.wizCargas} cargas/cuentas dimensionadas · Estimación referencial</div>
+        </div>
+        <div class="border border-indigo-200 bg-indigo-50/50 rounded-xl p-3">
+          <div class="text-[10px] font-bold text-indigo-800 uppercase">Total Combinado Wiz + SecOps (Ref.)</div>
+          <div class="text-base font-bold text-indigo-950 mt-0.5">${fmtDec(m.secOpsMensualLista + m.wizMensualRef)}/mes</div>
+          <div class="text-[11px] text-gray-600">Estado cliente: ${m.estadoCliente}</div>
+        </div>
+      `;
 
-    async function cargarConsultaGuardada(id) {
-      const encontrada = obtenerConsultasGuardadas().find(c => c.id === id);
-      if (!encontrada || !encontrada.informe) return;
-      informeActual = encontrada.informe;
-      document.getElementById('emptyState').classList.add('hidden');
-      await renderInforme(informeActual, false);
-    }
+      document.getElementById('beneficiosWizSecOpsBox').innerHTML = `
+        <b>🛡️ Beneficios para ${empresa} (${nube}):</b>
+        Reduce puntos ciegos combinando el mapa de riesgo multinube de <b>Wiz</b> con la ingesta y automatización SOAR de <b>Google SecOps</b> (calculada según <b>${m.gbDia} GB/día</b> en tier <b>${m.tierSecOps}</b> de lista de Google).
+        Si el cliente aún no cuenta con estas herramientas, se integran mediante conectores de logs, identidad y políticas por fases sin detener la operación. <i>Nota: los valores de lista son referenciales y deben confirmarse con cotización formal y volumen real de ingesta.</i>
+      `;
 
-    function eliminarConsultaGuardada(id) {
-      const actualizadas = obtenerConsultasGuardadas().filter(c => c.id !== id);
-      localStorage.setItem(STORAGE_KEY_CONSULTAS, JSON.stringify(actualizadas));
-      renderHistorialConsultas();
-    }
+      const protCode = `flowchart LR
+  subgraph CORP["${empresa} · Infraestructura y Suites"]
+    USR["Usuarios / Workspace / M365"]
+    APP["Apps / Cloud / On-Premise"]
+  end
+  subgraph PROT["Capa de Protección y Detección"]
+    WIZ["Wiz Postura y Riesgo Multinube"]
+    CS["CrowdStrike SOC y Respuesta"]
+    DD["Datadog Observabilidad"]
+    SECOPS["Google SecOps SIEM y SOAR"]
+  end
+  USR --> SECOPS
+  APP --> WIZ
+  APP --> DD
+  CS --> SECOPS
+  WIZ --> SECOPS
+  SECOPS --> RESP["Respuesta Automatizada SOAR y Alerta SOC"]`;
 
-    function limpiarHistorialConsultas() {
-      if (!confirm('¿Borrar todas las consultas grabadas en este navegador?')) return;
-      localStorage.removeItem(STORAGE_KEY_CONSULTAS);
-      renderHistorialConsultas();
+      await renderMermaidSafe('proteccionDiagramRender', protCode, 'svgProt_' + Date.now());
     }
 
     function renderAgentesBuilder() {
@@ -926,9 +1126,15 @@
 
     function compilarLevantamientoModular() {
       const blindajePct = parseFloat(document.getElementById('blindaje_pct')?.value) || 15;
+      const m = obtenerMetricasEspecializadas();
       let texto = `TIPO DE PROYECTO: ${tipoEscenarioActual}\n`;
       texto += `CLIENTE: ${document.getElementById('cli_empresa').value} | USUARIOS: ${document.getElementById('cli_usuarios').value}\n`;
       texto += `CONEXIÓN E IDENTIDAD PRINCIPAL: ${document.getElementById('metodo_conexion_principal').value}\n`;
+
+      texto += `\n[COMPARATIVA SUITES, MIGRACIÓN Y DIMENSIONAMIENTO WIZ + GOOGLE SECOPS]\n`;
+      texto += `- Suites (${m.usuarios} usuarios): Google Workspace ($${m.gwPrecio}/usr = $${m.gwMensual.toFixed(2)}/mes) vs Microsoft 365 ($${m.m365Precio}/usr = $${m.m365Mensual.toFixed(2)}/mes) | Ruta: ${m.rutaMigracion}\n`;
+      texto += `- Ciberseguridad y Observabilidad: CrowdStrike Falcon (SOC/Respuesta), Datadog, Wiz y SIEM/SOAR vs ${m.marcasComparar} | Actual cliente: ${m.herramientaActual}\n`;
+      texto += `- Dimensionamiento Google SecOps: ${m.gbDia} GB/día (${m.gbAnio} GB/año) en tier ${m.tierSecOps} ($${m.tarifaAnualGB}/GB-año lista Google = $${m.secOpsMensualLista.toFixed(2)}/mes) + Wiz (${m.wizCargas} cargas = $${m.wizMensualRef.toFixed(2)}/mes) | Estado cliente: ${m.estadoCliente}\n`;
 
       const plataformasSel = [
         document.getElementById('plat_wasabi')?.checked ? 'Wasabi Hot Cloud Storage (S3, sin egreso estándar, mín. 1TB/90d)' : null,
@@ -977,6 +1183,92 @@
         texto += `\n[RESTRICCIONES / NOTAS ADICIONALES]\n${notas}\n`;
       }
       return texto;
+    }
+
+    function obtenerConsultasGuardadas() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_CONSULTAS) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function guardarConsultaEnHistorial(d) {
+      if (!d) return;
+      const blindajePct = parseFloat(document.getElementById('blindaje_pct')?.value) || 15;
+      const consumoMensualBlindado = (d.total_mensual_usd || 0) * (1 + blindajePct / 100);
+      const tcoBlindadoAnio1 = (d.total_implementacion_usd || 0) + (consumoMensualBlindado * 12);
+
+      const consultas = obtenerConsultasGuardadas();
+      const nuevoRegistro = {
+        id: 'cons_' + Date.now(),
+        fecha: new Date().toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }),
+        cliente: d.cliente_detectado || document.getElementById('cli_empresa')?.value || 'Cliente',
+        titulo: d.titulo_proyecto || 'Consultoría Comptech',
+        escenario: tipoEscenarioActual || '',
+        nube: document.getElementById('nube_preferida')?.value || '',
+        resumenCostos: `Impl: ${fmt(d.total_implementacion_usd)} · Blindado: ${fmt(consumoMensualBlindado)}/mes · TCO: ${fmt(tcoBlindadoAnio1)}`,
+        informe: d
+      };
+
+      const filtradas = consultas.filter(c => !(c.cliente === nuevoRegistro.cliente && c.titulo === nuevoRegistro.titulo));
+      filtradas.unshift(nuevoRegistro);
+      localStorage.setItem(STORAGE_KEY_CONSULTAS, JSON.stringify(filtradas.slice(0, 50)));
+      renderHistorialConsultas();
+    }
+
+    function renderHistorialConsultas() {
+      const listaEl = document.getElementById('listaConsultasGuardadas');
+      const contadorEl = document.getElementById('contadorConsultas');
+      if (!listaEl) return;
+
+      const filtro = (document.getElementById('buscadorConsultas')?.value || '').trim().toLowerCase();
+      const consultas = obtenerConsultasGuardadas().filter(c => {
+        if (!filtro) return true;
+        const texto = `${c.cliente} ${c.titulo} ${c.escenario} ${c.nube} ${c.fecha}`.toLowerCase();
+        return texto.includes(filtro);
+      });
+
+      if (contadorEl) contadorEl.textContent = `(${consultas.length})`;
+
+      if (consultas.length === 0) {
+        listaEl.innerHTML = `<div class="text-gray-400 italic py-2 text-center">No hay consultas grabadas que coincidan con la búsqueda.</div>`;
+        return;
+      }
+
+      listaEl.innerHTML = consultas.map(c => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-gray-200 bg-gray-50/70 hover:border-violet-300 transition">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-violet-950 truncate">${c.cliente} <span class="text-[10px] font-normal text-gray-500">· ${c.fecha}</span></div>
+            <div class="text-[11px] text-gray-700 truncate">${c.titulo}</div>
+            <div class="text-[10px] text-violet-700 font-semibold truncate">${c.nube} · ${c.resumenCostos}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="cargarConsultaGuardada('${c.id}')" class="px-2.5 py-1 rounded-lg bg-violet-700 text-white text-[11px] font-semibold hover:bg-violet-800">Abrir</button>
+            <button type="button" onclick="eliminarConsultaGuardada('${c.id}')" class="px-2 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-bold hover:bg-red-50">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function cargarConsultaGuardada(id) {
+      const encontrada = obtenerConsultasGuardadas().find(c => c.id === id);
+      if (!encontrada || !encontrada.informe) return;
+      informeActual = encontrada.informe;
+      document.getElementById('emptyState').classList.add('hidden');
+      await renderInforme(informeActual, false);
+    }
+
+    function eliminarConsultaGuardada(id) {
+      const actualizadas = obtenerConsultasGuardadas().filter(c => c.id !== id);
+      localStorage.setItem(STORAGE_KEY_CONSULTAS, JSON.stringify(actualizadas));
+      renderHistorialConsultas();
+    }
+
+    function limpiarHistorialConsultas() {
+      if (!confirm('¿Borrar todas las consultas grabadas en este navegador?')) return;
+      localStorage.removeItem(STORAGE_KEY_CONSULTAS);
+      renderHistorialConsultas();
     }
 
     function renderServicios() {
@@ -1155,7 +1447,6 @@
         ? supuestos.map(s => `<li>${s}</li>`).join('')
         : '<li>Todos los parámetros técnicos críticos fueron confirmados en el levantamiento.</li>';
 
-      // 1. Agentes IA, Modelos, Conectores y Dimensionamiento
       document.getElementById('agentesDetalleGrid').innerHTML = (d.diseno_agentes_y_automatizacion || []).map(ag => {
         const rColor = ag.nivel_riesgo_ia.toLowerCase().includes('alto') ? 'bg-red-100 text-red-800' :
                        ag.nivel_riesgo_ia.toLowerCase().includes('medio') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
@@ -1177,7 +1468,6 @@
         `;
       }).join('');
 
-      // 2. Fundación Cloud
       document.getElementById('tablaFundacionBody').innerHTML = (d.fundacion_cloud_iam_y_conectividad || []).map(f => `
         <tr>
           <td class="p-3 font-bold text-violet-950">${f.dominio_fundacion}</td>
@@ -1187,7 +1477,6 @@
         </tr>
       `).join('');
 
-      // 3 y 4. Diagramas Mermaid
       await renderMermaidSafe('archRender', d.diagrama_arquitectura_mermaid, 'svgArch_' + Date.now());
       await renderMermaidSafe('flowRender', d.diagrama_flujo_trabajo_mermaid, 'svgFlow_' + Date.now());
 
@@ -1199,7 +1488,6 @@
       `).join('');
       filtrarCapa('Todas');
 
-      // 5. Marcos, Seguridad y Procedimientos
       document.getElementById('politicasGrid').innerHTML = d.marcos_y_politicas_entregables.map(p => `
         <div class="border border-violet-200 bg-violet-50/40 rounded-xl p-4 text-xs">
           <div class="flex justify-between items-center mb-1">
@@ -1211,7 +1499,6 @@
         </div>
       `).join('');
 
-      // 6. Comparativa y Costos
       document.getElementById('comparativaCloudGrid').innerHTML = d.comparativa_proveedores_cloud.map(c => `
         <div class="border ${c.es_recomendado ? 'border-2 border-violet-700 bg-violet-50/30' : 'border-gray-200'} rounded-xl p-4 text-xs">
           <div class="flex justify-between items-center mb-1">
@@ -1238,7 +1525,6 @@
         </tr>
       `).join('');
 
-      // 7. PM: Alcance, Términos, Sugerencias, Riesgos y Cronograma
       const alc = d.alcance_terminos_y_sugerencias;
       document.getElementById('listaSugerencias').innerHTML = (alc.sugerencias_estrategicas_consultor || []).map(s => `<li>${s}</li>`).join('');
       document.getElementById('listaIncluye').innerHTML = (alc.incluye_en_alcance || []).map(i => `<li>${i}</li>`).join('');
@@ -1314,6 +1600,41 @@
       `).join('');
     }
 
+    function exportarPresentacionPPT() {
+      const empresa = document.getElementById('cli_empresa')?.value || "Cliente Corporativo";
+      const m = obtenerMetricasEspecializadas();
+      const protSvg = document.getElementById('proteccionDiagramRender')?.innerHTML || "";
+
+      const pptHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>Presentación Comptech - ${empresa}</title></head>
+        <body style="font-family: Arial, sans-serif; color: #1e1b4b; line-height: 1.5;">
+          <h1>Presentación Ejecutiva · ${empresa}</h1>
+          <p><b>Comptech:</b> Suites, Migración, Ciberseguridad (CrowdStrike SOC/Respuesta, Datadog, Wiz, SIEM/SOAR) y Dimensionamiento Wiz + Google SecOps</p>
+          <h2>Diapositiva 1 · Comparativa Suites y Ruta de Migración</h2>
+          <p><b>Usuarios:</b> ${m.usuarios} | <b>Google Workspace:</b> ${fmtDec(m.gwMensual)}/mes | <b>Microsoft 365:</b> ${fmtDec(m.m365Mensual)}/mes | <b>Ruta:</b> ${m.rutaMigracion}</p>
+          <h2>Diapositiva 2 · Ciberseguridad, Observabilidad y SIEM/SOAR vs. Otras Marcas</h2>
+          <p><b>Herramienta actual del cliente:</b> ${m.herramientaActual} | <b>Comparativa vs.:</b> ${m.marcasComparar}</p>
+          <ul>
+            <li><b>CrowdStrike Falcon:</b> Detección, telemetría y respuesta a incidentes / SOC con contención ágil.</li>
+            <li><b>Datadog:</b> Observabilidad de aplicaciones, métricas y trazas operativas.</li>
+            <li><b>Wiz:</b> Visibilidad multinube, postura, exposición de datos/identidades y rutas de riesgo.</li>
+            <li><b>Google SecOps (SIEM/SOAR):</b> Correlación de logs y automatización de respuesta.</li>
+          </ul>
+          <h2>Diapositiva 3 · Dimensionamiento Wiz y Google SecOps (Lista Google)</h2>
+          <p><b>Ingesta SecOps:</b> ${m.gbDia} GB/día (${m.gbAnio.toLocaleString()} GB/año) en tier <b>${m.tierSecOps}</b> (${fmtDec(m.tarifaAnualGB)}/GB-año precio lista) = <b>${fmtDec(m.secOpsMensualLista)}/mes</b>.</p>
+          <p><b>Wiz (${m.wizCargas} cargas/cuentas):</b> <b>${fmtDec(m.wizMensualRef)}/mes</b> (referencial). <b>Estado en cliente:</b> ${m.estadoCliente}.</p>
+          <h2>Diapositiva 4 · Arquitectura de Protección Corporativa</h2>
+          <div>${protSvg}</div>
+        </body></html>`;
+
+      const blob = new Blob(['\ufeff' + pptHtml], { type: 'application/vnd.ms-powerpoint' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Presentacion-Comptech-${empresa.replace(/\s+/g, '-')}.ppt`;
+      a.click();
+    }
+
     function exportarDoc() {
       if (!informeActual) return;
       const d = informeActual;
@@ -1385,6 +1706,7 @@
       renderAgentesBuilder();
       renderServicios();
       renderHistorialConsultas();
+      recalcularModulosEspecializados();
     });
   </script>
 </body>
