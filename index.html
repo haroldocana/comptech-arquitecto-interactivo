@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comptech · Comparativa Comercial, SecOps & Arquitectura</title>
+  <title>Comptech · Comparativa Comercial, SecOps, TDR & Arquitectura</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-700 to-indigo-950 text-white flex items-center justify-center font-bold text-lg shadow">C</div>
         <div>
           <div class="font-bold text-sm">Comptech <span class="text-gray-300">|</span> <span class="text-violet-700">Enterprise Architecture, Cybersecurity, AI & PMO Studio</span></div>
-          <div class="text-[11px] text-gray-500">Módulo Comercial & PPT · Módulo SecOps/Ingesta/Protección · Acceso Google/Microsoft · Control Creador</div>
+          <div class="text-[11px] text-gray-500">Módulo Comercial & PPT · TDR Preventa (.DOC) · SecOps/Ingesta/Protección · Acceso Google/Microsoft · Control Creador</div>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 no-print text-xs">
@@ -35,8 +35,9 @@
         <button onclick="toggleModal('modalCliente',true)" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-900 font-semibold">🔐 Google / Microsoft</button>
         <button onclick="toggleModal('modalCreador',true)" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 font-semibold">🎛️ Creador</button>
         <button onclick="exportarPPT()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold hover:bg-amber-600">📊 Presentación (.PPT)</button>
-        <button onclick="exportarDoc()" id="btnDoc" class="hidden px-3 py-1.5 rounded-xl border border-violet-300 bg-violet-50 text-violet-900 font-semibold">📄 .DOC</button>
-        <button onclick="exportarMd()" id="btnMd" class="hidden px-3 py-1.5 rounded-xl border font-semibold">⬇️ .MD</button>
+        <button onclick="exportarTdrDoc()" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold hover:bg-emerald-100">📝 TDR (.DOC)</button>
+        <button onclick="exportarDoc()" id="btnDoc" class="hidden px-3 py-1.5 rounded-xl border border-violet-300 bg-violet-50 text-violet-900 font-semibold">📄 Informe (.DOC)</button>
+        <button onclick="exportarMd()" id="btnMd" class="hidden px-3 py-1.5 rounded-xl border font-semibold">⬇️ (.MD)</button>
         <button onclick="window.print()" id="btnPdf" class="hidden btn-primary px-3.5 py-1.5 rounded-xl font-semibold">🖨️ PDF</button>
       </div>
     </div>
@@ -104,6 +105,21 @@
         <div id="servList" class="space-y-1.5"></div>
         <button onclick="generarInforme()" id="btnGen" class="mt-3 w-full btn-primary py-2.5 px-4 rounded-xl font-semibold text-sm shadow">✦ Generar Informe Completo (7 Secciones)</button>
       </div>
+
+      <!-- MÓDULO TDR PARA PREVENTA (.DOC EDITABLE) -->
+      <div class="card p-5 space-y-2.5 border-t-4 border-t-emerald-600">
+        <div class="font-bold uppercase text-emerald-800">4. TDR · Área de Preventa (.DOC Editable)</div>
+        <div class="help-box">Completa o ajusta los campos de Términos de Referencia para propuesta comercial, RFP o licitación y descárgalos en formato <b>.DOC editable</b>.</div>
+        <div><label class="block font-semibold mb-0.5">Objetivo del TDR</label><input id="tdr_objetivo" value="Definir alcance, arquitectura, seguridad, cronograma y condiciones de implementación." class="w-full border rounded-lg px-2 py-1"></div>
+        <div><label class="block font-semibold mb-0.5">Entregables Clave</label><input id="tdr_entregables" value="Arquitectura de referencia, políticas/procedimientos, entornos configurados y acta de cierre." class="w-full border rounded-lg px-2 py-1"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-0.5">SLA / Garantía</label><input id="tdr_sla" value="Soporte de estabilización post-salida a producción" class="w-full border rounded-lg px-2 py-1"></div>
+          <div><label class="block font-semibold mb-0.5">Vigencia / Forma de Pago</label><input id="tdr_comercial" value="Vigencia 30 días · Hitos / Marketplace" class="w-full border rounded-lg px-2 py-1"></div>
+        </div>
+        <button type="button" onclick="exportarTdrDoc()" class="w-full py-2 px-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold hover:bg-emerald-100">
+          📝 Descargar TDR Preventa (.DOC Editable)
+        </button>
+      </div>
     </aside>
 
     <!-- PANEL DERECHO -->
@@ -119,7 +135,10 @@
       <div class="card p-6 space-y-4 border-l-4 border-l-amber-500">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div><span class="text-[10px] font-bold uppercase text-amber-700">Módulo Comercial & Presentación PPT</span><h2 class="text-base font-bold">Costos de Lista, Ingeniería, Cobertura, Gobernanza y Cloud Marketplace</h2></div>
-          <button onclick="exportarPPT()" class="no-print px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">📊 Exportar PPT</button>
+          <div class="flex gap-1.5 no-print">
+            <button onclick="exportarTdrDoc()" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold">📝 TDR (.DOC)</button>
+            <button onclick="exportarPPT()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">📊 Exportar PPT</button>
+          </div>
         </div>
         <div id="mpBox" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950"></div>
         <div class="overflow-x-auto border rounded-xl">
@@ -440,6 +459,61 @@
       document.getElementById('rPm').innerHTML = `<div class="bg-violet-50 p-2.5 rounded-xl"><b>Sugerencias:</b> ${(d.alcance_terminos_y_sugerencias?.sugerencias_estrategicas_consultor || []).join(' · ')}</div>` + (d.cronograma_pm_boost || []).map(f => `<div class="border rounded-xl p-2"><b>${f.fase_boost}</b> (${f.duracion}) · ${f.hito_formal} · ${f.responsables_raci}</div>`).join('');
       document.getElementById('reportBox').classList.remove('hidden');
       ['btnDoc', 'btnMd', 'btnPdf'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+    }
+
+    function exportarTdrDoc() {
+      const emp = (document.getElementById('cli_empresa')?.value || "Cliente").trim();
+      const nube = document.getElementById('nube')?.value || "GCP";
+      const obj = document.getElementById('tdr_objetivo')?.value || "";
+      const ent = document.getElementById('tdr_entregables')?.value || "";
+      const sla = document.getElementById('tdr_sla')?.value || "";
+      const com = document.getElementById('tdr_comercial')?.value || "";
+      const blind = +document.getElementById('blindaje')?.value || 15;
+
+      const impl = inf ? fmt(inf.total_implementacion_usd) : "Según tarifario de servicios";
+      const mes = inf ? fmt(inf.total_mensual_usd) + "/mes" : "Según consumo dimensionado";
+      const blindMes = inf ? fmt((inf.total_mensual_usd || 0) * (1 + blind / 100)) + "/mes" : `+${blind}% sobre consumo base`;
+      const resumen = inf ? inf.resumen_ejecutivo_consultoria : (document.getElementById('contexto_extra')?.value || "");
+
+      const incluye = (inf?.alcance_terminos_y_sugerencias?.incluye_en_alcance || ["Levantamiento, diseño, configuración base y plan de ejecución."])
+        .map(x => `<li>${x}</li>`).join("");
+      const excluye = (inf?.alcance_terminos_y_sugerencias?.excluye_del_alcance || ["Desarrollos a medida fuera de alcance o licencias de terceros no contratadas."])
+        .map(x => `<li>${x}</li>`).join("");
+      const prereq = (inf?.alcance_terminos_y_sugerencias?.prerequisitos_cliente || ["Accesos técnicos, validación oportuna y contraparte designada."])
+        .map(x => `<li>${x}</li>`).join("");
+
+      const docHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>TDR Preventa - ${emp}</title></head>
+        <body style="font-family: Calibri, Arial, sans-serif; color: #111827; line-height: 1.45;">
+          <h1 style="color:#4c1d95; margin-bottom:4px;">TÉRMINOS DE REFERENCIA (TDR) · PREVENTA COMPTECH</h1>
+          <p><b>Cliente:</b> ${emp} &nbsp;|&nbsp; <b>Nube / Entorno:</b> ${nube} &nbsp;|&nbsp; <b>Vigencia / Condiciones:</b> ${com}</p>
+          <hr/>
+          <h2>1. Objetivo del TDR y Contexto</h2>
+          <p><b>Objetivo:</b> ${obj}</p>
+          <p><b>Contexto / Alcance Ejecutivo:</b> ${resumen}</p>
+          <h2>2. Entregables y Criterios de Aceptación</h2>
+          <p><b>Entregables:</b> ${ent}</p>
+          <p><b>SLA / Garantía:</b> ${sla}</p>
+          <h2>3. Alcance, Exclusiones y Prerrequisitos</h2>
+          <p><b>Incluye:</b></p><ul>${incluye}</ul>
+          <p><b>Excluye:</b></p><ul>${excluye}</ul>
+          <p><b>Prerrequisitos del Cliente:</b></p><ul>${prereq}</ul>
+          <h2>4. Referencia Económica y Blindaje</h2>
+          <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse; width:100%; font-size:11pt;">
+            <tr style="background:#f3e8ff;"><th>Concepto</th><th>Referencia</th></tr>
+            <tr><td>Implementación / Servicios</td><td>${impl}</td></tr>
+            <tr><td>Consumo Mensual Base</td><td>${mes}</td></tr>
+            <tr><td>Consumo Mensual Blindado (+${blind}%)</td><td>${blindMes}</td></tr>
+          </table>
+          <p style="font-size:10pt; color:#4b5563; margin-top:10px;"><i>Documento editable generado para fines de preventa y ajuste comercial antes de emisión formal.</i></p>
+        </body></html>`;
+
+      const blob = new Blob(["\ufeff" + docHtml], { type: "application/msword" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `TDR-Preventa-${emp.replace(/\s+/g, "-")}.doc`;
+      a.click();
     }
 
     function exportarPPT() {
