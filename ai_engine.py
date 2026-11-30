@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import time
 from typing import List, Optional
 
@@ -116,6 +117,18 @@ class AuditoriaRatificacionSolucion(BaseModel):
     ajustes_aplicados_a_la_lista: List[str] = Field(default_factory=list)
 
 
+class ArteDiagramasSpecs(BaseModel):
+    validacion_autocritica: str = Field(
+        description="Verifica cero cruces innecesarios, etiquetas breves (3-5 palabras), paleta semántica y sintaxis Mermaid válida"
+    )
+    prompt_maestro_infografia_ingles: str = Field(
+        description="Prompt detallado en inglés para Imagen 3 / Midjourney / DALL-E con estética infografía técnica, tarjetas redondeadas, iconos limpios y paleta semántica"
+    )
+    regla_mejora_sugerida: str = Field(
+        description="Regla de estilo o arte sugerida para mejorar futuras iteraciones"
+    )
+
+
 class PropuestaConsultoriaJSON(BaseModel):
     titulo_propuesta: str
     resumen_ejecutivo: str
@@ -129,11 +142,12 @@ class PropuestaConsultoriaJSON(BaseModel):
     marco_normativo_iso: List[ControlISOItem]
     flujo_procesos_y_entrega: List[FaseEntrega]
     diagrama_mermaid: str = Field(
-        description="Diagrama de arquitectura válido en Mermaid.js (flowchart LR o graph TD) sin bloques markdown ```"
+        description="Diagrama de arquitectura en Mermaid.js (flowchart LR o graph TD) con classDef semántico y sin ```"
     )
     diagrama_flujo_mermaid: str = Field(
-        description="Diagrama de flujo de procesos y procedimientos válido en Mermaid.js (flowchart TD o graph TD) sin bloques markdown ```"
+        description="Diagrama de flujo de procesos en Mermaid.js (flowchart TD o graph TD) con classDef semántico y sin ```"
     )
+    arte_y_diagramas_specs: ArteDiagramasSpecs
     desglose_herramientas_y_soporte: List[HerramientaCostoItem]
     rubros_financieros: List[RubroFinancieroItem]
     auditoria_y_ratificacion: AuditoriaRatificacionSolucion
@@ -145,23 +159,28 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad/SecOps, Ingeniero de IA/Machine Learning/Datos/DevSecOps/Observabilidad, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
+Eres Arquitecto Empresarial Principal, Director de Arte Técnico y Arquitecto de Diagramas, Especialista en Ciberseguridad/SecOps, Ingeniero de IA/Machine Learning/Datos/DevSecOps/Observabilidad, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
 Genera una consultoría completa, moderna, realista y proporcionada en español bajo estas reglas:
-1. Tecnología de Punta y Machine Learning Transversal:
-   - Integra ML y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, MCP/APIs, RAG híbrido, ML predictivo/clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en arquitectura, datos, ciberseguridad, operaciones y FinOps.
-2. Ciberseguridad, DevSecOps y Observabilidad con Herramientas Específicas:
-   - Cuando aplique a ciberseguridad, cloud, DevOps/automatización o monitoreo, incluye explícitamente y con el mismo rigor de implementación, procedimientos y costos: SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, GitLab y Datadog (ajustando su dimensionamiento al tamaño del cliente para evitar exageración).
-3. Comparativa de las 3 Nubes Públicas:
-   - Incluye siempre AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion'.
-4. Módulo de Análisis Competitivo y Ventaja Comercial:
-   - Completa 'analisis_competitivo_y_ventaja_comercial' evaluando las marcas de competencia indicadas (o las alternativas típicas del mercado si no se especifican), mostrando ventajas, beneficios para el cliente y por qué la solución recomendada por la consultoría es superior comercial y técnicamente.
-5. Dos Diagramas Mermaid Válidos (sin ```):
-   - 'diagrama_mermaid': arquitectura técnica de componentes, ML/agentes, datos/MCP, ciber/DevSecOps/observabilidad y nube.
-   - 'diagrama_flujo_mermaid': flujo de procesos, validaciones, respuesta/procedimientos y controles.
-6. Costos por Cada Herramienta y Totales Globales + Auditoría Anti-Exageración:
-   - En 'desglose_herramientas_y_soporte', calcula subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
-   - En 'auditoria_y_ratificacion', evita exageraciones, ratifica o ajusta la implementación y elige SIEMPRE la mejor opción costo-beneficio explicando el porqué.
-7. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+1. Dirección de Arte y Diagramas (Guía de Estilo V1.0):
+   - Etiquetas de nodos en Mermaid breves (3 a 5 palabras) y sin caracteres especiales conflictivos dentro de comillas dobles.
+   - Aplica paleta semántica mediante classDef en ambos diagramas Mermaid:
+     * azul: fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A
+     * ambar: fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A
+     * verde: fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A
+     * coral: fill:#FEF2F2,stroke:#EF4444,stroke-width:2px,color:#0F172A
+     * indigos: fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A
+   - Usa flechas definidas y líneas punteadas (linkStyle ... stroke-dasharray: 5 5) para bucles de retroalimentación o auditoría sin cruces innecesarios.
+   - En 'arte_y_diagramas_specs', documenta la autocrítica de calidad, entrega el 'prompt_maestro_infografia_ingles' en inglés y sugiere una 'regla_mejora_sugerida'.
+2. Tecnología de Punta y Machine Learning Transversal:
+   - Integra ML y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, MCP/APIs, RAG híbrido, ML predictivo/clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en toda la solución.
+3. Ciberseguridad, DevSecOps y Observabilidad:
+   - Incluye con el mismo rigor de implementación, procedimientos y costos: SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, GitLab y Datadog cuando aplique.
+4. Comparativa de las 3 Nubes Públicas + Análisis Competitivo:
+   - Incluye AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion' y completa 'analisis_competitivo_y_ventaja_comercial'.
+5. Costos por Cada Herramienta y Totales Globales + Auditoría Anti-Exageración:
+   - Calcula subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
+   - Completa 'auditoria_y_ratificacion' evitando exageraciones y eligiendo siempre la mejor opción costo-beneficio con su justificación.
+6. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -177,22 +196,35 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     if txt.startswith("```"):
         lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
         txt = "\n".join(lines).strip()
+    txt = re.sub(r"[^\S\r\n]+", " ", txt)
     if not txt.startswith(("flowchart ", "graph ")):
         if fallback_type == "flujo":
             txt = (
-                'flowchart TD\n'
-                '  IN["Evento / Solicitud"] --> ML1["Predicción y Clasificación ML"]\n'
-                '  ML1 --> SEC["CrowdStrike + Wiz + Chrome EP + SecOps"]\n'
-                '  SEC --> OPS["GitLab CI/CD + Datadog + Procedimientos"]\n'
-                '  OPS --> FIN["Cierre y Auditoría ISO"]'
+                "flowchart TD\n"
+                '  IN["Solicitud y Contexto"]:::azul --> ML1["Predicción y Clasificación ML"]:::azul\n'
+                '  ML1 --> SEC["Controles Ciber y SecOps"]:::ambar\n'
+                '  SEC --> VAL{"¿Validación Aprobada?"}:::indigos\n'
+                '  VAL -->|"Sí"| EXEC["Ejecución y Observabilidad"]:::verde\n'
+                '  VAL -->|"No"| CORR["Ajuste y Retorno"]:::coral\n'
+                "  CORR -.-> IN"
             )
         else:
             txt = (
-                'flowchart LR\n'
-                '  USR["Usuarios / Chrome EP"] --> SEC["CrowdStrike + Wiz + SecOps"]\n'
-                '  SEC --> IA["Agentes IA + Modelos ML + MCP"]\n'
-                '  IA --> DEV["GitLab + Datadog + Nube"]'
+                "flowchart LR\n"
+                '  USR["Usuarios y Chrome EP"]:::ambar --> GW["API y Zero Trust"]:::azul\n'
+                '  GW --> IA["Agentes IA y Modelos ML"]:::azul\n'
+                '  IA --> DAT["Datos, MCP y Nube"]:::indigos\n'
+                '  DAT --> SEC["Wiz, CrowdStrike y Datadog"]:::verde\n'
+                "  SEC -.-> IA"
             )
+    if "classDef azul" not in txt:
+        txt += (
+            "\n  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;"
+            "\n  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;"
+            "\n  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;"
+            "\n  classDef coral fill:#FEF2F2,stroke:#EF4444,stroke-width:2px,color:#0F172A;"
+            "\n  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;"
+        )
     return txt
 
 
@@ -244,6 +276,9 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
         data["total_soporte_horizonte_usd"] = round(total_sop_horizonte, 2)
         data["tco_total_usd"] = tco_calculado
     else:
+        data["total_implementacion_usd"] = 0.0
+        data["total_consumo_horizonte_usd"] = 0.0
+        data["total_soporte_horizonte_usd"] = 0.0
         data["tco_total_usd"] = round(total_rubros, 2)
 
     return data
@@ -297,7 +332,7 @@ def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") 
     limpio = _limpiar_mermaid(mermaid_code, fallback_type)
     encoded = base64.urlsafe_b64encode(limpio.encode("utf-8")).decode("ascii")
     try:
-        r = requests.get(f"[https://mermaid.ink/img/](https://mermaid.ink/img/){encoded}", timeout=12)
+        r = requests.get(f"https://mermaid.ink/img/{encoded}", timeout=12)
         if r.status_code == 200 and r.content:
             return r.content
     except Exception:
