@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio de Consultoría IA</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>body { font-family: 'Inter', sans-serif; }</style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 pb-14">
@@ -28,17 +28,27 @@
       </div>
     </div>
   </header>
+
   <main class="max-w-7xl mx-auto px-6 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario de Ingeniería -->
     <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4 text-xs h-fit">
       <div>
         <span class="text-[11px] font-bold uppercase text-indigo-700">Configuración de Consultoría</span>
         <h2 class="text-base font-bold mt-0.5">Módulos Técnicos y Alcance</h2>
       </div>
+
       <form id="formConsultoria" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="block font-semibold mb-1">Cliente / Cuenta</label><input id="cliente_nombre" type="text" required value="Empresa Corporativa" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
-          <div><label class="block font-semibold mb-1">Moneda / País</label><input id="pais_moneda" type="text" required value="USD · Guatemala / LATAM" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+          <div>
+            <label class="block font-semibold mb-1">Cliente / Cuenta</label>
+            <input id="cliente_nombre" type="text" required value="Empresa Corporativa" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Moneda / País</label>
+            <input id="pais_moneda" type="text" required value="USD · Guatemala / LATAM" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
         </div>
+
         <div>
           <label class="block font-semibold mb-1">Módulo Principal</label>
           <select id="modulo_principal" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
@@ -50,6 +60,7 @@
             <option value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos">Módulo 6: Licitaciones, Comparativas y TDR Técnicos</option>
           </select>
         </div>
+
         <div>
           <label class="block font-semibold mb-1">Nivel Agéntico (Módulo 1)</label>
           <select id="nivel_agente_ia" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
@@ -58,27 +69,281 @@
             <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado">Nivel 3 · Multi-Modelo con ML Predictivo</option>
           </select>
         </div>
-        <div class="grid grid-cols-1 gap-1.5">
-          <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra"><span>Módulo 2 · Infraestructura, Cloud y Migración</span></label>
-          <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" class="mod-extra"><span>Módulo 3 · Datos, Data Lake/DW y ETL/ELT</span></label>
-          <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 4: DevOps y Automatización" class="mod-extra"><span>Módulo 4 · DevOps, CI/CD, IaC y Observabilidad</span></label>
-          <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra"><span>Módulo 6 · Licitaciones, Comparativas y TDR</span></label>
+
+        <div>
+          <label class="block font-semibold mb-1">Combinar Módulos Adicionales</label>
+          <div class="grid grid-cols-1 gap-1.5" id="modulosAdicionalesBox">
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra"><span>Módulo 2 · Infraestructura, Cloud y Migración</span></label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" class="mod-extra"><span>Módulo 3 · Datos, Data Lake/DW y ETL/ELT</span></label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 4: DevOps y Automatización" class="mod-extra"><span>Módulo 4 · DevOps, CI/CD, IaC y Observabilidad</span></label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra"><span>Módulo 6 · Licitaciones, Comparativas y TDR</span></label>
+          </div>
         </div>
+
         <label class="flex items-center gap-2 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 font-semibold text-indigo-950 cursor-pointer">
           <input id="inyectar_ciberseguridad" type="checkbox" checked class="accent-indigo-700">
           <span>Inyectar Esquema de Ciberseguridad (Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA)</span>
         </label>
+
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="block font-semibold mb-1">Usuarios Estimados</label><input id="usuarios_estimados" type="number" min="1" value="150" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
-          <div><label class="block font-semibold mb-1">Horizonte (Meses)</label><input id="horizonte_meses" type="number" min="1" max="60" value="12" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+          <div>
+            <label class="block font-semibold mb-1">Usuarios Estimados</label>
+            <input id="usuarios_estimados" type="number" min="1" value="150" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Horizonte (Meses)</label>
+            <input id="horizonte_meses" type="number" min="1" max="60" value="12" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
         </div>
+
         <div>
           <label class="block font-semibold mb-1">Descripción del Caso del Cliente</label>
           <textarea id="contexto_cliente" rows="4" required class="w-full border border-slate-300 rounded-xl p-3">Automatizar procesos operativos mediante agentes con servidores MCP y APIs, integrar analítica de datos, aplicar controles ISO y preparar comparativa técnica para licitación.</textarea>
         </div>
-        <button id="btnGenerar" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-sm transition">Generar Propuesta Estructurada</button>
+
+        <button id="btnGenerar" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-sm transition">
+          Generar Propuesta Estructurada
+        </button>
       </form>
+
       <div id="estadoError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-900 p-3"></div>
     </section>
+
+    <!-- Vista Previa Editable + Diagrama + Costos -->
     <section class="lg:col-span-7 space-y-6 text-xs">
-      <div id="vacioBox" class="bg-white border border-
+      <div id="vacioBox" class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-sm">
+        Completa el formulario y haz clic en <b>Generar Propuesta Estructurada</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+      </div>
+
+      <div id="cargandoBox" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center font-semibold text-indigo-900 shadow-sm">
+        Generando arquitectura, marco ISO, TDR y modelo financiero con Gemini...
+      </div>
+
+      <div id="resultadoBox" class="hidden space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+          <div class="text-[11px] font-bold uppercase text-indigo-700">Editable antes de exportar</div>
+          <div>
+            <label class="block font-semibold mb-1">Título de la Propuesta</label>
+            <input id="edit_titulo" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Resumen Ejecutivo</label>
+            <textarea id="edit_resumen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada</label>
+            <textarea id="edit_arquitectura" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Esquema de Ciberseguridad</label>
+            <textarea id="edit_seguridad" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h3 class="text-sm font-bold">Diagrama de Arquitectura (Mermaid.js)</h3>
+          <div id="mermaidContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold">Matriz Comparativa y TDR Técnico</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b text-slate-600">
+                <tr><th class="p-2.5">Opción</th><th class="p-2.5">Capacidades</th><th class="p-2.5">ISO / Seguridad</th><th class="p-2.5">Costos / SLA</th><th class="p-2.5">Recomendación</th></tr>
+              </thead>
+              <tbody id="tbodyComparativa" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold">Marco Normativo ISO y Flujo de Entrega</h3>
+          <div id="listaIso" class="space-y-2"></div>
+          <div id="listaFases" class="space-y-2 pt-2 border-t"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Informe Financiero y TCO (Editable)</h3>
+            <span id="lblTcoTotal" class="px-3 py-1 rounded-full bg-indigo-950 text-white font-bold">$0.00 USD</span>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b text-slate-600">
+                <tr><th class="p-2.5">Rubro</th><th class="p-2.5">Concepto</th><th class="p-2.5">Cant./Hrs</th><th class="p-2.5">Unit. USD</th><th class="p-2.5 text-right">Subtotal</th></tr>
+              </thead>
+              <tbody id="tbodyFinanzas" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: false, theme: "default" });
+    let propuestaActual = null;
+
+    async function cargarSesion() {
+      const r = await fetch("/api/me");
+      if (!r.ok) { window.location.href = "/login"; return; }
+      const u = await r.json();
+      document.getElementById("sesionInfo").textContent = `${u.email} · ${u.empresa_nombre} · Rol: ${u.rol}`;
+      if (u.rol === "super_admin") {
+        document.getElementById("linkSuperAdmin").classList.remove("hidden");
+        document.getElementById("linkAdminCliente").classList.remove("hidden");
+      } else if (u.rol === "admin_cliente") {
+        document.getElementById("linkAdminCliente").classList.remove("hidden");
+      }
+    }
+
+    function recalcularTablaFinanciera() {
+      if (!propuestaActual) return;
+      const rubros = propuestaActual.rubros_financieros || [];
+      let total = 0;
+      const tbody = document.getElementById("tbodyFinanzas");
+      tbody.innerHTML = rubros.map((item, idx) => {
+        const cant = parseFloat(item.cantidad_o_horas) || 0;
+        const unit = parseFloat(item.costo_unitario_usd) || 0;
+        const sub = Number((cant * unit).toFixed(2));
+        item.subtotal_usd = sub;
+        total += sub;
+        return `
+          <tr>
+            <td class="p-2 font-semibold">${item.rubro || ""}</td>
+            <td class="p-2"><input type="text" value="${(item.concepto || "").replace(/"/g, "&quot;")}" onchange="propuestaActual.rubros_financieros[${idx}].concepto=this.value" class="w-full border rounded px-2 py-1"></td>
+            <td class="p-2"><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablaFinanciera()" class="w-20 border rounded px-2 py-1"></td>
+            <td class="p-2"><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablaFinanciera()" class="w-24 border rounded px-2 py-1"></td>
+            <td class="p-2 text-right font-bold">$${sub.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>
+        `;
+      }).join("");
+      propuestaActual.tco_total_usd = Number(total.toFixed(2));
+      document.getElementById("lblTcoTotal").textContent = `$${propuestaActual.tco_total_usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+    }
+
+    async function renderizarMermaid(codigo) {
+      const cont = document.getElementById("mermaidContainer");
+      cont.innerHTML = "";
+      try {
+        const { svg } = await mermaid.render("diagrama_" + Date.now(), codigo);
+        cont.innerHTML = svg;
+      } catch (e) {
+        cont.innerHTML = `<pre class="text-red-700 whitespace-pre-wrap">${codigo}</pre>`;
+      }
+    }
+
+    document.getElementById("formConsultoria").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      document.getElementById("estadoError").classList.add("hidden");
+      document.getElementById("vacioBox").classList.add("hidden");
+      document.getElementById("resultadoBox").classList.add("hidden");
+      document.getElementById("cargandoBox").classList.remove("hidden");
+      document.getElementById("btnGenerar").disabled = true;
+
+      const adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(el => el.value);
+      const payload = {
+        cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
+        pais_moneda: document.getElementById("pais_moneda").value.trim(),
+        modulo_principal: document.getElementById("modulo_principal").value,
+        modulos_adicionales: adicionales,
+        inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
+        nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
+        usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
+        horizonte_meses: parseInt(document.getElementById("horizonte_meses").value, 10) || 12,
+        contexto_cliente: document.getElementById("contexto_cliente").value.trim(),
+      };
+
+      try {
+        const r = await fetch("/api/consultoria/generar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || "Error al generar propuesta.");
+
+        propuestaActual = data.propuesta;
+        document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
+        document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
+        document.getElementById("edit_arquitectura").value = propuestaActual.arquitectura_tecnica_detallada || "";
+        document.getElementById("edit_seguridad").value = propuestaActual.esquema_ciberseguridad_aplicado || "";
+
+        await renderizarMermaid(propuestaActual.diagrama_mermaid || "");
+
+        document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(c => `
+          <tr>
+            <td class="p-2.5 font-bold">${c.opcion_o_proveedor || ""}</td>
+            <td class="p-2.5">${c.capacidades_clave || ""}</td>
+            <td class="p-2.5">${c.cumplimiento_seguridad_iso || ""}</td>
+            <td class="p-2.5">${c.modelo_costos_sla || ""}</td>
+            <td class="p-2.5 font-semibold text-indigo-900">${c.recomendacion || ""}</td>
+          </tr>
+        `).join("");
+
+        document.getElementById("listaIso").innerHTML = (propuestaActual.marco_normativo_iso || []).map(i => `
+          <div class="p-3 rounded-xl bg-slate-50 border"><b>${i.norma}</b>: ${i.controles_tecnicos} <span class="text-slate-500">(${i.entregables_documentales})</span></div>
+        `).join("");
+
+        document.getElementById("listaFases").innerHTML = (propuestaActual.flujo_procesos_y_entrega || []).map(f => `
+          <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100"><b>${f.fase}</b> (${f.duracion_estimada}) — ${f.actividades_clave} <i>[Salida: ${f.criterio_salida}]</i></div>
+        `).join("");
+
+        recalcularTablaFinanciera();
+        document.getElementById("resultadoBox").classList.remove("hidden");
+        document.getElementById("btnDescDocx").classList.remove("hidden");
+        document.getElementById("btnDescPdf").classList.remove("hidden");
+      } catch (err) {
+        const box = document.getElementById("estadoError");
+        box.textContent = err.message;
+        box.classList.remove("hidden");
+        document.getElementById("vacioBox").classList.remove("hidden");
+      } finally {
+        document.getElementById("cargandoBox").classList.add("hidden");
+        document.getElementById("btnGenerar").disabled = false;
+      }
+    });
+
+    function sincronizarEdiciones() {
+      if (!propuestaActual) return null;
+      recalcularTablaFinanciera();
+      return {
+        ...propuestaActual,
+        titulo_propuesta: document.getElementById("edit_titulo").value,
+        resumen_ejecutivo: document.getElementById("edit_resumen").value,
+        arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
+        esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
+      };
+    }
+
+    async function descargarArchivo(endpoint, nombreArchivo) {
+      const editada = sincronizarEdiciones();
+      if (!editada) return;
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propuesta: editada,
+          cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
+          pais_moneda: document.getElementById("pais_moneda").value.trim(),
+        }),
+      });
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        alert(err.detail || "Error al exportar documento.");
+        return;
+      }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombreArchivo;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    cargarSesion();
+  </script>
+</body>
+</html>
