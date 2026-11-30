@@ -18,7 +18,9 @@ class SolicitudConsultoria(BaseModel):
     modulo_principal: str = Field(...)
     modulos_adicionales: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = Field(default=False)
-    nivel_agente_ia: Optional[str] = Field(default="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado")
+    nivel_agente_ia: Optional[str] = Field(
+        default="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado"
+    )
     contexto_cliente: str = Field(..., min_length=10)
     usuarios_estimados: int = Field(default=100, ge=1)
     horizonte_meses: int = Field(default=12, ge=1, le=60)
@@ -62,7 +64,9 @@ class HerramientaCostoItem(BaseModel):
 
 
 class RubroFinancieroItem(BaseModel):
-    rubro: str = Field(description="1. Implementación / Servicios | 2. Licenciamiento y Consumos | 3. Soporte y Continuidad")
+    rubro: str = Field(
+        description="1. Implementación / Servicios | 2. Licenciamiento y Consumos | 3. Soporte y Continuidad"
+    )
     concepto: str
     detalle_metrica_o_perfil: str
     cantidad_o_horas: float = Field(default=1.0)
@@ -71,7 +75,9 @@ class RubroFinancieroItem(BaseModel):
 
 
 class MatrizComparativaItem(BaseModel):
-    opcion_o_proveedor: str = Field(description="Incluye comparativa de AWS, Google Cloud (GCP) y Microsoft Azure")
+    opcion_o_proveedor: str = Field(
+        description="Incluye comparativa de AWS, Google Cloud (GCP) y Microsoft Azure"
+    )
     capacidades_clave: str
     cumplimiento_seguridad_iso: str
     modelo_costos_sla: str
