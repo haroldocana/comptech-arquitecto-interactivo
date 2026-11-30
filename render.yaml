@@ -5,7 +5,25 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: APP_NAME
+        value: comptech-arquitecto-interactivo
+      - key: APP_BASE_URL
+        value: https://comptech-arquitecto-interactivo.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://comptech-arquitecto-interactivo.onrender.com/auth/google/callback
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: DATABASE_URL
+        value: sqlite:///./comptech-arquitecto-interactivo.db
