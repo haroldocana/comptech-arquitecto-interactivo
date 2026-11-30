@@ -44,9 +44,45 @@ class SolicitudConsultoria(BaseModel):
         default="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado"
     )
     marcas_competencia: List[str] = Field(default_factory=list)
+    documento_levantamiento_o_rfp: Optional[str] = Field(
+        default="",
+        description="Contenido o extracto de levantamiento técnico o RFP (Word / PDF / Excel) adjunto o pegado por el usuario",
+    )
     contexto_cliente: str = Field(..., min_length=10)
     usuarios_estimados: int = Field(default=100, ge=1)
     horizonte_meses: int = Field(default=12, ge=1, le=60)
+
+
+class FilaExtraccionLevantamientoItem(BaseModel):
+    categoria: str = Field(
+        description="Usuarios | Infraestructura | Bases de Datos | Sedes | Seguridad Actual | Otro"
+    )
+    dato_extraido: str
+    observacion_o_fuente: str
+
+
+class MapeoPortafolioItem(BaseModel):
+    marca_o_recurso_origen: str = Field(
+        description="Marca o solución mencionada en el documento del cliente (ej. Veeam, Symantec, firewall físico)"
+    )
+    solucion_portafolio_oficial: str = Field(
+        description="Equivalente estricto dentro del catálogo oficial autorizado (ej. MSP360 + Wasabi, CrowdStrike + Blackpoint Cyber, Fortinet/Palo Alto Cloud Marketplace)"
+    )
+    justificacion_y_consideraciones: str
+
+
+class IngestaDocumentoCliente(BaseModel):
+    aplica_ingesta: bool = Field(default=True)
+    tabla_resumen_extraccion: List[FilaExtraccionLevantamientoItem] = Field(default_factory=list)
+    datos_faltantes_en_el_levantamiento: List[str] = Field(
+        default_factory=list,
+        description="Métricas críticas omitidas (tasa de cambio diario para backups, vCPUs, retención de logs, etc.) y supuestos conservadores aplicados",
+    )
+    mapeo_estricto_portafolio: List[MapeoPortafolioItem] = Field(default_factory=list)
+    cuestionario_aclaracion_cliente: List[str] = Field(
+        default_factory=list,
+        description="Listado de 5 a 8 preguntas técnicas listas para copiar y enviar por correo al cliente",
+    )
 
 
 class ControlISOItem(BaseModel):
@@ -78,7 +114,7 @@ class EstandaresCorporativosEntrega(BaseModel):
         description="Horas de transferencia de conocimiento, workshops para administradores TI y guías rápidas para usuarios finales"
     )
     hypercare_post_implementacion: str = Field(
-        description="15 a 30 días de acompañamiento intensivo post-producción antes de transicionar a servicios gestionados (MSP)"
+        description="15 a 30 días de acompañamiento intensivo posterior al paso a producción antes de transicionar a servicios gestionados (MSP)"
     )
     paquete_de_entrega: str = Field(
         description="Estructura para Informe Maestro (PDF), Resumen Ejecutivo (Presentación) y Matriz Financiera (Excel/CSV)"
@@ -221,6 +257,7 @@ class PropuestaConsultoriaJSON(BaseModel):
     arquitectura_tecnica_detallada: str
     proceso_explicativo_implementacion: str
     esquema_ciberseguridad_aplicado: str
+    ingesta_documento_cliente: IngestaDocumentoCliente
     procedimientos_operativos: List[ProcedimientoOperativoItem]
     tdr_y_comparativa_licitacion: List[MatrizComparativaItem]
     analisis_competitivo_y_ventaja_comercial: AnalisisCompetitivoComercial
@@ -253,23 +290,26 @@ Eres Arquitecto Principal de Ciberseguridad, Nube y Preventa TI, Director de Art
 RESTRICCIÓN DE PORTAFOLIO (ESTRICTA):
 - Cotiza, diseña, arquitecta y recomienda ÚNICAMENTE soluciones dentro de este catálogo oficial:
   MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
-- PROHIBIDO sugerir, cotizar o recomendar marcas fuera de esta lista (por ejemplo Veeam, Acronis, etc.).
+- PROHIBIDO sugerir, cotizar o recomendar marcas fuera de esta lista (por ejemplo Veeam, Acronis, Symantec, etc.).
 - EN EL ANÁLISIS COMPETITIVO ('analisis_competitivo_y_ventaja_comercial'): SÍ puedes y debes comparar la solución elegida del catálogo oficial frente a la competencia externa que el cliente mencione o evalúe en esa categoría, explicando ventajas, beneficios y por qué es mejor la opción recomendada.
 
-Genera la respuesta completa en español bajo estas reglas:
-1. Estándares Corporativos de Entrega (Mercado Guatemala / Centroamérica) en 'estandares_corporativos_entrega':
-   - 'matriz_raci_por_fase': responsabilidades explícitas entre Consultor (R/A), Cliente (C/I) y Fabricante (S) por cada fase/hito.
-   - 'alineacion_normativa_y_sib': cómo la arquitectura aporta a ISO 27001, NIST, PCI-DSS y Normativas SIB Guatemala (gestión de riesgos tecnológicos y continuidad operativa), además del marco normativo ISO.
-   - 'gestion_cambio_y_capacitacion': horas de transferencia de conocimiento, workshops para administradores TI y guías rápidas para usuarios finales.
-   - 'hypercare_post_implementacion': 15 a 30 días de acompañamiento intensivo posterior al paso a producción antes de transicionar a servicios gestionados (MSP).
-   - 'paquete_de_entrega': estructurado para Informe Maestro (PDF), Resumen Ejecutivo (Presentación) y Matriz Financiera (Excel/CSV).
-2. Metodología TCO de Mercado en el Proceso de Implementación:
-   - Aplica el marco TCO holístico + FinOps (Inform -> Modelar TCO -> Optimize -> Operate) y TBM en 'proceso_explicativo_implementacion' y 'tabla_tco_metodologia'.
-3. Tarifario Oficial de Consultoría (Fase 0 - Guatemala / Centroamérica):
-   - Completa 'tarifario_fase0_diagnostico' indicando el tramo correspondiente al cliente (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles) y la acreditación opcional hasta el 50% al adjudicar la implementación completa.
-4. Metodología Punta a Punta (5 Fases), VMware Cloud-Native (GCVE, VMC, AVS), Bases de Datos (SQL, MongoDB, Firestore), Migración, Respaldo (MSP360 + Wasabi) y Telemetría/Agentes Autónomos.
-5. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
-6. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+REGLA DE INGESTA DE DOCUMENTOS DEL CLIENTE (WORD / PDF / EXCEL):
+Completa siempre 'ingesta_documento_cliente' con estos 4 pasos:
+1. Auditoría del Levantamiento (Extracción vs. Faltantes):
+   - 'tabla_resumen_extraccion': usuarios, infraestructura, bases de datos, sedes, seguridad actual y datos clave extraídos del levantamiento/RFP o contexto.
+   - 'datos_faltantes_en_el_levantamiento': señala métricas críticas omitidas (ej. tasa de cambio diario para backups, vCPUs, retención de logs) y los supuestos conservadores asumidos para cotizar hoy mismo.
+2. Mapeo Estricto al Portafolio:
+   - 'mapeo_estricto_portafolio': si el documento o contexto menciona marcas o recursos fuera del portafolio (ej. Veeam, Symantec, firewalls físicos), propón su reemplazo directo con soluciones equivalentes del catálogo oficial (MSP360 + Wasabi, CrowdStrike + Blackpoint Cyber, Fortinet/Palo Alto Cloud Marketplace, etc.).
+3. Generación del Entregable Completo:
+   - Redacta toda la propuesta siguiendo la Metodología Punta a Punta (5 Fases), procesos detallados de configuración, tiempos, costos de licenciamiento/consumo, honorarios de implementación, Matriz RACI, alineación normativa (SIB/ISO 27001/NIST/PCI-DSS) y diagramas.
+4. Cuestionario de Aclaración para el Cliente:
+   - 'cuestionario_aclaracion_cliente': entrega un listado breve de 5 a 8 preguntas técnicas listas para copiar y enviar por correo al cliente para cerrar los datos faltantes del documento.
+
+Genera la respuesta completa en español bajo estas reglas adicionales:
+- Tarifario Fase 0 para Guatemala/Centroamérica (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles; acreditación opcional hasta 50% al adjudicar implementación completa).
+- Metodología TCO FinOps/TBM en el proceso de implementación + 'tabla_tco_metodologia'.
+- Estándares corporativos de entrega en 'estandares_corporativos_entrega' (RACI, ISO 27001/NIST/PCI-DSS/SIB Guatemala, capacitación, hypercare 15-30 días y paquete PDF/Presentación/Excel-CSV).
+- Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
 """
 
 
@@ -405,6 +445,7 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
 def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     client = _get_genai_client()
     competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Competidores habituales de la categoría seleccionada"
+    doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó texto adicional de levantamiento/RFP; auditar desde el contexto del cliente."
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
@@ -415,6 +456,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     Marcas de Competencia a Contrastar: {competencia_txt}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
+    Levantamiento Técnico / RFP del Cliente (Word/PDF/Excel): {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
     """
     config = types.GenerateContentConfig(
