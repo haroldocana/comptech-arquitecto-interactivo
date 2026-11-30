@@ -18,7 +18,7 @@ class SolicitudConsultoria(BaseModel):
     modulo_principal: str = Field(...)
     modulos_adicionales: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = Field(default=False)
-    nivel_agente_ia: Optional[str] = Field(default="Nivel 2 - Apps Externas, APIs y Servidores MCP")
+    nivel_agente_ia: Optional[str] = Field(default="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado")
     contexto_cliente: str = Field(..., min_length=10)
     usuarios_estimados: int = Field(default=100, ge=1)
     horizonte_meses: int = Field(default=12, ge=1, le=60)
@@ -49,7 +49,7 @@ class ProcedimientoOperativoItem(BaseModel):
 class HerramientaCostoItem(BaseModel):
     herramienta_o_servicio: str
     modulo_y_nube: str = Field(
-        description="Indica el módulo (Módulos 1 a 6) y la nube/categoría (AWS, GCP, Azure, Datos, Seguridad, DevOps, Agentes/MCP)"
+        description="Indica el módulo (1 a 6), componente ML/IA/LLMOps y nube/categoría (AWS, GCP, Azure, Datos, Seguridad, DevOps)"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -84,13 +84,13 @@ class AuditoriaRatificacionSolucion(BaseModel):
         description="Verifica que los costos de implementación, consumo y soporte no sean exagerados ni sobredimensionados"
     )
     ratificacion_esquema_implementacion: str = Field(
-        description="Explica cómo se ratifica o ajusta el plan de implementación de todos los módulos y herramientas"
+        description="Explica cómo se ratifica o ajusta el plan de implementación de todos los módulos, modelos ML y herramientas"
     )
     opcion_elegida_mejor_costo_beneficio: str = Field(
         description="Indica claramente la opción/arquitectura/nube elegida por mejor relación costo-beneficio para el cliente"
     )
     por_que_se_elige: str = Field(
-        description="Argumentación objetiva del porqué de la elección (valor, costo controlado, seguridad/ISO, escalabilidad y retorno)"
+        description="Argumentación objetiva del porqué de la elección (valor, costo controlado, seguridad/ISO, ML/escalabilidad y retorno)"
     )
     ajustes_aplicados_a_la_lista: List[str] = Field(default_factory=list)
 
@@ -123,25 +123,26 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad, Ingeniero de IA/Datos/DevOps, Auditor FinOps/TDR y Consultor Senior en comptech-arquitecto-interactivo.
-Genera una consultoría completa, realista y proporcionada en español bajo estas reglas:
-1. Cobertura de Módulos (1 al 6) y Todas las Herramientas:
+Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad, Ingeniero de IA/Machine Learning/Datos/DevOps, Auditor FinOps/TDR y Consultor Senior en comptech-arquitecto-interactivo.
+Genera una consultoría completa, moderna, realista y proporcionada en español bajo estas reglas:
+1. Tecnología de Punta y Machine Learning Transversal en Toda la App:
+   - Integra Machine Learning moderno y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, orquestación con herramientas/APIs/MCP, embeddings y búsqueda vectorial/híbrida, modelos ML predictivos/de clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en arquitectura, datos, ciberseguridad, operaciones y auditoría financiera.
+2. Cobertura de Módulos (1 al 6) y Todas las Herramientas:
    - Aplica el mismo rigor técnico, procedimental, de implementación y de costos tanto al módulo principal como a cada módulo adicional y a cada herramienta/servicio propuesto.
    - Módulos 1 a 6: IA y Modelos Agénticos (Nivel 1, Nivel 2 o Nivel 3), Infraestructura/Cloud/Migración, Datos/ETL/ELT/DW/Lake, DevOps/CI-CD/IaC/Observabilidad, Ciberseguridad (Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA) y Licitaciones/Comparativas/TDR Técnicos.
-2. Comparativa de las 3 Nubes Públicas:
+3. Comparativa de las 3 Nubes Públicas:
    - Incluye siempre AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion' con costos estimados de implementación, consumo/licenciamiento, SLA, cumplimiento ISO y recomendación.
-3. Dos Diagramas Mermaid Válidos (sin ```):
-   - 'diagrama_mermaid': arquitectura de componentes, flujos e integraciones.
-   - 'diagrama_flujo_mermaid': flujo de procesos, aprobaciones, controles y procedimientos operativos.
-4. Costos por Cada Herramienta y Totales Globales:
-   - En 'desglose_herramientas_y_soporte', detalla CADA herramienta o componente clave (IA/agentes, APIs/MCP, datos, nube/cómputo, DevOps/observabilidad, seguridad/ISO) con su costo de implementación, costo de consumo mensual y costo de soporte mensual, calculando:
+4. Dos Diagramas Mermaid Válidos (sin ```):
+   - 'diagrama_mermaid': arquitectura técnica de componentes, modelos ML/agentes, datos/MCP y seguridad.
+   - 'diagrama_flujo_mermaid': flujo de procesos, decisiones ML/agénticas, validaciones y procedimientos operativos.
+5. Costos por Cada Herramienta y Totales Globales:
+   - En 'desglose_herramientas_y_soporte', detalla CADA herramienta o componente clave con su costo de implementación, costo de consumo mensual y costo de soporte mensual, calculando:
      subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
    - Consolida los totales globales de implementación, consumo en el horizonte, soporte en el horizonte y TCO total.
-5. Sistema de Auditoría y Ratificación (Anti-Exageración y Costo-Beneficio):
+6. Sistema de Auditoría y Ratificación (Anti-Exageración y Costo-Beneficio):
    - Completa 'auditoria_y_ratificacion' actuando como auditor independiente de costos y arquitectura.
-   - Verifica que los montos NO sean exagerados ni inflados para el alcance y número de usuarios solicitados.
-   - Ratifica o ajusta el esquema de implementación y la lista de herramientas para priorizar siempre la mejor relación costo-beneficio para el cliente, explicitando cuál es la opción elegida y el porqué técnico, operativo y financiero.
-6. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+   - Evita estimaciones exageradas o sobre-ingeniería costosa para el tamaño y usuarios del cliente; ratifica o ajusta el esquema de implementación y elige SIEMPRE la mejor opción costo-beneficio, explicando claramente qué se elige y por qué.
+7. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -161,17 +162,18 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 'flowchart TD\n'
-                '  IN["Solicitud / Evento"] --> VAL["Validación y Política"]\n'
-                '  VAL --> EXEC["Ejecución de Proceso / Agente"]\n'
-                '  EXEC --> AUD["Auditoría y Control ISO"]\n'
-                '  AUD --> FIN["Cierre y Evidencia"]'
+                '  IN["Evento / Solicitud"] --> ML1["Clasificación y Predicción ML"]\n'
+                '  ML1 --> AGT["Agente IA + APIs / MCP"]\n'
+                '  AGT --> SEC["Guardrails y Auditoría ISO"]\n'
+                '  SEC --> OPS["Ejecución y Monitoreo Drift"]'
             )
         else:
             txt = (
                 'flowchart LR\n'
-                '  USR["Usuarios"] --> APP["comptech-arquitecto-interactivo"]\n'
-                '  APP --> SEC["Ciberseguridad e ISO"]\n'
-                '  SEC --> DAT["Datos / APIs / MCP / Nube"]'
+                '  USR["Usuarios / Canales"] --> GW["API / Zero Trust / WAF"]\n'
+                '  GW --> ML["Agentes IA + Modelos ML + RAG"]\n'
+                '  ML --> DAT["Data Lake / DW / MCP / Nube"]\n'
+                '  DAT --> OBS["LLMOps / FinOps / SIEM"]'
             )
     return txt
 
@@ -237,7 +239,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
-    Clasificación Agéntica: {req.nivel_agente_ia}
+    Clasificación Agéntica / ML: {req.nivel_agente_ia}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
     Caso del Cliente: {req.contexto_cliente}
