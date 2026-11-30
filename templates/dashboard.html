@@ -4,56 +4,185 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio de Consultoría IA</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
-    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: 56px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 12px;
+      background: #1e1b4b; color: #ffffff; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: #64748b; }
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+    .btn {
+      display: inline-block; text-decoration: none; cursor: pointer;
+      border: 0; border-radius: 12px; padding: 7px 12px; font-weight: 600; font-size: 12px;
+    }
+    .btn-dark { background: #1e1b4b; color: #fff; }
+    .btn-outline { background: #eef2ff; color: #1e1b4b; border: 1px solid #c7d2fe; }
+    .btn-indigo { background: #4338ca; color: #fff; }
+    .btn-indigo:hover { background: #3730a3; }
+    .btn-emerald { background: #047857; color: #fff; }
+    .btn-emerald:hover { background: #065f46; }
+    .btn-slate { background: #0f172a; color: #fff; }
+    .btn-primary-lg {
+      width: 100%; padding: 11px 16px; border-radius: 12px;
+      background: #4338ca; color: #fff; font-weight: 700; font-size: 13px;
+      border: 0; cursor: pointer;
+    }
+    .btn-primary-lg:hover { background: #3730a3; }
+    .btn-primary-lg:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .main-grid {
+      max-width: 1280px;
+      margin: 24px auto 0;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(320px, 5fr) minmax(380px, 7fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+    .panel:last-child { margin-bottom: 0; }
+    .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4338ca; }
+    h2 { margin: 4px 0 0; font-size: 16px; font-weight: 700; }
+    h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 8px 12px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
+    .check-card {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; cursor: pointer; font-size: 12px;
+    }
+    .check-highlight {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border: 1px solid #c7d2fe; border-radius: 12px; background: #eef2ff;
+      color: #1e1b4b; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
+    }
+    .error-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 12px;
+    }
+    .empty-box, .loading-box { text-align: center; padding: 36px 20px; color: #475569; }
+    .loading-box { font-weight: 600; color: #1e1b4b; }
+    .mermaid-wrap {
+      overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 14px; background: #f8fafc; margin-bottom: 12px;
+    }
+    .callout-indigo { border-color: #c7d2fe; background: #f8faff; }
+    .callout-emerald { border-color: #a7f3d0; background: #f3fdf9; }
+    .white-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-top: 8px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+    .badge-indigo { background: #1e1b4b; }
+    .badge-emerald { background: #065f46; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #f8fafc; color: #475569; border-bottom: 1px solid #e2e8f0; padding: 9px 10px; font-weight: 600; }
+    td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; vertical-align: top; }
+    .text-right { text-align: right; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; }
+    @media (max-width: 700px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; }
+    .kpi-label { font-size: 11px; color: #64748b; }
+    .kpi-val { font-weight: 700; margin-top: 2px; }
+    .list-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    ul.clean-list { margin: 6px 0 0; padding-left: 18px; }
+    ul.clean-list li { margin-bottom: 4px; }
+    .input-sm { width: 82px !important; padding: 4px 6px !important; text-align: right; }
+    .input-md { width: 96px !important; padding: 4px 6px !important; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 pb-14">
-  <header class="bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-20">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-950 text-white font-bold flex items-center justify-center">C</div>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">C</div>
         <div>
-          <div class="text-sm font-bold">comptech-arquitecto-interactivo · Consultoría IA y ML</div>
-          <div class="text-xs text-slate-500" id="sesionInfo">Verificando sesión...</div>
+          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría IA y ML</div>
+          <div class="brand-sub" id="sesionInfo">Verificando sesión...</div>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a id="linkSuperAdmin" href="/super-admin" class="hidden px-3 py-1.5 rounded-xl bg-indigo-950 text-white font-semibold">Super-Admin</a>
-        <a id="linkAdminCliente" href="/admin-cliente" class="hidden px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950 font-semibold">Admin Equipo</a>
-        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="hidden px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold">Descargar .DOCX</button>
-        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="hidden px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Descargar .PDF</button>
-        <a href="/auth/logout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Cerrar sesión</a>
+      <div class="nav-actions">
+        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-dark hidden">Super-Admin</a>
+        <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-outline hidden">Admin Equipo</a>
+        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-indigo hidden">Descargar .DOCX</button>
+        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">Descargar .PDF</button>
+        <a href="/auth/logout" class="btn btn-slate">Cerrar sesión</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-6 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <section class="lg:col-span-5 panel shadow-sm space-y-4 text-xs h-fit">
-      <div>
-        <span class="text-[11px] font-bold uppercase text-indigo-700">Configuración de Consultoría</span>
-        <h2 class="text-base font-bold mt-0.5">Módulos Técnicos, ML y Alcance</h2>
+  <main class="main-grid">
+    <section class="panel">
+      <div class="form-group">
+        <span class="kicker">Configuración de Consultoría</span>
+        <h2>Módulos Técnicos, ML y Alcance</h2>
       </div>
 
-      <form id="formConsultoria" class="space-y-3">
-        <div class="grid grid-cols-2 gap-2">
+      <form id="formConsultoria">
+        <div class="row-2">
           <div>
-            <label class="block font-semibold mb-1">Cliente / Cuenta</label>
-            <input id="cliente_nombre" type="text" required value="CEMACO" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <label class="field-label" for="cliente_nombre">Cliente / Cuenta</label>
+            <input id="cliente_nombre" type="text" required value="CEMACO" />
           </div>
           <div>
-            <label class="block font-semibold mb-1">Moneda / País</label>
-            <input id="pais_moneda" type="text" required value="USD · Guatemala / LATAM" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <label class="field-label" for="pais_moneda">Moneda / País</label>
+            <input id="pais_moneda" type="text" required value="USD · Guatemala / LATAM" />
           </div>
         </div>
 
-        <div>
-          <label class="block font-semibold mb-1">Módulo Principal</label>
-          <select id="modulo_principal" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+        <div class="form-group">
+          <label class="field-label" for="modulo_principal">Módulo Principal</label>
+          <select id="modulo_principal">
             <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
             <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
             <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
@@ -63,248 +192,257 @@
           </select>
         </div>
 
-        <div>
-          <label class="block font-semibold mb-1">Nivel Agéntico y ML (Módulo 1)</label>
-          <select id="nivel_agente_ia" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+        <div class="form-group">
+          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML (Módulo 1)</label>
+          <select id="nivel_agente_ia">
             <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code (Gemini Enterprise)</option>
             <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
             <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
           </select>
         </div>
 
-        <div>
-          <label class="block font-semibold mb-1">Complementos del Alcance (Opcional)</label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5" id="modulosAdicionalesBox">
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Cloud, migración M365/Workspace, VMware Cloud o backup/DR">
-              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra">
+        <div class="form-group">
+          <label class="field-label">Complementos del Alcance (Opcional)</label>
+          <div class="checks-2" id="modulosAdicionalesBox">
+            <label class="check-card" title="Cloud, migración M365/Workspace, VMware Cloud o backup/DR">
+              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" />
               <span>Nube y Migración</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Datos, ETL/ELT, bases de datos, RAG/ML o telemetría" checked>
-              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra">
+            <label class="check-card" title="Datos, ETL/ELT, bases de datos, RAG/ML o telemetría">
+              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" />
               <span>Datos e IA / Analítica</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="CI/CD, automatización, flujos agénticos y observabilidad" checked>
-              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra">
+            <label class="check-card" title="CI/CD, automatización, flujos agénticos y observabilidad">
+              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" />
               <span>Automatización y Monitoreo</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Comparativa de nubes, TDR/RFP y análisis competitivo">
-              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra">
+            <label class="check-card" title="Comparativa de nubes, TDR/RFP y análisis competitivo">
+              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" />
               <span>Licitación, TDR y Comparativa</span>
             </label>
           </div>
         </div>
 
-        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 font-semibold text-indigo-950 cursor-pointer">
-          <input id="inyectar_ciberseguridad" type="checkbox" checked class="accent-indigo-700">
+        <label class="check-highlight">
+          <input id="inyectar_ciberseguridad" type="checkbox" checked />
           <span>Inyectar Ciberseguridad, DevSecOps y Observabilidad</span>
         </label>
 
-        <div>
-          <label class="block font-semibold mb-1">Marcas de Competencia a Contrastar (Opcional · Plus Comercial)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto, SentinelOne, Microsoft Defender, Splunk, GitHub" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+        <div class="form-group">
+          <label class="field-label" for="marcas_competencia">Marcas de Competencia a Contrastar (Opcional · Plus Comercial)</label>
+          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto, SentinelOne, Microsoft Defender, Splunk, GitHub" />
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="row-2">
           <div>
-            <label class="block font-semibold mb-1">Usuarios Estimados</label>
-            <input id="usuarios_estimados" type="number" min="1" value="150" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <label class="field-label" for="usuarios_estimados">Usuarios Estimados</label>
+            <input id="usuarios_estimados" type="number" min="1" value="150" />
           </div>
           <div>
-            <label class="block font-semibold mb-1">Horizonte (Meses)</label>
-            <input id="horizonte_meses" type="number" min="1" max="60" value="12" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <label class="field-label" for="horizonte_meses">Horizonte (Meses)</label>
+            <input id="horizonte_meses" type="number" min="1" max="60" value="12" />
           </div>
         </div>
 
-        <div>
-          <label class="block font-semibold mb-1">Extracto de Levantamiento / RFP (Word / PDF / Excel)</label>
-          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico, requerimientos o RFP del cliente..." class="w-full border border-slate-300 rounded-xl p-3"></textarea>
+        <div class="form-group">
+          <label class="field-label" for="documento_levantamiento_o_rfp">Extracto de Levantamiento / RFP (Word / PDF / Excel)</label>
+          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico, requerimientos o RFP del cliente..."></textarea>
         </div>
 
-        <div>
-          <label class="block font-semibold mb-1">Descripción del Caso del Cliente</label>
-          <textarea id="contexto_cliente" rows="4" required class="w-full border border-slate-300 rounded-xl p-3">Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda, atención en tienda y logística, integrando APIs y servidores MCP con gobierno de datos, cumplimiento ISO, ciberseguridad y comparativa de las 3 nubes públicas.</textarea>
+        <div class="form-group">
+          <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
+          <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda, atención en tienda y logística, integrando APIs y servidores MCP con gobierno de datos, cumplimiento ISO, ciberseguridad y comparativa de las 3 nubes públicas.</textarea>
         </div>
 
-        <button id="btnGenerar" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-sm transition">
+        <button id="btnGenerar" type="submit" class="btn-primary-lg">
           Generar Propuesta Estructurada
         </button>
       </form>
 
-      <div id="estadoError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-900 p-3"></div>
+      <div id="estadoError" class="error-box hidden"></div>
     </section>
 
-    <section class="lg:col-span-7 space-y-6 text-xs">
-      <div id="vacioBox" class="panel text-center text-slate-500 shadow-sm p-10">
+    <section>
+      <div id="vacioBox" class="panel empty-box">
         Completa el formulario y haz clic en <b>Generar Propuesta Estructurada</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
-      <div id="cargandoBox" class="hidden panel text-center font-semibold text-indigo-900 shadow-sm p-10">
+      <div id="cargandoBox" class="panel loading-box hidden">
         Generando arquitectura ML/IA, modelo BOOST/HITL, procedimientos, ambos diagramas, dirección de arte, análisis competitivo, auditoría costo-beneficio y modelo financiero con Gemini...
       </div>
 
-      <div id="resultadoBox" class="hidden space-y-5">
-        <div class="panel shadow-sm space-y-3">
-          <div class="text-[11px] font-bold uppercase text-indigo-700">Editable antes de exportar</div>
-          <div>
-            <label class="block font-semibold mb-1">Título de la Propuesta</label>
-            <input id="edit_titulo" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+      <div id="resultadoBox" class="hidden">
+        <div class="panel">
+          <div class="kicker form-group">Editable antes de exportar</div>
+          <div class="form-group">
+            <label class="field-label" for="edit_titulo">Título de la Propuesta</label>
+            <input id="edit_titulo" type="text" class="font-bold" />
           </div>
-          <div>
-            <label class="block font-semibold mb-1">Resumen Ejecutivo</label>
-            <textarea id="edit_resumen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          <div class="form-group">
+            <label class="field-label" for="edit_resumen">Resumen Ejecutivo</label>
+            <textarea id="edit_resumen" rows="3"></textarea>
           </div>
-          <div>
-            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada (IA, ML, Ciber/SecOps, DevSecOps y Observabilidad)</label>
-            <textarea id="edit_arquitectura" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          <div class="form-group">
+            <label class="field-label" for="edit_arquitectura">Arquitectura Técnica Detallada (IA, ML, Ciber/SecOps, DevSecOps y Observabilidad)</label>
+            <textarea id="edit_arquitectura" rows="4"></textarea>
           </div>
-          <div>
-            <label class="block font-semibold mb-1">Proceso Explicativo de Implementación</label>
-            <textarea id="edit_implementacion" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          <div class="form-group">
+            <label class="field-label" for="edit_implementacion">Proceso Explicativo de Implementación</label>
+            <textarea id="edit_implementacion" rows="4"></textarea>
           </div>
-          <div>
-            <label class="block font-semibold mb-1">Esquema de Ciberseguridad</label>
-            <textarea id="edit_seguridad" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          <div class="form-group">
+            <label class="field-label" for="edit_seguridad">Esquema de Ciberseguridad</label>
+            <textarea id="edit_seguridad" rows="3"></textarea>
           </div>
         </div>
 
-        <div id="bloqueBoost" class="panel shadow-sm space-y-2 border-indigo-200 bg-slate-50/70">
-          <h3 class="text-sm font-bold text-indigo-950">Modelo BOOST, Agentes HITL y Esquema Comercial</h3>
-          <p id="boost_comercial" class="text-slate-700"></p>
-          <p id="boost_hitl" class="text-slate-700"></p>
-          <p id="boost_conectores" class="text-slate-700"></p>
+        <div id="bloqueBoost" class="panel callout-indigo">
+          <h3>Modelo BOOST, Agentes HITL y Esquema Comercial</h3>
+          <p id="boost_comercial"></p>
+          <p id="boost_hitl"></p>
+          <p id="boost_conectores"></p>
         </div>
 
-        <div class="panel shadow-sm space-y-4">
-          <h3 class="text-sm font-bold">Diagramas Técnicos y Operativos (Mermaid.js)</h3>
-          <div>
-            <div class="font-semibold text-slate-700 mb-1.5">1. Diagrama de Arquitectura</div>
-            <div id="mermaidContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
-          </div>
-          <div>
-            <div class="font-semibold text-slate-700 mb-1.5">2. Diagrama de Flujo de Procesos y Procedimientos</div>
-            <div id="mermaidFlujoContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
-          </div>
-          <div id="bloqueArteDiagramas" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <div class="font-bold text-slate-900">Dirección de Arte Técnico y Prompt Maestro Visual</div>
-            <p id="arte_validacion" class="text-slate-700"></p>
-            <div>
-              <label class="block font-semibold mb-1 text-slate-800">Prompt Maestro para Imagen Visual (Inglés · Infografía Técnica)</label>
-              <textarea id="edit_prompt_imagen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white font-mono text-[11px]"></textarea>
+        <div class="panel">
+          <h3>Diagramas Técnicos y Operativos (Mermaid.js)</h3>
+          <div class="font-semibold">1. Diagrama de Arquitectura</div>
+          <div id="mermaidContainer" class="mermaid-wrap"></div>
+          <div class="font-semibold">2. Diagrama de Flujo de Procesos y Procedimientos</div>
+          <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
+
+          <div id="bloqueArteDiagramas" class="white-box">
+            <div class="font-bold">Dirección de Arte Técnico y Prompt Maestro Visual</div>
+            <p id="arte_validacion"></p>
+            <div class="form-group">
+              <label class="field-label" for="edit_prompt_imagen">Prompt Maestro para Imagen Visual (Inglés · Infografía Técnica)</label>
+              <textarea id="edit_prompt_imagen" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
             </div>
-            <p id="arte_regla" class="text-indigo-900 font-medium"></p>
+            <p id="arte_regla" class="font-semibold"></p>
           </div>
         </div>
 
-        <div id="bloqueAuditoria" class="panel shadow-sm space-y-2 border-indigo-200 bg-indigo-50/30">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-indigo-950">Auditoría y Ratificación Costo-Beneficio</h3>
-            <span id="aud_estado" class="px-2.5 py-1 rounded-full bg-indigo-900 text-white font-semibold text-[11px]"></span>
+        <div id="bloqueAuditoria" class="panel callout-indigo">
+          <div class="flex-between">
+            <h3>Auditoría y Ratificación Costo-Beneficio</h3>
+            <span id="aud_estado" class="badge badge-indigo"></span>
           </div>
-          <p id="aud_anti_exageracion" class="text-slate-700"></p>
-          <p id="aud_implementacion" class="text-slate-700"></p>
-          <div class="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
-            <div class="font-bold text-indigo-950">Opción Elegida (Mejor Costo-Beneficio): <span id="aud_opcion" class="font-semibold"></span></div>
-            <p id="aud_por_que" class="text-slate-700"></p>
+          <p id="aud_anti_exageracion"></p>
+          <p id="aud_implementacion"></p>
+          <div class="white-box">
+            <div class="font-bold">Opción Elegida (Mejor Costo-Beneficio): <span id="aud_opcion" class="font-semibold"></span></div>
+            <p id="aud_por_que"></p>
           </div>
-          <ul id="aud_ajustes" class="list-disc pl-5 space-y-1 text-slate-700"></ul>
+          <ul id="aud_ajustes" class="clean-list"></ul>
         </div>
 
-        <div id="bloqueCompetencia" class="panel shadow-sm space-y-3 border-emerald-200 bg-emerald-50/20">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-emerald-950">Análisis Competitivo y Ventaja Comercial (Plus)</h3>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-800 text-white font-semibold text-[11px]">Argumento Comercial</span>
+        <div id="bloqueCompetencia" class="panel callout-emerald">
+          <div class="flex-between">
+            <h3>Análisis Competitivo y Ventaja Comercial (Plus)</h3>
+            <span class="badge badge-emerald">Argumento Comercial</span>
           </div>
-          <p id="comp_resumen" class="text-slate-700 font-medium"></p>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50 border-b text-slate-600">
+          <p id="comp_resumen" class="font-semibold"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <th class="p-2.5">Competencia</th>
-                  <th class="p-2.5">Enfoque / Fortalezas</th>
-                  <th class="p-2.5">Limitaciones / Riesgos</th>
-                  <th class="p-2.5">Por Qué Es Mejor Esta Propuesta</th>
+                  <th>Competencia</th>
+                  <th>Enfoque / Fortalezas</th>
+                  <th>Limitaciones / Riesgos</th>
+                  <th>Por Qué Es Mejor Esta Propuesta</th>
                 </tr>
               </thead>
-              <tbody id="tbodyCompetencia" class="divide-y"></tbody>
+              <tbody id="tbodyCompetencia"></tbody>
             </table>
           </div>
-          <ul id="comp_beneficios" class="list-disc pl-5 space-y-1 text-slate-700"></ul>
-          <div id="comp_recomendacion" class="p-3 rounded-xl bg-white border border-emerald-200 text-slate-800 font-semibold"></div>
+          <ul id="comp_beneficios" class="clean-list"></ul>
+          <div id="comp_recomendacion" class="white-box font-semibold"></div>
         </div>
 
-        <div class="panel shadow-sm space-y-3">
-          <h3 class="text-sm font-bold">Procedimientos Operativos (SOPs)</h3>
-          <div id="listaProcedimientos" class="space-y-2"></div>
+        <div class="panel">
+          <h3>Procedimientos Operativos (SOPs)</h3>
+          <div id="listaProcedimientos"></div>
         </div>
 
-        <div class="panel shadow-sm space-y-3">
-          <h3 class="text-sm font-bold">Comparativa de 3 Nubes Públicas y TDR Técnico</h3>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50 border-b text-slate-600">
-                <tr><th class="p-2.5">Opción / Nube</th><th class="p-2.5">Capacidades</th><th class="p-2.5">ISO / Seguridad</th><th class="p-2.5">Costos / SLA</th><th class="p-2.5">Recomendación</th></tr>
-              </thead>
-              <tbody id="tbodyComparativa" class="divide-y"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel shadow-sm space-y-3">
-          <h3 class="text-sm font-bold">Marco Normativo ISO y Flujo de Entrega</h3>
-          <div id="listaIso" class="space-y-2"></div>
-          <div id="listaFases" class="space-y-2 pt-2 border-t"></div>
-        </div>
-
-        <div class="panel shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold">Costos por Herramienta, Soporte y TCO Base / Blindado (+15%)</h3>
-            <div class="flex flex-wrap gap-2">
-              <span id="lblTcoTotal" class="px-3 py-1 rounded-full bg-indigo-950 text-white font-bold">$0.00 USD</span>
-              <span id="lblTcoBlindado" class="px-3 py-1 rounded-full bg-emerald-900 text-white font-bold">Blindado: $0.00 USD</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="p-2.5 rounded-xl bg-slate-50 border">
-              <div class="text-[11px] text-slate-500">Implementación Global</div>
-              <div id="lblTotalImpl" class="font-bold text-slate-900">$0.00</div>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border">
-              <div class="text-[11px] text-slate-500">Consumo Base / Mes</div>
-              <div id="lblConsumoBaseMes" class="font-bold text-slate-900">$0.00</div>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border">
-              <div class="text-[11px] text-slate-500">Consumo Blindado (+15%)/Mes</div>
-              <div id="lblConsumoBlindadoMes" class="font-bold text-emerald-900">$0.00</div>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border">
-              <div class="text-[11px] text-slate-500">Soporte Horizonte</div>
-              <div id="lblTotalSop" class="font-bold text-slate-900">$0.00</div>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50 border-b text-slate-600">
+        <div class="panel">
+          <h3>Comparativa de 3 Nubes Públicas y TDR Técnico</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <th class="p-2.5">Herramienta</th>
-                  <th class="p-2.5">Módulo / Nube</th>
-                  <th class="p-2.5 text-right">Impl.</th>
-                  <th class="p-2.5 text-right">Cons./Mes</th>
-                  <th class="p-2.5 text-right">Sop./Mes</th>
-                  <th class="p-2.5 text-right">Subtotal</th>
+                  <th>Opción / Nube</th>
+                  <th>Capacidades</th>
+                  <th>ISO / Seguridad</th>
+                  <th>Costos / SLA</th>
+                  <th>Recomendación</th>
                 </tr>
               </thead>
-              <tbody id="tbodyHerramientas" class="divide-y"></tbody>
+              <tbody id="tbodyComparativa"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Marco Normativo ISO y Flujo de Entrega</h3>
+          <div id="listaIso"></div>
+          <div id="listaFases" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="flex-between">
+            <h3>Costos por Herramienta, Soporte y TCO Base / Blindado (+15%)</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <span id="lblTcoTotal" class="badge badge-indigo">$0.00 USD</span>
+              <span id="lblTcoBlindado" class="badge badge-emerald">Blindado: $0.00 USD</span>
+            </div>
+          </div>
+
+          <div class="kpi-grid-4">
+            <div class="kpi-card">
+              <div class="kpi-label">Implementación Global</div>
+              <div id="lblTotalImpl" class="kpi-val">$0.00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Consumo Base / Mes</div>
+              <div id="lblConsumoBaseMes" class="kpi-val">$0.00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Consumo Blindado (+15%)/Mes</div>
+              <div id="lblConsumoBlindadoMes" class="kpi-val">$0.00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Soporte Horizonte</div>
+              <div id="lblTotalSop" class="kpi-val">$0.00</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Herramienta</th>
+                  <th>Módulo / Nube</th>
+                  <th class="text-right">Impl.</th>
+                  <th class="text-right">Cons./Mes</th>
+                  <th class="text-right">Sop./Mes</th>
+                  <th class="text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyHerramientas"></tbody>
             </table>
           </div>
 
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50 border-b text-slate-600">
-                <tr><th class="p-2.5">Rubro</th><th class="p-2.5">Concepto</th><th class="p-2.5">Cant./Hrs</th><th class="p-2.5">Unit. USD</th><th class="p-2.5 text-right">Subtotal</th></tr>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rubro</th>
+                  <th>Concepto</th>
+                  <th>Cant./Hrs</th>
+                  <th>Unit. USD</th>
+                  <th class="text-right">Subtotal</th>
+                </tr>
               </thead>
-              <tbody id="tbodyFinanzas" class="divide-y"></tbody>
+              <tbody id="tbodyFinanzas"></tbody>
             </table>
           </div>
         </div>
@@ -321,15 +459,19 @@
     }
 
     async function cargarSesion() {
-      const r = await fetch("/api/me");
-      if (!r.ok) { window.location.href = "/login"; return; }
-      const u = await r.json();
-      document.getElementById("sesionInfo").textContent = `${u.email} · ${u.empresa_nombre} · Rol: ${u.rol}`;
-      if (u.rol === "super_admin") {
-        document.getElementById("linkSuperAdmin").classList.remove("hidden");
-        document.getElementById("linkAdminCliente").classList.remove("hidden");
-      } else if (u.rol === "admin_cliente") {
-        document.getElementById("linkAdminCliente").classList.remove("hidden");
+      try {
+        const r = await fetch("/api/me");
+        if (!r.ok) { window.location.href = "/login"; return; }
+        const u = await r.json();
+        document.getElementById("sesionInfo").textContent = `${u.email} · ${u.empresa_nombre} · Rol: ${u.rol}`;
+        if (u.rol === "super_admin") {
+          document.getElementById("linkSuperAdmin").classList.remove("hidden");
+          document.getElementById("linkAdminCliente").classList.remove("hidden");
+        } else if (u.rol === "admin_cliente") {
+          document.getElementById("linkAdminCliente").classList.remove("hidden");
+        }
+      } catch (e) {
+        document.getElementById("sesionInfo").textContent = "Sesión activa";
       }
     }
 
@@ -339,11 +481,7 @@
       propuestaActual.horizonte_meses = meses;
 
       const herramientas = propuestaActual.desglose_herramientas_y_soporte || [];
-      let totalImpl = 0;
-      let totalConsM = 0;
-      let totalSopM = 0;
-      let totalConsH = 0;
-      let totalSopH = 0;
+      let totalImpl = 0, totalConsM = 0, totalSopM = 0, totalConsH = 0, totalSopH = 0;
 
       const tbodyH = document.getElementById("tbodyHerramientas");
       tbodyH.innerHTML = herramientas.map((h, idx) => {
@@ -359,12 +497,12 @@
         totalSopH += sopM * meses;
         return `
           <tr>
-            <td class="p-2 font-semibold">${h.herramienta_o_servicio || ""}</td>
-            <td class="p-2 text-slate-600">${h.modulo_y_nube || ""}</td>
-            <td class="p-2 text-right"><input type="number" step="10" value="${impl}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
-            <td class="p-2 text-right"><input type="number" step="5" value="${consM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
-            <td class="p-2 text-right"><input type="number" step="5" value="${sopM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
-            <td class="p-2 text-right font-bold">${fmtUsd(subH)}</td>
+            <td class="font-semibold">${h.herramienta_o_servicio || ""}</td>
+            <td>${h.modulo_y_nube || ""}</td>
+            <td class="text-right"><input type="number" step="10" value="${impl}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
+            <td class="text-right"><input type="number" step="5" value="${consM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
+            <td class="text-right"><input type="number" step="5" value="${sopM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
+            <td class="text-right font-bold">${fmtUsd(subH)}</td>
           </tr>
         `;
       }).join("");
@@ -380,11 +518,11 @@
         totalRubros += sub;
         return `
           <tr>
-            <td class="p-2 font-semibold">${item.rubro || ""}</td>
-            <td class="p-2"><input type="text" value="${(item.concepto || "").replace(/"/g, "&quot;")}" onchange="propuestaActual.rubros_financieros[${idx}].concepto=this.value" class="w-full border rounded px-2 py-1"></td>
-            <td class="p-2"><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-2 py-1"></td>
-            <td class="p-2"><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="w-24 border rounded px-2 py-1"></td>
-            <td class="p-2 text-right font-bold">${fmtUsd(sub)}</td>
+            <td class="font-semibold">${item.rubro || ""}</td>
+            <td><input type="text" value="${(item.concepto || "").replace(/"/g, "&quot;")}" onchange="propuestaActual.rubros_financieros[${idx}].concepto=this.value" /></td>
+            <td><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
+            <td><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="input-md" /></td>
+            <td class="text-right font-bold">${fmtUsd(sub)}</td>
           </tr>
         `;
       }).join("");
@@ -422,7 +560,7 @@
         const { svg } = await mermaid.render(`${prefijo}_${Date.now()}_${Math.floor(Math.random() * 1000)}`, codigo);
         cont.innerHTML = svg;
       } catch (e) {
-        cont.innerHTML = `<pre class="text-red-700 whitespace-pre-wrap">${codigo}</pre>`;
+        cont.innerHTML = `<pre style="color:#991b1b;white-space:pre-wrap;">${codigo}</pre>`;
       }
     }
 
@@ -499,10 +637,10 @@
         document.getElementById("comp_resumen").textContent = comp.resumen_ventaja_comercial || "";
         document.getElementById("tbodyCompetencia").innerHTML = (comp.comparativa_vs_competencia || []).map(rv => `
           <tr>
-            <td class="p-2.5 font-bold text-slate-900">${rv.marca_competencia || ""}</td>
-            <td class="p-2.5">${rv.enfoque_y_fortalezas || ""}</td>
-            <td class="p-2.5">${rv.limitaciones_o_riesgos_frente_a_propuesta || ""}</td>
-            <td class="p-2.5 font-semibold text-emerald-950">${rv.por_que_es_mejor_la_opcion_comptech || ""}</td>
+            <td class="font-bold">${rv.marca_competencia || ""}</td>
+            <td>${rv.enfoque_y_fortalezas || ""}</td>
+            <td>${rv.limitaciones_o_riesgos_frente_a_propuesta || ""}</td>
+            <td class="font-semibold">${rv.por_que_es_mejor_la_opcion_comptech || ""}</td>
           </tr>
         `).join("");
         document.getElementById("comp_beneficios").innerHTML = (comp.beneficios_clave_para_el_cliente || []).map(b => `<li>${b}</li>`).join("");
@@ -511,29 +649,29 @@
           : "";
 
         document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(p => `
-          <div class="p-3 rounded-xl bg-slate-50 border">
-            <div class="font-bold text-slate-900">${p.codigo_procedimiento || ""} · ${p.nombre_procedimiento || ""} <span class="text-indigo-700">(${p.modulo_o_herramienta_asociada || ""})</span></div>
-            <div class="text-slate-600 mt-0.5"><b>Responsable:</b> ${p.rol_responsable || ""} · <b>Evidencia:</b> ${p.frecuencia_y_evidencia || ""}</div>
-            <div class="mt-1">${p.pasos_y_controles || ""}</div>
+          <div class="list-item">
+            <div class="font-bold">${p.codigo_procedimiento || ""} · ${p.nombre_procedimiento || ""} <span>(${p.modulo_o_herramienta_asociada || ""})</span></div>
+            <div style="color:#64748b;margin-top:2px;"><b>Responsable:</b> ${p.rol_responsable || ""} · <b>Evidencia:</b> ${p.frecuencia_y_evidencia || ""}</div>
+            <div style="margin-top:4px;">${p.pasos_y_controles || ""}</div>
           </div>
         `).join("");
 
         document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(c => `
           <tr>
-            <td class="p-2.5 font-bold">${c.opcion_o_proveedor || ""}</td>
-            <td class="p-2.5">${c.capacidades_clave || ""}</td>
-            <td class="p-2.5">${c.cumplimiento_seguridad_iso || ""}</td>
-            <td class="p-2.5">${c.modelo_costos_sla || ""}</td>
-            <td class="p-2.5 font-semibold text-indigo-900">${c.recomendacion || ""}</td>
+            <td class="font-bold">${c.opcion_o_proveedor || ""}</td>
+            <td>${c.capacidades_clave || ""}</td>
+            <td>${c.cumplimiento_seguridad_iso || ""}</td>
+            <td>${c.modelo_costos_sla || ""}</td>
+            <td class="font-semibold">${c.recomendacion || ""}</td>
           </tr>
         `).join("");
 
         document.getElementById("listaIso").innerHTML = (propuestaActual.marco_normativo_iso || []).map(i => `
-          <div class="p-3 rounded-xl bg-slate-50 border"><b>${i.norma}</b>: ${i.controles_tecnicos} <span class="text-slate-500">(${i.entregables_documentales})</span></div>
+          <div class="list-item"><b>${i.norma}</b>: ${i.controles_tecnicos} <span style="color:#64748b;">(${i.entregables_documentales})</span></div>
         `).join("");
 
         document.getElementById("listaFases").innerHTML = (propuestaActual.flujo_procesos_y_entrega || []).map(f => `
-          <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100"><b>${f.fase}</b> (${f.duracion_estimada}) — ${f.actividades_clave} <i>[Salida: ${f.criterio_salida}]</i></div>
+          <div class="list-item"><b>${f.fase}</b> (${f.duracion_estimada}) — ${f.actividades_clave} <i>[Salida: ${f.criterio_salida}]</i></div>
         `).join("");
 
         recalcularTablasFinancieras();
