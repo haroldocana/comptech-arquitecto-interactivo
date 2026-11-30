@@ -1,9 +1,18 @@
 import os
 from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, create_engine
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    create_engine,
+)
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./comptech-arquitecto-interactivo.db")
+
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -21,7 +30,12 @@ class Empresa(Base):
     fecha_vencimiento = Column(DateTime, nullable=True)
     creada_en = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    usuarios = relationship("Usuario", back_populates="empresa", cascade="all, delete-orphan", passive_deletes=True)
+    usuarios = relationship(
+        "Usuario",
+        back_populates="empresa",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class Usuario(Base):
