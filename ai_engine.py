@@ -92,10 +92,10 @@ class ControlISOItem(BaseModel):
 
 
 class FaseEntrega(BaseModel):
-    fase: str = Field(description="Fases 1 a 5 de la metodología Punta a Punta")
+    fase: str = Field(description="Fases de entrega e implementación")
     duracion_estimada: str = Field(description="Duración en semanas y días hábiles de referencia")
     actividades_clave: str = Field(description="Actividades, responsables y procesos técnicos")
-    criterio_salida: str = Field(description="Entregables de cierre y criterio de aprobación")
+    criterio_salida: str = Field(description="Hito, entregables de cierre y criterio de aprobación")
 
 
 class FilaRACIItem(BaseModel):
@@ -105,10 +105,22 @@ class FilaRACIItem(BaseModel):
     fabricante_s: str = Field(description="Soporte especializado / escalamiento por parte del Fabricante")
 
 
+class ModeloEjecucionBOOST(BaseModel):
+    esquema_comercial_y_marketplace: str = Field(
+        description="Facturación vía Private Offer en Google Cloud Marketplace imputable a compromiso anual en nube, modalidad Turnkey Execution y garantía/estabilización de 30 días post Go-Live"
+    )
+    dimensionamiento_agentico_y_hitl: str = Field(
+        description="Disparador (webhook/evento), sanitización DLP, cotejo RAG (Cloud SQL pgvector), compuerta Human-in-the-Loop con Adaptive Cards en Teams/Outlook ante umbrales de desvío, volumen de ejecuciones/tokens, latencia y archivado WORM en Wasabi"
+    )
+    integraciones_identidad_y_conectores: str = Field(
+        description="Federación de identidad, KMS/CMEK, perímetro de red/servicio y conectores/servidores MCP sin romper el portafolio oficial"
+    )
+
+
 class EstandaresCorporativosEntrega(BaseModel):
     matriz_raci_por_fase: List[FilaRACIItem] = Field(default_factory=list)
     alineacion_normativa_y_sib: str = Field(
-        description="Alineación con ISO 27001, NIST, PCI-DSS y Normativas SIB Guatemala (gestión de riesgos tecnológicos y continuidad operativa)"
+        description="Alineación con ISO 27001, ISO 42001, NIST, PCI-DSS y Normativas SIB Guatemala (gestión de riesgos tecnológicos y continuidad operativa)"
     )
     gestion_cambio_y_capacitacion: str = Field(
         description="Horas de transferencia de conocimiento, workshops para administradores TI y guías rápidas para usuarios finales"
@@ -123,7 +135,7 @@ class EstandaresCorporativosEntrega(BaseModel):
 
 class InversionFasePuntaAPuntaItem(BaseModel):
     fase_numero_y_nombre: str = Field(
-        description="FASE 1 a FASE 5 de la metodología Punta a Punta"
+        description="Fases de implementación de la solución"
     )
     duracion_semanas: float = Field(default=1.0)
     horas_ingenieria: float = Field(default=0.0)
@@ -133,7 +145,7 @@ class InversionFasePuntaAPuntaItem(BaseModel):
 
 class FilaTCOMetodologiaItem(BaseModel):
     pilar_tco: str = Field(
-        description="Ej. Implementación y Migración | Licenciamiento y Suscripciones | Consumo Cloud, Datos e IA/ML | Respaldo y DR | Soporte, MDR y Observabilidad | TCO Global"
+        description="Ej. Implementación y Migración | Licenciamiento y Suscripciones | Consumo Cloud, Datos e IA/ML | Respaldo y DR | Soporte, MDR y Observabilidad | TCO Base vs. TCO Blindado (+15%)"
     )
     metodologia_finops_en_implementacion: str = Field(
         description="Cómo se aplica Inform, Modelar TCO, Optimize y Operate en este pilar durante la implementación"
@@ -157,7 +169,7 @@ class HerramientaCostoItem(BaseModel):
         description="Debe pertenecer exclusivamente al catálogo oficial autorizado de comptech-arquitecto-interactivo"
     )
     modulo_y_nube: str = Field(
-        description="Indica el módulo, métrica exacta de dimensionamiento (usuarios, VMs, TB, vCPU, etc.) y nube"
+        description="Indica el módulo, métrica exacta de dimensionamiento (usuarios, VMs, TB, vCPU, tokens/ejecuciones, etc.) y nube"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -206,7 +218,7 @@ class AnalisisCompetitivoComercial(BaseModel):
 
 class AuditoriaBrechasDescubierto(BaseModel):
     supuestos_y_datos_faltantes: str = Field(
-        description="Datos base asumidos o faltantes para dimensionar (usuarios, endpoints, nodos VMware cloud, GB/TB de BD/backup, lecturas/escrituras, logs, sensores)"
+        description="Datos base asumidos o faltantes para dimensionar (usuarios, endpoints, nodos VMware cloud, GB/TB de BD/backup, lecturas/escrituras, logs, sensores, tokens)"
     )
     factores_al_descubierto: List[str] = Field(
         default_factory=list,
@@ -221,7 +233,7 @@ class AuditoriaBrechasDescubierto(BaseModel):
 class AuditoriaRatificacionSolucion(BaseModel):
     estado_auditoria: str = Field(description="Ratificada | Ajustada por Optimización Costo-Beneficio")
     evaluacion_anti_exageracion: str = Field(
-        description="Verifica que los costos de implementación, consumo y soporte no sean exagerados ni sobredimensionados"
+        description="Verifica que los costos de implementación, consumo base y consumo blindado (+15%) no sean exagerados ni sobredimensionados"
     )
     ratificacion_esquema_implementacion: str = Field(
         description="Explica cómo se ratifica o ajusta el plan de implementación dentro del catálogo oficial"
@@ -253,6 +265,7 @@ class PropuestaConsultoriaJSON(BaseModel):
     tarifario_fase0_diagnostico: str = Field(
         description="Aplica el tarifario oficial para Guatemala/Centroamérica según tamaño (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles) y regla de acreditación opcional hasta 50% al adjudicar implementación completa"
     )
+    modelo_ejecucion_boost: ModeloEjecucionBOOST
     clasificacion_modulo_y_nivel_ia: str
     arquitectura_tecnica_detallada: str
     proceso_explicativo_implementacion: str
@@ -278,9 +291,13 @@ class PropuestaConsultoriaJSON(BaseModel):
     rubros_financieros: List[RubroFinancieroItem]
     auditoria_y_ratificacion: AuditoriaRatificacionSolucion
     total_implementacion_usd: float = Field(default=0.0)
+    consumo_base_mensual_usd: float = Field(default=0.0)
+    consumo_blindado_mensual_usd: float = Field(default=0.0)
     total_consumo_horizonte_usd: float = Field(default=0.0)
+    total_consumo_blindado_horizonte_usd: float = Field(default=0.0)
     total_soporte_horizonte_usd: float = Field(default=0.0)
     tco_total_usd: float = Field(default=0.0)
+    tco_blindado_total_usd: float = Field(default=0.0)
     notas_validacion_financiera: str
 
 
@@ -293,23 +310,17 @@ RESTRICCIÓN DE PORTAFOLIO (ESTRICTA):
 - PROHIBIDO sugerir, cotizar o recomendar marcas fuera de esta lista (por ejemplo Veeam, Acronis, Symantec, etc.).
 - EN EL ANÁLISIS COMPETITIVO ('analisis_competitivo_y_ventaja_comercial'): SÍ puedes y debes comparar la solución elegida del catálogo oficial frente a la competencia externa que el cliente mencione o evalúe en esa categoría, explicando ventajas, beneficios y por qué es mejor la opción recomendada.
 
-REGLA DE INGESTA DE DOCUMENTOS DEL CLIENTE (WORD / PDF / EXCEL):
-Completa siempre 'ingesta_documento_cliente' con estos 4 pasos:
-1. Auditoría del Levantamiento (Extracción vs. Faltantes):
-   - 'tabla_resumen_extraccion': usuarios, infraestructura, bases de datos, sedes, seguridad actual y datos clave extraídos del levantamiento/RFP o contexto.
-   - 'datos_faltantes_en_el_levantamiento': señala métricas críticas omitidas (ej. tasa de cambio diario para backups, vCPUs, retención de logs) y los supuestos conservadores asumidos para cotizar hoy mismo.
-2. Mapeo Estricto al Portafolio:
-   - 'mapeo_estricto_portafolio': si el documento o contexto menciona marcas o recursos fuera del portafolio (ej. Veeam, Symantec, firewalls físicos), propón su reemplazo directo con soluciones equivalentes del catálogo oficial (MSP360 + Wasabi, CrowdStrike + Blackpoint Cyber, Fortinet/Palo Alto Cloud Marketplace, etc.).
-3. Generación del Entregable Completo:
-   - Redacta toda la propuesta siguiendo la Metodología Punta a Punta (5 Fases), procesos detallados de configuración, tiempos, costos de licenciamiento/consumo, honorarios de implementación, Matriz RACI, alineación normativa (SIB/ISO 27001/NIST/PCI-DSS) y diagramas.
-4. Cuestionario de Aclaración para el Cliente:
-   - 'cuestionario_aclaracion_cliente': entrega un listado breve de 5 a 8 preguntas técnicas listas para copiar y enviar por correo al cliente para cerrar los datos faltantes del documento.
-
-Genera la respuesta completa en español bajo estas reglas adicionales:
-- Tarifario Fase 0 para Guatemala/Centroamérica (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles; acreditación opcional hasta 50% al adjudicar implementación completa).
-- Metodología TCO FinOps/TBM en el proceso de implementación + 'tabla_tco_metodologia'.
-- Estándares corporativos de entrega en 'estandares_corporativos_entrega' (RACI, ISO 27001/NIST/PCI-DSS/SIB Guatemala, capacitación, hypercare 15-30 días y paquete PDF/Presentación/Excel-CSV).
-- Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
+Genera la respuesta completa en español bajo estas reglas:
+1. Modelo BOOST, Agentes Transaccionales HITL y Esquema Comercial:
+   - Completa 'modelo_ejecucion_boost' detallando el esquema comercial (Private Offer en Google Cloud Marketplace imputable al compromiso anual de nube, Turnkey Execution y garantía/estabilización de 30 días post Go-Live), el flujo agéntico con disparadores, sanitización de datos, cotejo RAG (incluyendo Cloud SQL pgvector cuando aplique), compuerta Human-in-the-Loop con tarjetas interactivas/Adaptive Cards ante desvíos de umbral, volumen estimado de ejecuciones/tokens, latencia y archivado inmutable WORM en Wasabi.
+2. Consumo Blindado (+15%) y TCO:
+   - Calcula tanto el consumo base como el escenario blindado (+15%) en el horizonte definido, integrándolo en 'tabla_tco_metodologia' y 'auditoria_y_ratificacion'.
+3. Tarifario Oficial de Consultoría (Fase 0 - Guatemala / Centroamérica):
+   - Completa 'tarifario_fase0_diagnostico' (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles; acreditación opcional hasta 50% al adjudicar implementación completa).
+4. Ingesta de Documento del Cliente (Word / PDF / Excel):
+   - Completa 'ingesta_documento_cliente' con tabla resumen de extracción, datos faltantes + supuestos conservadores, mapeo estricto al portafolio oficial y cuestionario de 5 a 8 preguntas técnicas.
+5. Metodología Punta a Punta (5 Fases), VMware Cloud-Native (GCVE, VMC, AVS), Bases de Datos (SQL, MongoDB, Firestore), Migración, Respaldo (MSP360 + Wasabi) y Telemetría/Agentes Autónomos.
+6. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'estandares_corporativos_entrega' (RACI, ISO 27001/42001/NIST/PCI-DSS/SIB Guatemala, capacitación, hypercare 15-30 días y paquete PDF/Presentación/Excel-CSV).
 """
 
 
@@ -330,19 +341,20 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart TD\n"
-                '  F1["Fase 1: Diseño y Base"]:::azul --> F2["Fase 2: Ciber y SecOps"]:::ambar\n'
-                '  F2 --> F3["Fase 3: Nube BD y Wasabi"]:::indigos\n'
-                '  F3 --> F4["Fase 4: Migración y Agentes"]:::azul\n'
-                '  F4 --> F5["Fase 5: DRP y Hypercare"]:::verde\n'
-                "  F5 -.-> F1"
+                '  TRG["Disparador y Sanitización"]:::azul --> RAG["Cotejo RAG y Reglas"]:::azul\n'
+                '  RAG --> HITL{"¿Supera Umbral HITL?"}:::ambar\n'
+                '  HITL -->|"Sí"| APR["Aprobación y Registro"]:::coral\n'
+                '  HITL -->|"No"| EXEC["Ejecución y WORM Wasabi"]:::verde\n'
+                "  APR --> EXEC\n"
+                "  EXEC -.-> TRG"
             )
         else:
             txt = (
                 "flowchart LR\n"
-                '  EDGE["M365 GW y Telemetría"]:::ambar --> SEC["CrowdStrike Wiz y SecOps"]:::azul\n'
-                '  SEC --> IA["Agentes IA y ML"]:::indigos\n'
-                '  IA --> BKP["MSP360 y Wasabi 90d"]:::verde\n'
-                "  SEC -.-> EDGE"
+                '  IDP["Identidad y Conectores"]:::ambar --> SEC["CrowdStrike Wiz y SecOps"]:::azul\n'
+                '  SEC --> AGT["Agentes IA y pgvector"]:::indigos\n'
+                '  AGT --> BKP["MSP360 y Wasabi WORM"]:::verde\n'
+                "  SEC -.-> IDP"
             )
     if "classDef azul" not in txt:
         txt += (
@@ -361,6 +373,8 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
     herramientas = data.get("desglose_herramientas_y_soporte") or []
 
     total_impl = 0.0
+    total_cons_m = 0.0
+    total_sop_m = 0.0
     total_cons_horizonte = 0.0
     total_sop_horizonte = 0.0
 
@@ -376,6 +390,8 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
         h["subtotal_horizonte_usd"] = sub_h
 
         total_impl += impl
+        total_cons_m += cons_m
+        total_sop_m += sop_m
         total_cons_horizonte += cons_m * meses
         total_sop_horizonte += sop_m * meses
 
@@ -400,36 +416,38 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
         total_rubros += sub
 
     if herramientas:
-        tco_calculado = round(total_impl + total_cons_horizonte + total_sop_horizonte, 2)
-        notas = data.get("notas_validacion_financiera", "")
-        if total_fases > 0 and abs(total_impl - total_fases) > 0.01:
-            notas = (
-                f"{notas} Nota Punta a Punta: suma de fases (${total_fases:,.2f} USD) "
-                f"vs. implementación por herramienta (${total_impl:,.2f} USD)."
-            ).strip()
-        if abs(tco_calculado - total_rubros) > 0.01 and total_rubros > 0:
-            notas = (
-                f"{notas} Auditoría global ({meses} meses): Implementación ${total_impl:,.2f} + "
-                f"Consumo ${total_cons_horizonte:,.2f} + Soporte ${total_sop_horizonte:,.2f} = ${tco_calculado:,.2f} USD."
-            ).strip()
-        data["notas_validacion_financiera"] = notas
-        data["total_implementacion_usd"] = round(total_impl, 2)
-        data["total_consumo_horizonte_usd"] = round(total_cons_horizonte, 2)
-        data["total_soporte_horizonte_usd"] = round(total_sop_horizonte, 2)
-        data["tco_total_usd"] = tco_calculado
-    else:
-        data["total_implementacion_usd"] = round(total_fases, 2)
-        data["total_consumo_horizonte_usd"] = 0.0
-        data["total_soporte_horizonte_usd"] = 0.0
-        data["tco_total_usd"] = round(total_fases + total_rubros, 2)
+        tco_base = round(total_impl + total_cons_horizonte + total_sop_horizonte, 2)
+        cons_blindado_m = round(total_cons_m * 1.15, 2)
+        cons_blindado_h = round(total_cons_horizonte * 1.15, 2)
+        tco_blindado = round(total_impl + cons_blindado_h + total_sop_horizonte, 2)
 
-    tco_final = data["tco_total_usd"]
+        data["total_implementacion_usd"] = round(total_impl, 2)
+        data["consumo_base_mensual_usd"] = round(total_cons_m, 2)
+        data["consumo_blindado_mensual_usd"] = cons_blindado_m
+        data["total_consumo_horizonte_usd"] = round(total_cons_horizonte, 2)
+        data["total_consumo_blindado_horizonte_usd"] = cons_blindado_h
+        data["total_soporte_horizonte_usd"] = round(total_sop_horizonte, 2)
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_blindado
+    else:
+        tco_base = round(total_fases + total_rubros, 2)
+        data["total_implementacion_usd"] = round(total_fases, 2)
+        data["consumo_base_mensual_usd"] = 0.0
+        data["consumo_blindado_mensual_usd"] = 0.0
+        data["total_consumo_horizonte_usd"] = 0.0
+        data["total_consumo_blindado_horizonte_usd"] = 0.0
+        data["total_soporte_horizonte_usd"] = 0.0
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_base
+
     filas_tco = data.get("tabla_tco_metodologia") or []
     if filas_tco:
         for ft in filas_tco:
             pilar = str(ft.get("pilar_tco") or "").lower()
-            if "tco" in pilar or "global" in pilar:
-                ft["monto_horizonte_usd"] = tco_final
+            if "blindado" in pilar:
+                ft["monto_horizonte_usd"] = data["tco_blindado_total_usd"]
+            elif "tco" in pilar or "global" in pilar:
+                ft["monto_horizonte_usd"] = data["tco_total_usd"]
             elif "implement" in pilar:
                 ft["monto_horizonte_usd"] = round(float(ft.get("monto_horizonte_usd") or data["total_implementacion_usd"]), 2)
             elif "consumo" in pilar:
