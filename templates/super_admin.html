@@ -1,1 +1,141 @@
-
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>comptech-arquitecto-interactivo · Panel Super-Admin</title>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 pb-12">
+  <header class="bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-950 text-white font-bold flex items-center justify-center">C</div>
+        <div>
+          <div class="text-sm font-bold">comptech-arquitecto-interactivo · Super-Admin</div>
+          <div class="text-xs text-slate-500" id="infoSuperAdmin">Cargando sesión...</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <a href="/dashboard" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold">Dashboard</a>
+        <a href="/admin-cliente" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold">Vista Admin Cliente</a>
+        <a href="/auth/logout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Cerrar sesión</a>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-6 mt-6 space-y-6">
+    <div id="alerta" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <h2 class="text-base font-bold mb-1">Crear Nueva Empresa Cliente</h2>
+      <p class="text-xs text-slate-500 mb-4">Asigna licencias (max_usuarios), fecha de vencimiento y el correo del primer admin_cliente.</p>
+      <form id="formCrearEmpresa" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+        <input id="nombre_empresa" type="text" required placeholder="Nombre de la empresa" class="border border-slate-300 rounded-xl px-3 py-2">
+        <input id="dominio_corporativo" type="text" placeholder="Dominio (opcional, ej. empresa.com)" class="border border-slate-300 rounded-xl px-3 py-2">
+        <input id="max_usuarios" type="number" min="1" value="5" required placeholder="Máx. usuarios" class="border border-slate-300 rounded-xl px-3 py-2">
+        <input id="fecha_vencimiento" type="date" class="border border-slate-300 rounded-xl px-3 py-2">
+        <input id="admin_email" type="email" required placeholder="Correo primer admin_cliente" class="border border-slate-300 rounded-xl px-3 py-2">
+        <div class="md:col-span-5 flex justify-end">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold">Crear Empresa y Admin</button>
+        </div>
+      </form>
+    </section>
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Empresas Registradas (Tenants)</h2>
+        <button onclick="cargarEmpresas()" class="text-xs font-semibold text-indigo-700 hover:underline">Actualizar</button>
+      </div>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 border-b text-slate-600">
+            <tr>
+              <th class="p-3">Empresa</th>
+              <th class="p-3">Admin Inicial</th>
+              <th class="p-3">Licencias</th>
+              <th class="p-3">Vencimiento</th>
+              <th class="p-3">Estado Pago</th>
+              <th class="p-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaEmpresas" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    function mostrarAlerta(msg, esError = false) {
+      const el = document.getElementById("alerta");
+      el.textContent = msg;
+      el.className = esError ? "rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-900" : "rounded-xl px-4 py-3 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900";
+      el.classList.remove("hidden");
+    }
+    async function cargarSesion() {
+      const r = await fetch("/api/me");
+      if (!r.ok) { window.location.href = "/login"; return; }
+      const u = await r.json();
+      document.getElementById("infoSuperAdmin").textContent = `${u.nombre} (${u.email}) · Rol: ${u.rol}`;
+    }
+    async function cargarEmpresas() {
+      const r = await fetch("/api/super-admin/empresas");
+      if (!r.ok) return;
+      const lista = await r.json();
+      document.getElementById("tablaEmpresas").innerHTML = lista.map(e => `
+        <tr>
+          <td class="p-3"><div class="font-bold text-slate-900">${e.nombre_empresa}</div><div class="text-[11px] text-slate-500">${e.dominio_corporativo || "Sin dominio fijo"}</div></td>
+          <td class="p-3 text-slate-700">${(e.admins || []).join(", ") || "-"}</td>
+          <td class="p-3"><div class="flex items-center gap-1.5"><span>${e.usuarios_activos} /</span><input id="cupo-${e.id}" type="number" min="1" value="${e.max_usuarios}" class="w-16 border rounded-lg px-2 py-1 text-xs"><button onclick="guardarCupo(${e.id})" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Guardar</button></div></td>
+          <td class="p-3 text-slate-700">${e.fecha_vencimiento || "Sin fecha"}</td>
+          <td class="p-3">${e.estado_pago ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>' : '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold">Suspendido</span>'}</td>
+          <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
+            <button onclick="togglePago(${e.id}, ${!e.estado_pago})" class="px-2.5 py-1 rounded-lg font-semibold ${e.estado_pago ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">${e.estado_pago ? "Suspender por Pago" : "Habilitar"}</button>
+            <button onclick="eliminarEmpresa(${e.id})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
+          </td>
+        </tr>`).join("") || '<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay empresas registradas.</td></tr>';
+    }
+    document.getElementById("formCrearEmpresa").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const r = await fetch("/api/super-admin/empresas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre_empresa: document.getElementById("nombre_empresa").value.trim(),
+          dominio_corporativo: document.getElementById("dominio_corporativo").value.trim() || null,
+          max_usuarios: parseInt(document.getElementById("max_usuarios").value, 10) || 5,
+          fecha_vencimiento: document.getElementById("fecha_vencimiento").value || null,
+          admin_email: document.getElementById("admin_email").value.trim(),
+        }),
+      });
+      const data = await r.json();
+      if (!r.ok) return mostrarAlerta(data.detail || "Error al crear empresa.", true);
+      ev.target.reset();
+      document.getElementById("max_usuarios").value = 5;
+      mostrarAlerta("Empresa creada correctamente.");
+      cargarEmpresas();
+    });
+    async function togglePago(id, nuevoEstado) {
+      const r = await fetch(`/api/super-admin/empresas/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado_pago: nuevoEstado }) });
+      if (!r.ok) return mostrarAlerta("No se pudo actualizar estado de pago.", true);
+      mostrarAlerta(nuevoEstado ? "Empresa habilitada al instante." : "Empresa suspendida por falta de pago.");
+      cargarEmpresas();
+    }
+    async function guardarCupo(id) {
+      const nuevoCupo = parseInt(document.getElementById(`cupo-${id}`).value, 10);
+      const r = await fetch(`/api/super-admin/empresas/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ max_usuarios: nuevoCupo }) });
+      const d = await r.json();
+      if (!r.ok) return mostrarAlerta(d.detail || "Error al actualizar cupo.", true);
+      mostrarAlerta("Cupo de licencias actualizado.");
+      cargarEmpresas();
+    }
+    async function eliminarEmpresa(id) {
+      if (!confirm("¿Eliminar esta empresa y todos sus usuarios?")) return;
+      const r = await fetch(`/api/super-admin/empresas/${id}`, { method: "DELETE" });
+      if (!r.ok) return mostrarAlerta("No se pudo eliminar la empresa.", true);
+      mostrarAlerta("Empresa eliminada.");
+      cargarEmpresas();
+    }
+    cargarSesion();
+    cargarEmpresas();
+  </script>
+</body>
+</html>
