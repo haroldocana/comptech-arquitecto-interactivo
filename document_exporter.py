@@ -20,20 +20,57 @@ from ai_engine import mermaid_a_png_bytes
 
 
 def _normalizar_propuesta(data: dict) -> dict:
+    meses = max(1, int(data.get("horizonte_meses") or 12))
+    data["horizonte_meses"] = meses
+    herramientas = data.get("desglose_herramientas_y_soporte") or []
+
+    total_impl = 0.0
+    total_cons_h = 0.0
+    total_sop_h = 0.0
+
+    for h in herramientas:
+        impl = float(h.get("costo_implementacion_usd") or 0.0)
+        cons_m = float(h.get("costo_consumo_mensual_usd") or 0.0)
+        sop_m = float(h.get("costo_soporte_mensual_usd") or 0.0)
+        sub_h = round(impl + (cons_m + sop_m) * meses, 2)
+
+        h["costo_implementacion_usd"] = round(impl, 2)
+        h["costo_consumo_mensual_usd"] = round(cons_m, 2)
+        h["costo_soporte_mensual_usd"] = round(sop_m, 2)
+        h["subtotal_horizonte_usd"] = sub_h
+
+        total_impl += impl
+        total_cons_h += cons_m * meses
+        total_sop_h += sop_m * meses
+
     rubros = data.get("rubros_financieros") or []
-    tco = 0.0
+    tco_rubros = 0.0
     for r in rubros:
         cant = float(r.get("cantidad_o_horas") or 0.0)
         unit = float(r.get("costo_unitario_usd") or 0.0)
         sub = round(cant * unit, 2)
+        r["cantidad_o_horas"] = cant
+        r["costo_unitario_usd"] = unit
         r["subtotal_usd"] = sub
-        tco += sub
-    data["tco_total_usd"] = round(tco, 2)
+        tco_rubros += sub
+
+    if herramientas:
+        data["total_implementacion_usd"] = round(total_impl, 2)
+        data["total_consumo_horizonte_usd"] = round(total_cons_h, 2)
+        data["total_soporte_horizonte_usd"] = round(total_sop_h, 2)
+        data["tco_total_usd"] = round(total_impl + total_cons_h + total_sop_h, 2)
+    else:
+        data["total_implementacion_usd"] = 0.0
+        data["total_consumo_horizonte_usd"] = 0.0
+        data["total_soporte_horizonte_usd"] = 0.0
+        data["tco_total_usd"] = round(tco_rubros, 2)
+
     return data
 
 
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data))
+    meses = prop["horizonte_meses"]
     doc = Document()
 
     normal_style = doc.styles["Normal"]
@@ -48,7 +85,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     r_marca.font.color.rgb = RGBColor(79, 70, 229)
 
     p_tit = doc.add_paragraph()
-    r_tit = p_tit.add_run(prop.get("titulo_propuesta") or "Propuesta Técnica y Financiera")
+    r_tit = p_tit.add_run(prop.get("titulo_propuesta") or "Propuesta Técnica, Operativa y Financiera")
     r_tit.bold = True
     r_tit.font.size = Pt(20)
     r_tit.font.color.rgb = RGBColor(15, 23, 42)
@@ -60,22 +97,23 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         sub_info.append(f"Moneda/Región: {meta_cliente['pais_moneda']}")
     if meta_cliente and meta_cliente.get("usuario_email"):
         sub_info.append(f"Elaborado por: {meta_cliente['usuario_email']}")
-    if sub_info:
-        p_meta = doc.add_paragraph(" | ".join(sub_info))
-        p_meta.runs[0].font.size = Pt(9.5)
-        p_meta.runs[0].font.color.rgb = RGBColor(100, 116, 139)
+    sub_info.append(f"Horizonte: {meses} meses")
+    p_meta = doc.add_paragraph(" | ".join(sub_info))
+    p_meta.runs[0].font.size = Pt(9.5)
+    p_meta.runs[0].font.color.rgb = RGBColor(100, 116, 139)
 
     doc.add_paragraph()
 
     doc.add_heading("Índice del Documento", level=1)
     for item in [
         "1. Resumen Ejecutivo y Clasificación",
-        "2. Arquitectura Técnica y Ciberseguridad",
-        "3. Matriz Comparativa y Términos de Referencia (TDR)",
-        "4. Marco Normativo ISO",
-        "5. Flujo de Procesos y Metodología de Entrega",
-        "6. Diagrama de Arquitectura",
-        "7. Informe Financiero y TCO",
+        "2. Arquitectura Técnica (IA, ML y Ciberseguridad)",
+        "3. Proceso Explicativo de Implementación y Procedimientos Operativos",
+        "4. Comparativa de Nubes Públicas y TDR / Licitación",
+        "5. Marco Normativo ISO y Metodología de Entrega",
+        "6. Diagrama de Arquitectura y Diagrama de Flujo de Procesos",
+        "7. Auditoría y Ratificación Costo-Beneficio",
+        "8. Costos por Herramienta, Soporte y TCO Global",
     ]:
         doc.add_paragraph(item, style="List Number")
 
@@ -85,13 +123,37 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_cls.add_run("Clasificación / Alcance: ").bold = True
     p_cls.add_run(prop.get("clasificacion_modulo_y_nivel_ia") or "")
 
-    doc.add_heading("2. Arquitectura Técnica y Ciberseguridad", level=1)
+    doc.add_heading("2. Arquitectura Técnica (IA, ML y Ciberseguridad)", level=1)
     doc.add_paragraph(prop.get("arquitectura_tecnica_detallada") or "")
     p_sec = doc.add_paragraph()
     p_sec.add_run("Esquema de Ciberseguridad: ").bold = True
     p_sec.add_run(prop.get("esquema_ciberseguridad_aplicado") or "")
 
-    doc.add_heading("3. Matriz Comparativa y Términos de Referencia (TDR)", level=1)
+    doc.add_heading("3. Proceso Explicativo de Implementación y Procedimientos Operativos", level=1)
+    doc.add_paragraph(prop.get("proceso_explicativo_implementacion") or "")
+    procs = prop.get("procedimientos_operativos") or []
+    if procs:
+        tbl_proc = doc.add_table(rows=1, cols=6)
+        tbl_proc.style = "Table Grid"
+        for idx, h in enumerate([
+            "Código",
+            "Procedimiento",
+            "Módulo / Herramienta",
+            "Responsable",
+            "Pasos y Controles",
+            "Frecuencia / Evidencia",
+        ]):
+            tbl_proc.rows[0].cells[idx].text = h
+        for pr in procs:
+            cells = tbl_proc.add_row().cells
+            cells[0].text = str(pr.get("codigo_procedimiento", ""))
+            cells[1].text = str(pr.get("nombre_procedimiento", ""))
+            cells[2].text = str(pr.get("modulo_o_herramienta_asociada", ""))
+            cells[3].text = str(pr.get("rol_responsable", ""))
+            cells[4].text = str(pr.get("pasos_y_controles", ""))
+            cells[5].text = str(pr.get("frecuencia_y_evidencia", ""))
+
+    doc.add_heading("4. Comparativa de Nubes Públicas y TDR / Licitación", level=1)
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
         tbl_comp = doc.add_table(rows=1, cols=5)
@@ -106,7 +168,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             cells[3].text = str(row.get("modelo_costos_sla", ""))
             cells[4].text = str(row.get("recomendacion", ""))
 
-    doc.add_heading("4. Marco Normativo ISO", level=1)
+    doc.add_heading("5. Marco Normativo ISO y Metodología de Entrega", level=1)
     iso_items = prop.get("marco_normativo_iso") or []
     if iso_items:
         tbl_iso = doc.add_table(rows=1, cols=3)
@@ -119,9 +181,9 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             cells[1].text = str(iso.get("controles_tecnicos", ""))
             cells[2].text = str(iso.get("entregables_documentales", ""))
 
-    doc.add_heading("5. Flujo de Procesos y Metodología de Entrega", level=1)
     fases = prop.get("flujo_procesos_y_entrega") or []
     if fases:
+        doc.add_paragraph()
         tbl_fases = doc.add_table(rows=1, cols=4)
         tbl_fases.style = "Table Grid"
         for idx, h in enumerate(["Fase", "Duración", "Actividades Clave", "Criterio de Salida"]):
@@ -133,32 +195,90 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             cells[2].text = str(f.get("actividades_clave", ""))
             cells[3].text = str(f.get("criterio_salida", ""))
 
-    doc.add_heading("6. Diagrama de Arquitectura", level=1)
-    mermaid_src = prop.get("diagrama_mermaid") or ""
-    png_bytes = mermaid_a_png_bytes(mermaid_src)
-    if png_bytes:
-        doc.add_picture(BytesIO(png_bytes), width=Inches(6.2))
+    doc.add_heading("6. Diagrama de Arquitectura y Diagrama de Flujo de Procesos", level=1)
+    doc.add_heading("6.1 Diagrama de Arquitectura", level=2)
+    mermaid_arq = prop.get("diagrama_mermaid") or ""
+    png_arq = mermaid_a_png_bytes(mermaid_arq, "arquitectura")
+    if png_arq:
+        doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
     else:
-        doc.add_paragraph("Diagrama Mermaid (referencia técnica):")
-        doc.add_paragraph(mermaid_src)
+        doc.add_paragraph("Diagrama Mermaid de Arquitectura (referencia):")
+        doc.add_paragraph(mermaid_arq)
 
-    doc.add_heading("7. Informe Financiero y TCO", level=1)
+    doc.add_heading("6.2 Diagrama de Flujo de Procesos y Procedimientos", level=2)
+    mermaid_flujo = prop.get("diagrama_flujo_mermaid") or ""
+    png_flujo = mermaid_a_png_bytes(mermaid_flujo, "flujo")
+    if png_flujo:
+        doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+    else:
+        doc.add_paragraph("Diagrama Mermaid de Flujo (referencia):")
+        doc.add_paragraph(mermaid_flujo)
+
+    aud = prop.get("auditoria_y_ratificacion") or {}
+    if aud:
+        doc.add_heading("7. Auditoría y Ratificación Costo-Beneficio", level=1)
+        p_aud = doc.add_paragraph()
+        p_aud.add_run("Estado de Auditoría: ").bold = True
+        p_aud.add_run(str(aud.get("estado_auditoria", "")))
+        p_aud.add_run("\nEvaluación Anti-Exageración: ").bold = True
+        p_aud.add_run(str(aud.get("evaluacion_anti_exageracion", "")))
+        p_aud.add_run("\nRatificación de Implementación: ").bold = True
+        p_aud.add_run(str(aud.get("ratificacion_esquema_implementacion", "")))
+        p_aud.add_run("\nOpción Elegida (Mejor Costo-Beneficio): ").bold = True
+        p_aud.add_run(str(aud.get("opcion_elegida_mejor_costo_beneficio", "")))
+        p_aud.add_run("\nPor Qué se Elige: ").bold = True
+        p_aud.add_run(str(aud.get("por_que_se_elige", "")))
+        for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
+            doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
+
+    doc.add_heading("8. Costos por Herramienta, Soporte y TCO Global", level=1)
+    herramientas = prop.get("desglose_herramientas_y_soporte") or []
+    if herramientas:
+        tbl_h = doc.add_table(rows=1, cols=7)
+        tbl_h.style = "Table Grid"
+        for idx, h in enumerate([
+            "Herramienta",
+            "Módulo / Nube",
+            "Impl. USD",
+            "Consumo/Mes",
+            "Soporte/Mes",
+            f"Total ({meses}m)",
+            "Dictamen Auditoría",
+        ]):
+            tbl_h.rows[0].cells[idx].text = h
+        for item in herramientas:
+            cells = tbl_h.add_row().cells
+            cells[0].text = str(item.get("herramienta_o_servicio", ""))
+            cells[1].text = str(item.get("modulo_y_nube", ""))
+            cells[2].text = f"${float(item.get('costo_implementacion_usd', 0)):,.2f}"
+            cells[3].text = f"${float(item.get('costo_consumo_mensual_usd', 0)):,.2f}"
+            cells[4].text = f"${float(item.get('costo_soporte_mensual_usd', 0)):,.2f}"
+            cells[5].text = f"${float(item.get('subtotal_horizonte_usd', 0)):,.2f}"
+            cells[6].text = str(item.get("dictamen_auditoria_herramienta", ""))
+
     rubros = prop.get("rubros_financieros") or []
-    tbl_fin = doc.add_table(rows=1, cols=6)
-    tbl_fin.style = "Table Grid"
-    for idx, h in enumerate(["Rubro", "Concepto", "Métrica / Perfil", "Cant./Hrs", "Unit. USD", "Subtotal USD"]):
-        tbl_fin.rows[0].cells[idx].text = h
-    for r in rubros:
-        cells = tbl_fin.add_row().cells
-        cells[0].text = str(r.get("rubro", ""))
-        cells[1].text = str(r.get("concepto", ""))
-        cells[2].text = str(r.get("detalle_metrica_o_perfil", ""))
-        cells[3].text = f"{float(r.get('cantidad_o_horas', 0)):.2f}"
-        cells[4].text = f"${float(r.get('costo_unitario_usd', 0)):,.2f}"
-        cells[5].text = f"${float(r.get('subtotal_usd', 0)):,.2f}"
+    if rubros:
+        doc.add_paragraph()
+        tbl_fin = doc.add_table(rows=1, cols=6)
+        tbl_fin.style = "Table Grid"
+        for idx, h in enumerate(["Rubro", "Concepto", "Métrica / Perfil", "Cant./Hrs", "Unit. USD", "Subtotal USD"]):
+            tbl_fin.rows[0].cells[idx].text = h
+        for r in rubros:
+            cells = tbl_fin.add_row().cells
+            cells[0].text = str(r.get("rubro", ""))
+            cells[1].text = str(r.get("concepto", ""))
+            cells[2].text = str(r.get("detalle_metrica_o_perfil", ""))
+            cells[3].text = f"{float(r.get('cantidad_o_horas', 0)):.2f}"
+            cells[4].text = f"${float(r.get('costo_unitario_usd', 0)):,.2f}"
+            cells[5].text = f"${float(r.get('subtotal_usd', 0)):,.2f}"
 
     p_tco = doc.add_paragraph()
-    p_tco.add_run(f"\nTCO Total Estimado: ${prop['tco_total_usd']:,.2f} USD").bold = True
+    p_tco.add_run(
+        f"\nImplementación Global: ${prop.get('total_implementacion_usd', 0):,.2f} USD | "
+        f"Consumo ({meses}m): ${prop.get('total_consumo_horizonte_usd', 0):,.2f} USD | "
+        f"Soporte ({meses}m): ${prop.get('total_soporte_horizonte_usd', 0):,.2f} USD\n"
+        f"TCO Global Estimado ({meses} meses): ${prop['tco_total_usd']:,.2f} USD"
+    ).bold = True
     if prop.get("notas_validacion_financiera"):
         doc.add_paragraph(f"Notas financieras: {prop['notas_validacion_financiera']}")
 
@@ -169,6 +289,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
 def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data))
+    meses = prop["horizonte_meses"]
     buf = BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -179,56 +300,125 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         bottomMargin=0.7 * inch,
     )
     styles = getSampleStyleSheet()
-    h1 = ParagraphStyle("H1Custom", parent=styles["Heading1"], fontSize=14, spaceBefore=12, spaceAfter=6, textColor=colors.HexColor("#1e1b4b"))
-    body = ParagraphStyle("BodyCustom", parent=styles["Normal"], fontSize=9.5, leading=13, spaceAfter=6, textColor=colors.HexColor("#1e293b"))
+    h1 = ParagraphStyle(
+        "H1Custom",
+        parent=styles["Heading1"],
+        fontSize=13.5,
+        spaceBefore=12,
+        spaceAfter=6,
+        textColor=colors.HexColor("#1e1b4b"),
+    )
+    h2 = ParagraphStyle(
+        "H2Custom",
+        parent=styles["Heading2"],
+        fontSize=10.5,
+        spaceBefore=8,
+        spaceAfter=4,
+        textColor=colors.HexColor("#3730a3"),
+    )
+    body = ParagraphStyle(
+        "BodyCustom",
+        parent=styles["Normal"],
+        fontSize=9.5,
+        leading=13,
+        spaceAfter=6,
+        textColor=colors.HexColor("#1e293b"),
+    )
 
     story = []
-    titulo = escape(prop.get("titulo_propuesta") or "Propuesta Técnica y Financiera")
+    titulo = escape(prop.get("titulo_propuesta") or "Propuesta Técnica, Operativa y Financiera")
     story.append(Paragraph("<b>COMPTECH · comptech-arquitecto-interactivo</b>", body))
     story.append(Paragraph(f"<b>{titulo}</b>", styles["Title"]))
     if meta_cliente and meta_cliente.get("cliente_nombre"):
-        story.append(Paragraph(f"<b>Cliente:</b> {escape(str(meta_cliente['cliente_nombre']))} | <b>Moneda/Región:</b> {escape(str(meta_cliente.get('pais_moneda', 'USD')))}", body))
+        story.append(
+            Paragraph(
+                f"<b>Cliente:</b> {escape(str(meta_cliente['cliente_nombre']))} | "
+                f"<b>Moneda/Región:</b> {escape(str(meta_cliente.get('pais_moneda', 'USD')))} | "
+                f"<b>Horizonte:</b> {meses} meses",
+                body,
+            )
+        )
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("1. Resumen Ejecutivo", h1))
+    story.append(Paragraph("1. Resumen Ejecutivo y Clasificación", h1))
     story.append(Paragraph(escape(prop.get("resumen_ejecutivo") or ""), body))
     story.append(Paragraph(f"<b>Clasificación:</b> {escape(prop.get('clasificacion_modulo_y_nivel_ia') or '')}", body))
 
-    story.append(Paragraph("2. Arquitectura Técnica y Ciberseguridad", h1))
+    story.append(Paragraph("2. Arquitectura Técnica (IA, ML y Ciberseguridad)", h1))
     story.append(Paragraph(escape(prop.get("arquitectura_tecnica_detallada") or ""), body))
     story.append(Paragraph(f"<b>Ciberseguridad:</b> {escape(prop.get('esquema_ciberseguridad_aplicado') or '')}", body))
 
-    story.append(Paragraph("3. Marco Normativo ISO", h1))
+    story.append(Paragraph("3. Proceso Explicativo de Implementación y Procedimientos", h1))
+    story.append(Paragraph(escape(prop.get("proceso_explicativo_implementacion") or ""), body))
+    for pr in prop.get("procedimientos_operativos") or []:
+        linea_p = (
+            f"<b>{escape(str(pr.get('codigo_procedimiento', '')))} - {escape(str(pr.get('nombre_procedimiento', '')))}</b> "
+            f"[{escape(str(pr.get('modulo_o_herramienta_asociada', '')))}] "
+            f"(<i>{escape(str(pr.get('rol_responsable', '')))}</i>): {escape(str(pr.get('pasos_y_controles', '')))} "
+            f"[<i>Evidencia:</i> {escape(str(pr.get('frecuencia_y_evidencia', '')))}]"
+        )
+        story.append(Paragraph(linea_p, body))
+
+    story.append(Paragraph("4. Marco Normativo ISO y Metodología de Entrega", h1))
     for iso in prop.get("marco_normativo_iso") or []:
-        linea_iso = f"<b>{escape(str(iso.get('norma', '')))}:</b> {escape(str(iso.get('controles_tecnicos', '')))} — <i>Entregables:</i> {escape(str(iso.get('entregables_documentales', '')))}"
+        linea_iso = (
+            f"<b>{escape(str(iso.get('norma', '')))}:</b> {escape(str(iso.get('controles_tecnicos', '')))} — "
+            f"<i>Entregables:</i> {escape(str(iso.get('entregables_documentales', '')))}"
+        )
         story.append(Paragraph(linea_iso, body))
 
-    story.append(Paragraph("4. Flujo de Procesos y Metodología de Entrega", h1))
     for f in prop.get("flujo_procesos_y_entrega") or []:
-        linea_f = f"<b>{escape(str(f.get('fase', '')))}</b> ({escape(str(f.get('duracion_estimada', '')))}): {escape(str(f.get('actividades_clave', '')))} | <i>Salida:</i> {escape(str(f.get('criterio_salida', '')))}"
+        linea_f = (
+            f"<b>{escape(str(f.get('fase', '')))}</b> ({escape(str(f.get('duracion_estimada', '')))}): "
+            f"{escape(str(f.get('actividades_clave', '')))} | <i>Salida:</i> {escape(str(f.get('criterio_salida', '')))}"
+        )
         story.append(Paragraph(linea_f, body))
 
-    png_bytes = mermaid_a_png_bytes(prop.get("diagrama_mermaid") or "")
-    if png_bytes:
+    png_arq = mermaid_a_png_bytes(prop.get("diagrama_mermaid") or "", "arquitectura")
+    if png_arq:
         story.append(Paragraph("5. Diagrama de Arquitectura", h1))
-        img = RLImage(BytesIO(png_bytes), width=6.6 * inch, height=3.3 * inch, kind="proportional")
-        story.append(img)
-        story.append(Spacer(1, 8))
+        story.append(Paragraph("Arquitectura de componentes, IA/ML, datos y seguridad", h2))
+        story.append(RLImage(BytesIO(png_arq), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Spacer(1, 6))
 
-    story.append(Paragraph("6. Informe Financiero y TCO", h1))
-    tabla_data = [["Rubro", "Concepto", "Cant./Hrs", "Unit. USD", "Subtotal USD"]]
-    for r in prop.get("rubros_financieros") or []:
-        tabla_data.append([
-            escape(str(r.get("rubro", "")))[:26],
-            escape(str(r.get("concepto", "")))[:34],
-            f"{float(r.get('cantidad_o_horas', 0)):.1f}",
-            f"${float(r.get('costo_unitario_usd', 0)):,.2f}",
-            f"${float(r.get('subtotal_usd', 0)):,.2f}",
+    png_flujo = mermaid_a_png_bytes(prop.get("diagrama_flujo_mermaid") or "", "flujo")
+    if png_flujo:
+        story.append(Paragraph("6. Diagrama de Flujo de Procesos y Procedimientos", h1))
+        story.append(Paragraph("Flujo operativo, decisiones y controles", h2))
+        story.append(RLImage(BytesIO(png_flujo), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Spacer(1, 6))
+
+    aud = prop.get("auditoria_y_ratificacion") or {}
+    if aud:
+        story.append(Paragraph("7. Auditoría y Ratificación Costo-Beneficio", h1))
+        story.append(Paragraph(f"<b>Estado:</b> {escape(str(aud.get('estado_auditoria', '')))}", body))
+        story.append(Paragraph(f"<b>Evaluación Anti-Exageración:</b> {escape(str(aud.get('evaluacion_anti_exageracion', '')))}", body))
+        story.append(Paragraph(f"<b>Ratificación de Implementación:</b> {escape(str(aud.get('ratificacion_esquema_implementacion', '')))}", body))
+        story.append(Paragraph(f"<b>Opción Elegida (Mejor Costo-Beneficio):</b> {escape(str(aud.get('opcion_elegida_mejor_costo_beneficio', '')))}", body))
+        story.append(Paragraph(f"<b>Por Qué se Elige:</b> {escape(str(aud.get('por_que_se_elige', '')))}", body))
+        for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
+            story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
+
+    story.append(Paragraph("8. Costos por Herramienta, Soporte y TCO Global", h1))
+    tabla_h = [["Herramienta", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"]]
+    for h_item in prop.get("desglose_herramientas_y_soporte") or []:
+        tabla_h.append([
+            escape(str(h_item.get("herramienta_o_servicio", "")))[:34],
+            f"${float(h_item.get('costo_implementacion_usd', 0)):,.2f}",
+            f"${float(h_item.get('costo_consumo_mensual_usd', 0)):,.2f}",
+            f"${float(h_item.get('costo_soporte_mensual_usd', 0)):,.2f}",
+            f"${float(h_item.get('subtotal_horizonte_usd', 0)):,.2f}",
         ])
-    tabla_data.append(["", "TCO TOTAL ESTIMADO", "", "", f"${prop['tco_total_usd']:,.2f}"])
+    tabla_h.append([
+        f"TCO GLOBAL ({meses}m)",
+        f"${prop.get('total_implementacion_usd', 0):,.2f}",
+        f"${prop.get('total_consumo_horizonte_usd', 0):,.2f}",
+        f"${prop.get('total_soporte_horizonte_usd', 0):,.2f}",
+        f"${prop['tco_total_usd']:,.2f}",
+    ])
 
-    tbl = Table(tabla_data, colWidths=[1.35 * inch, 2.35 * inch, 0.8 * inch, 0.95 * inch, 1.05 * inch])
-    tbl.setStyle(
+    tbl_h = Table(tabla_h, colWidths=[2.5 * inch, 1.0 * inch, 1.0 * inch, 1.0 * inch, 1.1 * inch])
+    tbl_h.setStyle(
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e1b4b")),
@@ -237,11 +427,11 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
                 ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#eef2ff")),
                 ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-                ("ALIGN", (2, 1), (-1, -1), "RIGHT"),
+                ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
             ]
         )
     )
-    story.append(tbl)
+    story.append(tbl_h)
 
     doc.build(story)
     return buf.getvalue()
