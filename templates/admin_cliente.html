@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Administración de Equipo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
   <style>body { font-family: 'Inter', sans-serif; }</style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 pb-12">
@@ -24,22 +24,15 @@
       </div>
     </div>
   </header>
-
   <main class="max-w-5xl mx-auto px-6 mt-6 space-y-6">
     <div id="alerta" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
-
-    <!-- Resumen de Cupos -->
     <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="text-xs font-semibold text-indigo-700 uppercase">Licencias de la Empresa</div>
         <div class="text-xl font-bold mt-0.5" id="resumenCupos">0 de 0 licencias usadas</div>
       </div>
-      <div class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-950" id="cuposDisponiblesBadge">
-        Cupos disponibles: 0
-      </div>
+      <div class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-950" id="cuposDisponiblesBadge">Cupos disponibles: 0</div>
     </section>
-
-    <!-- Agregar Miembro -->
     <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <h2 class="text-base font-bold mb-3">Agregar Usuario Corporativo</h2>
       <form id="formAgregarUsuario" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -52,8 +45,6 @@
         <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold">Agregar Usuario</button>
       </form>
     </section>
-
-    <!-- Lista de Usuarios de la Empresa -->
     <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
       <h2 class="text-base font-bold">Usuarios de la Organización</h2>
       <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -72,66 +63,43 @@
       </div>
     </section>
   </main>
-
   <script>
     function mostrarAlerta(msg, esError = false) {
       const el = document.getElementById("alerta");
       el.textContent = msg;
-      el.className = esError
-        ? "rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-900"
-        : "rounded-xl px-4 py-3 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900";
+      el.className = esError ? "rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-900" : "rounded-xl px-4 py-3 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900";
       el.classList.remove("hidden");
     }
-
     async function cargarDatos() {
       const meRes = await fetch("/api/me");
       if (!meRes.ok) { window.location.href = "/login"; return; }
       const me = await meRes.json();
       document.getElementById("subtituloAdmin").textContent = `${me.nombre} (${me.email})`;
-
       const r = await fetch("/api/admin-cliente/usuarios");
-      if (!r.ok) {
-        const err = await r.json();
-        mostrarAlerta(err.detail || "Error al cargar usuarios.", true);
-        return;
-      }
+      if (!r.ok) { const err = await r.json(); mostrarAlerta(err.detail || "Error al cargar usuarios.", true); return; }
       const data = await r.json();
       const emp = data.empresa;
       document.getElementById("tituloEmpresaHeader").textContent = `comptech-arquitecto-interactivo · ${emp.nombre_empresa}`;
       document.getElementById("resumenCupos").textContent = `${emp.licencias_usadas} de ${emp.max_usuarios} licencias usadas`;
       document.getElementById("cuposDisponiblesBadge").textContent = `Cupos disponibles: ${emp.cupos_disponibles}`;
-
       document.getElementById("tablaUsuarios").innerHTML = (data.usuarios || []).map(u => `
         <tr>
           <td class="p-3 font-semibold text-slate-900">${u.nombre}</td>
           <td class="p-3 text-slate-700">${u.email}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${u.rol}</span></td>
-          <td class="p-3">
-            ${u.is_active
-              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">Inactivo</span>'}
-          </td>
+          <td class="p-3">${u.is_active ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>' : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">Inactivo</span>'}</td>
           <td class="p-3 text-right space-x-1.5">
-            <button onclick="toggleUsuario(${u.id}, ${!u.is_active})" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">
-              ${u.is_active ? "Desactivar" : "Activar"}
-            </button>
+            <button onclick="toggleUsuario(${u.id}, ${!u.is_active})" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">${u.is_active ? "Desactivar" : "Activar"}</button>
             <button onclick="eliminarUsuario(${u.id})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
           </td>
-        </tr>
-      `).join("") || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin usuarios registrados.</td></tr>';
+        </tr>`).join("") || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin usuarios registrados.</td></tr>';
     }
-
     document.getElementById("formAgregarUsuario").addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const body = {
-        nombre: document.getElementById("usr_nombre").value.trim(),
-        email: document.getElementById("usr_email").value.trim(),
-        rol: document.getElementById("usr_rol").value,
-      };
       const r = await fetch("/api/admin-cliente/usuarios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ nombre: document.getElementById("usr_nombre").value.trim(), email: document.getElementById("usr_email").value.trim(), rol: document.getElementById("usr_rol").value }),
       });
       const d = await r.json();
       if (!r.ok) return mostrarAlerta(d.detail || "No se pudo agregar el usuario.", true);
@@ -139,19 +107,13 @@
       mostrarAlerta("Usuario agregado correctamente.");
       cargarDatos();
     });
-
     async function toggleUsuario(id, nuevoEstado) {
-      const r = await fetch(`/api/admin-cliente/usuarios/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: nuevoEstado }),
-      });
+      const r = await fetch(`/api/admin-cliente/usuarios/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_active: nuevoEstado }) });
       const d = await r.json();
       if (!r.ok) return mostrarAlerta(d.detail || "No se pudo actualizar el usuario.", true);
       mostrarAlerta("Estado de usuario actualizado.");
       cargarDatos();
     }
-
     async function eliminarUsuario(id) {
       if (!confirm("¿Eliminar este usuario de la organización?")) return;
       const r = await fetch(`/api/admin-cliente/usuarios/${id}`, { method: "DELETE" });
@@ -159,7 +121,6 @@
       mostrarAlerta("Usuario eliminado.");
       cargarDatos();
     }
-
     cargarDatos();
   </script>
 </body>
