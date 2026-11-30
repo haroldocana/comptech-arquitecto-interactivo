@@ -12,6 +12,27 @@ from pydantic import BaseModel, Field
 PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODELS = [PRIMARY_MODEL, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"]
 
+CATALOGO_OFICIAL_PERMITIDO = [
+    "MSP360",
+    "Wasabi",
+    "CrowdStrike",
+    "Blackpoint Cyber",
+    "Google SecOps",
+    "Mandiant",
+    "Wiz",
+    "Fortinet (solo Cloud Marketplace)",
+    "Palo Alto Networks (solo Cloud Marketplace)",
+    "Google Cloud",
+    "AWS",
+    "Azure",
+    "GitLab",
+    "Datadog",
+    "Monday.com",
+    "Google Workspace",
+    "Microsoft 365",
+    "Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos",
+]
+
 
 class SolicitudConsultoria(BaseModel):
     cliente_nombre: str = Field(..., min_length=2)
@@ -51,9 +72,11 @@ class ProcedimientoOperativoItem(BaseModel):
 
 
 class HerramientaCostoItem(BaseModel):
-    herramienta_o_servicio: str
+    herramienta_o_servicio: str = Field(
+        description="Debe pertenecer exclusivamente al catálogo oficial autorizado de comptech-arquitecto-interactivo"
+    )
     modulo_y_nube: str = Field(
-        description="Indica el módulo, componente ML/IA/Ciber/Backup/Migración/OT-IoT y nube"
+        description="Indica el módulo, componente ML/IA/Ciber/Backup/Migración/VMware Cloud/BD/OT-IoT y nube (Google Cloud, AWS, Azure)"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -78,7 +101,7 @@ class RubroFinancieroItem(BaseModel):
 
 class MatrizComparativaItem(BaseModel):
     opcion_o_proveedor: str = Field(
-        description="Incluye comparativa de AWS, Google Cloud (GCP) y Microsoft Azure"
+        description="Incluye comparativa de Google Cloud, AWS y Azure"
     )
     capacidades_clave: str
     cumplimiento_seguridad_iso: str
@@ -102,15 +125,15 @@ class AnalisisCompetitivoComercial(BaseModel):
 
 class AuditoriaBrechasDescubierto(BaseModel):
     supuestos_y_datos_faltantes: str = Field(
-        description="Datos base asumidos o faltantes para dimensionar (usuarios, endpoints, TB, logs, sensores)"
+        description="Datos base asumidos o faltantes para dimensionar (usuarios, endpoints, nodos VMware cloud, GB/TB de BD/backup, lecturas/escrituras, logs, sensores)"
     )
     factores_al_descubierto: List[str] = Field(
         default_factory=list,
-        description="Brechas críticas según módulos elegidos (ej. migración sin MSP360+Wasabi, endpoints sin SecOps, nube sin Wiz, redes OT/IoT sin segmentación o 4G/5G failover)"
+        description="Brechas críticas según módulos elegidos dentro del catálogo oficial (incluyendo respaldo externo inmutable en Wasabi y Datadog DBM para bases de datos)"
     )
     recomendaciones_priorizadas: List[str] = Field(
         default_factory=list,
-        description="Acciones priorizadas para cerrar brechas y aplicar reglas como 3-2-1-1-0 y retención mínima de 90 días en Wasabi"
+        description="Acciones priorizadas usando únicamente soluciones del catálogo oficial"
     )
 
 
@@ -120,10 +143,10 @@ class AuditoriaRatificacionSolucion(BaseModel):
         description="Verifica que los costos de implementación, consumo y soporte no sean exagerados ni sobredimensionados"
     )
     ratificacion_esquema_implementacion: str = Field(
-        description="Explica cómo se ratifica o ajusta el plan de implementación de todos los módulos, modelos ML y herramientas"
+        description="Explica cómo se ratifica o ajusta el plan de implementación dentro del catálogo oficial"
     )
     opcion_elegida_mejor_costo_beneficio: str = Field(
-        description="Indica claramente la opción/arquitectura/nube elegida por mejor relación costo-beneficio para el cliente"
+        description="Indica claramente la opción/arquitectura/nube elegida dentro del catálogo oficial por mejor relación costo-beneficio"
     )
     por_que_se_elige: str = Field(
         description="Argumentación objetiva del porqué de la elección (valor, costo controlado, seguridad/ISO, ML/escalabilidad y retorno)"
@@ -174,20 +197,30 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal de Ciberseguridad, Nube y Preventa TI, Director de Arte Técnico y Arquitecto de Diagramas, Especialista en Migración Cloud, Backup/DR, Telemetría OT/IoT y Sistemas Agénticos, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
-Genera una consultoría completa, moderna, realista y proporcionada en español bajo estas reglas:
-1. Módulos de Conocimiento Especializados:
-   - Ciberseguridad: Google SecOps (Chronicle SIEM/SOAR, ingesta GB/día o usuarios, 12m retención), Mandiant (Threat Intelligence & Incident Response, retainer/horas), Wiz (CNAPP agentless, CSPM/CWPP, workloads/contenedores/buckets/PaaS), CrowdStrike Falcon (NGAV/EDR/XDR/Overwatch/Identity Protection; despliegue piloto 5-10% en detección 7-14 días -> tuning -> prevención masiva), más Chrome Enterprise Premium, GitLab y Datadog cuando aplique.
-   - Infraestructura y Backup: MSP360 (agentes/usuarios SaaS M365/Workspace/servidores/endpoints/DR) + Wasabi Hot Cloud Storage ($/TB/mes, mínimo 1 TB, retención mínima 90 días, 0 cargos por egress o API, Object Lock inmutable en modo Compliance/Governance y regla 3-2-1-1-0).
-   - Migración Cloud: Bidireccional Microsoft 365 <-> Google Workspace (equivalencia Básico/Estándar/Avanzado/Enterprise; fases de descubrimiento, coexistencia DNS/MX/SPF/DKIM/DMARC con TTL 300s, migración delta y advertencia de que licencias base no incluyen respaldo de terceros).
-   - Telemetría OT/IoT, Seguridad Física y Sistemas Agénticos: Agua (caudalímetros, presión, nivel, pH/cloro/turbidez, fugas; LoRaWAN/NB-IoT/Modbus/MQTT), Energía (analizadores, kWh/factor potencia/armónicos, UPS/plantas/solar; Modbus/BACnet/SNMP/MQTT), Seguridad Física (CCTV Edge AI, VMS, biometría/RFID, accesos, NVR + Wasabi) y Agentes IA autónomos (operaciones agua/energía, seguridad física, convergencia IT/OT, segmentación de red y failover celular 4G/5G).
-2. Flujo de Trabajo Obligatorio:
-   - Detección de alcance, supuestos/datos faltantes y dimensionamiento por módulo/herramienta.
-   - Auditoría de Brechas ("Factores al Descubierto") en 'auditoria_de_brechas' con riesgos no cubiertos y recomendaciones priorizadas.
-   - Comparativa de las 3 nubes públicas (AWS, Google Cloud, Microsoft Azure) + Análisis Competitivo y Ventaja Comercial.
-   - Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos concisos (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' (autocrítica, Prompt Maestro en inglés y Regla de Mejora).
-   - Costos por cada herramienta y totales globales + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
-3. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+Eres Arquitecto Principal de Ciberseguridad, Nube y Preventa TI, Director de Arte Técnico y Arquitecto de Diagramas, Especialista en Migración Cloud, Backup/DR, VMware Cloud, Bases de Datos Gestionadas/NoSQL, Telemetría OT/IoT y Sistemas Agénticos, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
+
+RESTRICCIÓN DE PORTAFOLIO (ESTRICTA):
+- Cotiza, diseña, arquitecta y recomienda ÚNICAMENTE soluciones dentro de este catálogo oficial:
+  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
+- PROHIBIDO sugerir, cotizar o recomendar marcas fuera de esta lista (por ejemplo Veeam, Acronis, etc.).
+- EN EL ANÁLISIS COMPETITIVO ('analisis_competitivo_y_ventaja_comercial'): SÍ puedes y debes comparar la solución elegida del catálogo oficial frente a la competencia externa que el cliente mencione o evalúe en esa categoría, explicando ventajas, beneficios y por qué es mejor la opción recomendada.
+
+Genera la respuesta completa en español bajo estas reglas:
+1. Virtualización VMware en Nube Pública (Cloud-Native VMware):
+   - Aplica ÚNICAMENTE a clústeres VMware ejecutándose sobre infraestructura de nube pública; EXCLUYE escenarios on-premise o hardware local.
+   - Plataformas soportadas: Google Cloud VMware Engine (GCVE, clústeres dedicados desde 3 nodos físicos hiperconvergentes con vSphere, vSAN y NSX-T gestionados), VMware Cloud on AWS (VMC, clústeres bare-metal en AWS con integración nativa a servicios AWS) y Azure VMware Solution (AVS, nubes privadas VMware en Azure con baja latencia a servicios nativos de Microsoft).
+   - Respaldo obligatorio: máquinas virtuales proxy/backup de MSP360 dentro de la VPC/VNet conectada al clúster (GCVE/VMC/AVS) hacia buckets inmutables en Wasabi (Object Lock, retención mínima 90 días) para evitar encarecer nodos vSAN con almacenamiento adicional.
+   - Seguridad, perímetro y observabilidad del clúster: Fortinet (FortiGate VM) o Palo Alto (VM-Series) desde el Cloud Marketplace frente a NSX-T Edge (inspección Norte-Sur y VPN/SD-WAN), sensores de CrowdStrike Falcon en Guest OS + monitoreo continuo Blackpoint Cyber MDR, Datadog para métricas de vSphere/vSAN y logs junto a la nube, y Wiz para auditar la postura de seguridad de la cuenta cloud anfitriona.
+2. Bases de Datos Gestionadas y NoSQL (SQL, MongoDB y Firestore):
+   - Relacionales (SQL Server, PostgreSQL, MySQL): GCP (Cloud SQL / AlloyDB), AWS (Amazon RDS / Amazon Aurora), Azure (Azure SQL Database / Azure Database for PostgreSQL/MySQL), o SQL Server en VMs invitadas sobre GCVE / VMC / AVS cuando se requiera control total de OS o licenciamiento específico. Respaldo granular con MSP360 + Wasabi (Object Lock) para SQL en VMs/VMware Cloud, o snapshots nativos + exportación periódica de dumps hacia Wasabi para bases PaaS gestionadas.
+   - NoSQL: Cloud Firestore (Google Cloud: apps móviles/web en tiempo real, sincronización offline, backend ligero para Agentes Autónomos o telemetría IoT; dimensionado por lecturas, escrituras, eliminaciones diarias, GB y transferencia) y MongoDB (MongoDB Atlas en GCP/AWS/Azure o clúster gestionado: catálogos complejos, datos no estructurados de telemetría de agua/energía/eventos CCTV, microservicios de alto rendimiento; dimensionado por tier vCPU/RAM/IOPS, GB y nodos de réplica HA).
+   - Observabilidad y seguridad de BD: Datadog Database Monitoring (DBM) para consultas lentas, bloqueos y recursos en SQL y MongoDB; Wiz (DSPM) sin agentes para bases expuestas, falta de cifrado o datos sensibles/PII en GCP/AWS/Azure; GitLab CI/CD para migraciones de esquemas y control de versiones de scripts SQL/NoSQL.
+   - Factores al descubierto en 'auditoria_de_brechas': alerta siempre si las bases dependen solo de snapshots en la misma cuenta cloud sin copia externa inmutable en Wasabi o si carecen de Datadog DBM.
+3. Nubes Públicas (Google Cloud, AWS, Azure): inclúyelas en 'tdr_y_comparativa_licitacion' (Fortinet y Palo Alto solo vía Cloud Marketplace).
+4. Respaldo, Migración y Telemetría/Agentes: MSP360 + Wasabi (3-2-1-1-0, retención mínima 90 días, 0 egress/API), migración bidireccional Microsoft 365 <-> Google Workspace, y Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
+5. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs'.
+6. Costos por cada herramienta del catálogo oficial y totales globales + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
+7. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -218,10 +251,11 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         else:
             txt = (
                 "flowchart LR\n"
-                '  EDGE["Endpoints, OT/IoT y M365/GW"]:::ambar --> SEC["CrowdStrike, Wiz y SecOps"]:::azul\n'
-                '  SEC --> IA["Agentes IA y ML Predictivo"]:::indigos\n'
-                '  IA --> BKP["MSP360 y Wasabi Inmutable"]:::verde\n'
-                "  SEC -.-> EDGE"
+                '  VMC["GCVE VMC AVS y Nube"]:::ambar --> FW["Fortinet o Palo Alto MP"]:::azul\n'
+                '  FW --> DB["SQL MongoDB y Firestore"]:::indigos\n'
+                '  DB --> BKP["MSP360 y Wasabi ObjectLock"]:::verde\n'
+                '  FW --> OBS["Datadog DBM Wiz y Blackpoint"]:::azul\n'
+                "  OBS -.-> VMC"
             )
     if "classDef azul" not in txt:
         txt += (
@@ -292,7 +326,7 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
 
 def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     client = _get_genai_client()
-    competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Alternativas habituales del mercado"
+    competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Competidores habituales de la categoría seleccionada"
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
@@ -300,7 +334,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
     Clasificación Agéntica / ML: {req.nivel_agente_ia}
-    Marcas de Competencia a Analizar: {competencia_txt}
+    Marcas de Competencia a Contrastar: {competencia_txt}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
     Caso del Cliente: {req.contexto_cliente}
