@@ -43,6 +43,15 @@ def _normalizar_propuesta(data: dict) -> dict:
         total_cons_h += cons_m * meses
         total_sop_h += sop_m * meses
 
+    fases_inv = data.get("inversion_por_fase_punta_a_punta") or []
+    total_fases = 0.0
+    for f in fases_inv:
+        costo_f = round(float(f.get("costo_implementacion_fase_usd") or 0.0), 2)
+        f["costo_implementacion_fase_usd"] = costo_f
+        f["duracion_semanas"] = round(float(f.get("duracion_semanas") or 0.0), 1)
+        f["horas_ingenieria"] = round(float(f.get("horas_ingenieria") or 0.0), 1)
+        total_fases += costo_f
+
     rubros = data.get("rubros_financieros") or []
     tco_rubros = 0.0
     for r in rubros:
@@ -60,10 +69,10 @@ def _normalizar_propuesta(data: dict) -> dict:
         data["total_soporte_horizonte_usd"] = round(total_sop_h, 2)
         data["tco_total_usd"] = round(total_impl + total_cons_h + total_sop_h, 2)
     else:
-        data["total_implementacion_usd"] = 0.0
+        data["total_implementacion_usd"] = round(total_fases, 2)
         data["total_consumo_horizonte_usd"] = 0.0
         data["total_soporte_horizonte_usd"] = 0.0
-        data["tco_total_usd"] = round(tco_rubros, 2)
+        data["tco_total_usd"] = round(total_fases + total_rubros, 2)
 
     return data
 
@@ -106,21 +115,25 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     doc.add_heading("Índice del Documento", level=1)
     for item in [
-        "1. Resumen Ejecutivo y Clasificación",
+        "1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación",
         "2. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)",
-        "3. Proceso Explicativo de Implementación y Procedimientos Operativos",
+        "3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)",
         "4. Auditoría de Brechas ('Factores al Descubierto')",
         "5. Comparativa de Nubes Públicas y TDR / Licitación",
         "6. Análisis Competitivo y Ventaja Comercial",
-        "7. Marco Normativo ISO y Metodología de Entrega",
+        "7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)",
         "8. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
         "9. Auditoría y Ratificación Costo-Beneficio",
-        "10. Costos por Herramienta, Soporte y TCO Global",
+        "10. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
     ]:
         doc.add_paragraph(item, style="List Number")
 
-    doc.add_heading("1. Resumen Ejecutivo y Clasificación", level=1)
+    doc.add_heading("1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación", level=1)
     doc.add_paragraph(prop.get("resumen_ejecutivo") or "")
+    if prop.get("tarifario_fase0_diagnostico"):
+        p_tar = doc.add_paragraph()
+        p_tar.add_run("Tarifario Oficial de Consultoría (Fase 0): ").bold = True
+        p_tar.add_run(str(prop.get("tarifario_fase0_diagnostico")))
     p_cls = doc.add_paragraph()
     p_cls.add_run("Clasificación / Alcance: ").bold = True
     p_cls.add_run(prop.get("clasificacion_modulo_y_nivel_ia") or "")
@@ -131,7 +144,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_sec.add_run("Esquema de Ciberseguridad: ").bold = True
     p_sec.add_run(prop.get("esquema_ciberseguridad_aplicado") or "")
 
-    doc.add_heading("3. Proceso Explicativo de Implementación y Procedimientos Operativos", level=1)
+    doc.add_heading("3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", level=1)
     doc.add_paragraph(prop.get("proceso_explicativo_implementacion") or "")
     procs = prop.get("procedimientos_operativos") or []
     if procs:
@@ -211,7 +224,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p_rec.add_run("Recomendación Comercial Final: ").bold = True
             p_rec.add_run(str(comp_com.get("recomendacion_comercial_final")))
 
-    doc.add_heading("7. Marco Normativo ISO y Metodología de Entrega", level=1)
+    doc.add_heading("7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", level=1)
     iso_items = prop.get("marco_normativo_iso") or []
     if iso_items:
         tbl_iso = doc.add_table(rows=1, cols=3)
@@ -285,14 +298,36 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
 
-    doc.add_heading("10. Costos por Herramienta, Soporte y TCO Global", level=1)
+    doc.add_heading("10. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
+    filas_tco = prop.get("tabla_tco_metodologia") or []
+    if filas_tco:
+        doc.add_heading("10.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
+        tbl_tco_m = doc.add_table(rows=1, cols=5)
+        tbl_tco_m.style = "Table Grid"
+        for idx, h in enumerate([
+            "Pilar TCO",
+            "Metodología en Implementación",
+            "Fórmula / Métrica",
+            f"Monto ({meses}m) USD",
+            "Control Anti-Exageración",
+        ]):
+            tbl_tco_m.rows[0].cells[idx].text = h
+        for ft in filas_tco:
+            cells = tbl_tco_m.add_row().cells
+            cells[0].text = str(ft.get("pilar_tco", ""))
+            cells[1].text = str(ft.get("metodologia_finops_en_implementacion", ""))
+            cells[2].text = str(ft.get("formula_o_metrica", ""))
+            cells[3].text = f"${float(ft.get('monto_horizonte_usd', 0)):,.2f}"
+            cells[4].text = str(ft.get("control_anti_exageracion", ""))
+
     herramientas = prop.get("desglose_herramientas_y_soporte") or []
     if herramientas:
+        doc.add_heading("10.2 Consumo y Licenciamiento por Herramienta", level=2)
         tbl_h = doc.add_table(rows=1, cols=7)
         tbl_h.style = "Table Grid"
         for idx, h in enumerate([
             "Herramienta",
-            "Módulo / Nube",
+            "Métrica / Nube",
             "Impl. USD",
             "Consumo/Mes",
             "Soporte/Mes",
@@ -309,6 +344,27 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             cells[4].text = f"${float(item.get('costo_soporte_mensual_usd', 0)):,.2f}"
             cells[5].text = f"${float(item.get('subtotal_horizonte_usd', 0)):,.2f}"
             cells[6].text = str(item.get("dictamen_auditoria_herramienta", ""))
+
+    fases_inv = prop.get("inversion_por_fase_punta_a_punta") or []
+    if fases_inv:
+        doc.add_heading("10.3 Inversión de Implementación por Fase (Metodología Punta a Punta)", level=2)
+        tbl_fp = doc.add_table(rows=1, cols=5)
+        tbl_fp.style = "Table Grid"
+        for idx, h in enumerate([
+            "Fase Punta a Punta",
+            "Semanas",
+            "Hrs Ingeniería",
+            "Responsables y Entregables",
+            "Costo Fase USD",
+        ]):
+            tbl_fp.rows[0].cells[idx].text = h
+        for f_inv in fases_inv:
+            cells = tbl_fp.add_row().cells
+            cells[0].text = str(f_inv.get("fase_numero_y_nombre", ""))
+            cells[1].text = f"{float(f_inv.get('duracion_semanas', 0)):.1f}"
+            cells[2].text = f"{float(f_inv.get('horas_ingenieria', 0)):.1f}"
+            cells[3].text = str(f_inv.get("responsables_y_entregables", ""))
+            cells[4].text = f"${float(f_inv.get('costo_implementacion_fase_usd', 0)):,.2f}"
 
     rubros = prop.get("rubros_financieros") or []
     if rubros:
@@ -394,15 +450,22 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("1. Resumen Ejecutivo y Clasificación", h1))
+    story.append(Paragraph("1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación", h1))
     story.append(Paragraph(escape(prop.get("resumen_ejecutivo") or ""), body))
+    if prop.get("tarifario_fase0_diagnostico"):
+        story.append(
+            Paragraph(
+                f"<b>Tarifario Oficial (Fase 0):</b> {escape(str(prop.get('tarifario_fase0_diagnostico')))}",
+                body,
+            )
+        )
     story.append(Paragraph(f"<b>Clasificación:</b> {escape(prop.get('clasificacion_modulo_y_nivel_ia') or '')}", body))
 
     story.append(Paragraph("2. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)", h1))
     story.append(Paragraph(escape(prop.get("arquitectura_tecnica_detallada") or ""), body))
     story.append(Paragraph(f"<b>Ciberseguridad:</b> {escape(prop.get('esquema_ciberseguridad_aplicado') or '')}", body))
 
-    story.append(Paragraph("3. Proceso Explicativo de Implementación y Procedimientos", h1))
+    story.append(Paragraph("3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", h1))
     story.append(Paragraph(escape(prop.get("proceso_explicativo_implementacion") or ""), body))
     for pr in prop.get("procedimientos_operativos") or []:
         linea_p = (
@@ -451,7 +514,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
             )
 
-    story.append(Paragraph("6. Marco Normativo ISO y Metodología de Entrega", h1))
+    story.append(Paragraph("6. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", h1))
     for iso in prop.get("marco_normativo_iso") or []:
         linea_iso = (
             f"<b>{escape(str(iso.get('norma', '')))}:</b> {escape(str(iso.get('controles_tecnicos', '')))} — "
@@ -503,7 +566,33 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
 
-    story.append(Paragraph("11. Costos por Herramienta, Soporte y TCO Global", h1))
+    story.append(Paragraph("11. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
+    filas_tco = prop.get("tabla_tco_metodologia") or []
+    if filas_tco:
+        story.append(Paragraph("Tabla TCO (Metodología FinOps / TBM en Implementación)", h2))
+        tabla_tco_m = [["Pilar TCO", "Aplicación en Impl.", "Métrica / Fórmula", f"Monto ({meses}m)"]]
+        for ft in filas_tco:
+            tabla_tco_m.append([
+                escape(str(ft.get("pilar_tco", "")))[:26],
+                escape(str(ft.get("metodologia_finops_en_implementacion", "")))[:34],
+                escape(str(ft.get("formula_o_metrica", "")))[:28],
+                f"${float(ft.get('monto_horizonte_usd', 0)):,.2f}",
+            ])
+        tbl_tco_m = Table(tabla_tco_m, colWidths=[1.55 * inch, 2.15 * inch, 1.8 * inch, 1.1 * inch])
+        tbl_tco_m.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e1b4b")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                    ("ALIGN", (3, 1), (3, -1), "RIGHT"),
+                ]
+            )
+        )
+        story.append(tbl_tco_m)
+        story.append(Spacer(1, 8))
+
     tabla_h = [["Herramienta", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"]]
     for h_item in prop.get("desglose_herramientas_y_soporte") or []:
         tabla_h.append([
@@ -536,6 +625,34 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
     )
     story.append(tbl_h)
+    story.append(Spacer(1, 8))
+
+    fases_inv = prop.get("inversion_por_fase_punta_a_punta") or []
+    if fases_inv:
+        story.append(Paragraph("Inversión de Implementación por Fase (Metodología Punta a Punta)", h2))
+        tabla_fp = [["Fase Punta a Punta", "Sem.", "Hrs Ing.", "Entregables / Cierre", "Costo Fase"]]
+        for f_inv in fases_inv:
+            tabla_fp.append([
+                escape(str(f_inv.get("fase_numero_y_nombre", "")))[:28],
+                f"{float(f_inv.get('duracion_semanas', 0)):.1f}",
+                f"{float(f_inv.get('horas_ingenieria', 0)):.1f}",
+                escape(str(f_inv.get("responsables_y_entregables", "")))[:34],
+                f"${float(f_inv.get('costo_implementacion_fase_usd', 0)):,.2f}",
+            ])
+        tbl_fp = Table(tabla_fp, colWidths=[1.85 * inch, 0.55 * inch, 0.65 * inch, 2.45 * inch, 1.1 * inch])
+        tbl_fp.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#3730a3")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                    ("ALIGN", (1, 1), (2, -1), "RIGHT"),
+                    ("ALIGN", (4, 1), (4, -1), "RIGHT"),
+                ]
+            )
+        )
+        story.append(tbl_fp)
 
     doc.build(story)
     return buf.getvalue()
