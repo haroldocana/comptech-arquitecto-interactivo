@@ -25,6 +25,8 @@ def _normalizar_propuesta(data: dict) -> dict:
     herramientas = data.get("desglose_herramientas_y_soporte") or []
 
     total_impl = 0.0
+    total_cons_m = 0.0
+    total_sop_m = 0.0
     total_cons_h = 0.0
     total_sop_h = 0.0
 
@@ -40,6 +42,8 @@ def _normalizar_propuesta(data: dict) -> dict:
         h["subtotal_horizonte_usd"] = sub_h
 
         total_impl += impl
+        total_cons_m += cons_m
+        total_sop_m += sop_m
         total_cons_h += cons_m * meses
         total_sop_h += sop_m * meses
 
@@ -64,15 +68,29 @@ def _normalizar_propuesta(data: dict) -> dict:
         tco_rubros += sub
 
     if herramientas:
+        tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
+        cons_blindado_m = round(total_cons_m * 1.15, 2)
+        cons_blindado_h = round(total_cons_h * 1.15, 2)
+        tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
+
         data["total_implementacion_usd"] = round(total_impl, 2)
+        data["consumo_base_mensual_usd"] = round(total_cons_m, 2)
+        data["consumo_blindado_mensual_usd"] = cons_blindado_m
         data["total_consumo_horizonte_usd"] = round(total_cons_h, 2)
+        data["total_consumo_blindado_horizonte_usd"] = cons_blindado_h
         data["total_soporte_horizonte_usd"] = round(total_sop_h, 2)
-        data["tco_total_usd"] = round(total_impl + total_cons_h + total_sop_h, 2)
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_blindado
     else:
+        tco_base = round(total_fases + total_rubros, 2)
         data["total_implementacion_usd"] = round(total_fases, 2)
+        data["consumo_base_mensual_usd"] = 0.0
+        data["consumo_blindado_mensual_usd"] = 0.0
         data["total_consumo_horizonte_usd"] = 0.0
+        data["total_consumo_blindado_horizonte_usd"] = 0.0
         data["total_soporte_horizonte_usd"] = 0.0
-        data["tco_total_usd"] = round(total_fases + total_rubros, 2)
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_base
 
     return data
 
@@ -115,7 +133,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     doc.add_heading("Índice del Documento", level=1)
     for item in [
-        "1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación",
+        "1. Resumen Ejecutivo, Tarifario Fase 0 y Modelo BOOST / HITL",
         "2. Ingesta de Documento / RFP: Extracción, Faltantes, Mapeo y Cuestionario",
         "3. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)",
         "4. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)",
@@ -126,11 +144,11 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         "9. Estándares Corporativos de Entrega (RACI, SIB/Normativa, Capacitación, Hypercare y Paquete)",
         "10. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
         "11. Auditoría y Ratificación Costo-Beneficio",
-        "12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
+        "12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Base / Blindado (+15%)",
     ]:
         doc.add_paragraph(item, style="List Number")
 
-    doc.add_heading("1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación", level=1)
+    doc.add_heading("1. Resumen Ejecutivo, Tarifario Fase 0 y Modelo BOOST / HITL", level=1)
     doc.add_paragraph(prop.get("resumen_ejecutivo") or "")
     if prop.get("tarifario_fase0_diagnostico"):
         p_tar = doc.add_paragraph()
@@ -139,6 +157,19 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_cls = doc.add_paragraph()
     p_cls.add_run("Clasificación / Alcance: ").bold = True
     p_cls.add_run(prop.get("clasificacion_modulo_y_nivel_ia") or "")
+
+    boost = prop.get("modelo_ejecucion_boost") or {}
+    if boost:
+        p_b = doc.add_paragraph()
+        if boost.get("esquema_comercial_y_marketplace"):
+            p_b.add_run("Esquema Comercial / Private Offer / Turnkey: ").bold = True
+            p_b.add_run(str(boost.get("esquema_comercial_y_marketplace")) + "\n")
+        if boost.get("dimensionamiento_agentico_y_hitl"):
+            p_b.add_run("Flujo Agéntico, RAG y Compuerta HITL: ").bold = True
+            p_b.add_run(str(boost.get("dimensionamiento_agentico_y_hitl")) + "\n")
+        if boost.get("integraciones_identidad_y_conectores"):
+            p_b.add_run("Identidad, Seguridad y Conectores: ").bold = True
+            p_b.add_run(str(boost.get("integraciones_identidad_y_conectores")))
 
     ing = prop.get("ingesta_documento_cliente") or {}
     if ing:
@@ -380,7 +411,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
 
-    doc.add_heading("12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
+    doc.add_heading("12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Base / Blindado (+15%)", level=1)
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
         doc.add_heading("12.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
@@ -467,9 +498,13 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_tco = doc.add_paragraph()
     p_tco.add_run(
         f"\nImplementación Global: ${prop.get('total_implementacion_usd', 0):,.2f} USD | "
+        f"Consumo Base/Mes: ${prop.get('consumo_base_mensual_usd', 0):,.2f} USD | "
+        f"Consumo Blindado (+15%)/Mes: ${prop.get('consumo_blindado_mensual_usd', 0):,.2f} USD\n"
         f"Consumo ({meses}m): ${prop.get('total_consumo_horizonte_usd', 0):,.2f} USD | "
+        f"Consumo Blindado ({meses}m): ${prop.get('total_consumo_blindado_horizonte_usd', 0):,.2f} USD | "
         f"Soporte ({meses}m): ${prop.get('total_soporte_horizonte_usd', 0):,.2f} USD\n"
-        f"TCO Global Estimado ({meses} meses): ${prop['tco_total_usd']:,.2f} USD"
+        f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
+        f"TCO Blindado (+15%) ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
     ).bold = True
     if prop.get("notas_validacion_financiera"):
         doc.add_paragraph(f"Notas financieras: {prop['notas_validacion_financiera']}")
@@ -532,7 +567,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación", h1))
+    story.append(Paragraph("1. Resumen Ejecutivo, Tarifario Fase 0 y Modelo BOOST / HITL", h1))
     story.append(Paragraph(escape(prop.get("resumen_ejecutivo") or ""), body))
     if prop.get("tarifario_fase0_diagnostico"):
         story.append(
@@ -542,6 +577,30 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             )
         )
     story.append(Paragraph(f"<b>Clasificación:</b> {escape(prop.get('clasificacion_modulo_y_nivel_ia') or '')}", body))
+
+    boost = prop.get("modelo_ejecucion_boost") or {}
+    if boost:
+        if boost.get("esquema_comercial_y_marketplace"):
+            story.append(
+                Paragraph(
+                    f"<b>Esquema Comercial / Private Offer / Turnkey:</b> {escape(str(boost.get('esquema_comercial_y_marketplace')))}",
+                    body,
+                )
+            )
+        if boost.get("dimensionamiento_agentico_y_hitl"):
+            story.append(
+                Paragraph(
+                    f"<b>Flujo Agéntico, RAG y Compuerta HITL:</b> {escape(str(boost.get('dimensionamiento_agentico_y_hitl')))}",
+                    body,
+                )
+            )
+        if boost.get("integraciones_identidad_y_conectores"):
+            story.append(
+                Paragraph(
+                    f"<b>Identidad, Seguridad y Conectores:</b> {escape(str(boost.get('integraciones_identidad_y_conectores')))}",
+                    body,
+                )
+            )
 
     ing = prop.get("ingesta_documento_cliente") or {}
     if ing:
@@ -714,7 +773,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
 
-    story.append(Paragraph("13. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
+    story.append(Paragraph("13. Tabla TCO Metodológica, Herramientas, Fases y TCO Base / Blindado (+15%)", h1))
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
         story.append(Paragraph("Tabla TCO (Metodología FinOps / TBM en Implementación)", h2))
@@ -751,11 +810,18 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             f"${float(h_item.get('subtotal_horizonte_usd', 0)):,.2f}",
         ])
     tabla_h.append([
-        f"TCO GLOBAL ({meses}m)",
+        f"TCO BASE ({meses}m)",
         f"${prop.get('total_implementacion_usd', 0):,.2f}",
-        f"${prop.get('total_consumo_horizonte_usd', 0):,.2f}",
+        f"${prop.get('consumo_base_mensual_usd', 0):,.2f}",
         f"${prop.get('total_soporte_horizonte_usd', 0):,.2f}",
         f"${prop['tco_total_usd']:,.2f}",
+    ])
+    tabla_h.append([
+        f"TCO BLINDADO +15% ({meses}m)",
+        f"${prop.get('total_implementacion_usd', 0):,.2f}",
+        f"${prop.get('consumo_blindado_mensual_usd', 0):,.2f}",
+        f"${prop.get('total_soporte_horizonte_usd', 0):,.2f}",
+        f"${prop['tco_blindado_total_usd']:,.2f}",
     ])
 
     tbl_h = Table(tabla_h, colWidths=[2.5 * inch, 1.0 * inch, 1.0 * inch, 1.0 * inch, 1.1 * inch])
@@ -766,8 +832,8 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTSIZE", (0, 0), (-1, -1), 8.5),
                 ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-                ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#eef2ff")),
-                ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+                ("BACKGROUND", (0, -2), (-1, -1), colors.HexColor("#eef2ff")),
+                ("FONTNAME", (0, -2), (-1, -1), "Helvetica-Bold"),
                 ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
             ]
         )
