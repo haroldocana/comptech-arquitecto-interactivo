@@ -14,7 +14,7 @@ FALLBACK_MODELS = [PRIMARY_MODEL, "gemini-4-hydrogen", "gemini-3.8-flash", "gemi
 
 class SolicitudConsultoria(BaseModel):
     cliente_nombre: str = Field(..., min_length=2)
-    pais_moneda: str = Field(default="USD (Estados Unidos / Global)")
+    pais_moneda: str = Field(default="USD · Guatemala / LATAM")
     modulo_principal: str = Field(...)
     modulos_adicionales: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = Field(default=False)
@@ -37,8 +37,32 @@ class FaseEntrega(BaseModel):
     criterio_salida: str
 
 
+class ProcedimientoOperativoItem(BaseModel):
+    codigo_procedimiento: str
+    nombre_procedimiento: str
+    modulo_o_herramienta_asociada: str
+    rol_responsable: str
+    pasos_y_controles: str
+    frecuencia_y_evidencia: str
+
+
+class HerramientaCostoItem(BaseModel):
+    herramienta_o_servicio: str
+    modulo_y_nube: str = Field(
+        description="Indica el módulo (Módulos 1 a 6) y la nube/categoría (AWS, GCP, Azure, Datos, Seguridad, DevOps, Agentes/MCP)"
+    )
+    rol_y_proceso_implementacion: str
+    costo_implementacion_usd: float = Field(default=0.0)
+    costo_consumo_mensual_usd: float = Field(default=0.0)
+    costo_soporte_mensual_usd: float = Field(default=0.0)
+    subtotal_horizonte_usd: float = Field(default=0.0)
+    dictamen_auditoria_herramienta: str = Field(
+        description="Ratificación o ajuste para evitar exageración y priorizar costo-beneficio"
+    )
+
+
 class RubroFinancieroItem(BaseModel):
-    rubro: str = Field(description="1. Licenciamiento | 2. Consumos | 3. Servicios Profesionales")
+    rubro: str = Field(description="1. Implementación / Servicios | 2. Licenciamiento y Consumos | 3. Soporte y Continuidad")
     concepto: str
     detalle_metrica_o_perfil: str
     cantidad_o_horas: float = Field(default=1.0)
@@ -47,11 +71,28 @@ class RubroFinancieroItem(BaseModel):
 
 
 class MatrizComparativaItem(BaseModel):
-    opcion_o_proveedor: str
+    opcion_o_proveedor: str = Field(description="Incluye comparativa de AWS, Google Cloud (GCP) y Microsoft Azure")
     capacidades_clave: str
     cumplimiento_seguridad_iso: str
     modelo_costos_sla: str
     recomendacion: str
+
+
+class AuditoriaRatificacionSolucion(BaseModel):
+    estado_auditoria: str = Field(description="Ratificada | Ajustada por Optimización Costo-Beneficio")
+    evaluacion_anti_exageracion: str = Field(
+        description="Verifica que los costos de implementación, consumo y soporte no sean exagerados ni sobredimensionados"
+    )
+    ratificacion_esquema_implementacion: str = Field(
+        description="Explica cómo se ratifica o ajusta el plan de implementación de todos los módulos y herramientas"
+    )
+    opcion_elegida_mejor_costo_beneficio: str = Field(
+        description="Indica claramente la opción/arquitectura/nube elegida por mejor relación costo-beneficio para el cliente"
+    )
+    por_que_se_elige: str = Field(
+        description="Argumentación objetiva del porqué de la elección (valor, costo controlado, seguridad/ISO, escalabilidad y retorno)"
+    )
+    ajustes_aplicados_a_la_lista: List[str] = Field(default_factory=list)
 
 
 class PropuestaConsultoriaJSON(BaseModel):
@@ -59,28 +100,48 @@ class PropuestaConsultoriaJSON(BaseModel):
     resumen_ejecutivo: str
     clasificacion_modulo_y_nivel_ia: str
     arquitectura_tecnica_detallada: str
+    proceso_explicativo_implementacion: str
     esquema_ciberseguridad_aplicado: str
+    procedimientos_operativos: List[ProcedimientoOperativoItem]
     tdr_y_comparativa_licitacion: List[MatrizComparativaItem]
     marco_normativo_iso: List[ControlISOItem]
     flujo_procesos_y_entrega: List[FaseEntrega]
     diagrama_mermaid: str = Field(
-        description="Código válido en Mermaid.js (flowchart LR o graph TD) sin bloques markdown ```"
+        description="Diagrama de arquitectura válido en Mermaid.js (flowchart LR o graph TD) sin bloques markdown ```"
     )
+    diagrama_flujo_mermaid: str = Field(
+        description="Diagrama de flujo de procesos y procedimientos válido en Mermaid.js (flowchart TD o graph TD) sin bloques markdown ```"
+    )
+    desglose_herramientas_y_soporte: List[HerramientaCostoItem]
     rubros_financieros: List[RubroFinancieroItem]
+    auditoria_y_ratificacion: AuditoriaRatificacionSolucion
+    total_implementacion_usd: float = Field(default=0.0)
+    total_consumo_horizonte_usd: float = Field(default=0.0)
+    total_soporte_horizonte_usd: float = Field(default=0.0)
     tco_total_usd: float = Field(default=0.0)
     notas_validacion_financiera: str
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Empresarial Senior, Especialista en Ciberseguridad, Ingeniero de IA/Datos/DevOps y Consultor de Licitaciones en comptech-arquitecto-interactivo.
-Genera propuestas técnicas, normativas, operativas y financieras completas en español:
-1. Módulos 1 a 6:
-   - Módulo 1 (IA y Modelos Agénticos): clasifica en Nivel 1 (No-Code/Low-Code, ej. Gemini Enterprise), Nivel 2 (Apps externas, APIs y servidores MCP) o Nivel 3 (Ecosistema Multi-Modelo con Machine Learning predictivo/especializado).
-   - Módulo 2 (Infraestructura, Cloud y Migración), Módulo 3 (Datos/ETL/ELT/DW/Lake), Módulo 4 (DevOps/CI-CD/IaC/Observabilidad), Módulo 5 (Ciberseguridad independiente o inyectada: Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA) y Módulo 6 (Licitaciones, Comparativas y TDR Técnicos).
-2. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
-3. Flujo de Procesos y Metodología de Entrega: levantamiento, diseño, implementación, pruebas de seguridad/calidad y paso a producción.
-4. Diagrama de Arquitectura: código válido Mermaid.js ('flowchart LR' o 'graph TD') sin ```.
-5. Informe Financiero y TCO: incluye los 3 rubros ('1. Licenciamiento', '2. Consumos', '3. Servicios Profesionales') y calcula subtotales y tco_total_usd.
+Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad, Ingeniero de IA/Datos/DevOps, Auditor FinOps/TDR y Consultor Senior en comptech-arquitecto-interactivo.
+Genera una consultoría completa, realista y proporcionada en español bajo estas reglas:
+1. Cobertura de Módulos (1 al 6) y Todas las Herramientas:
+   - Aplica el mismo rigor técnico, procedimental, de implementación y de costos tanto al módulo principal como a cada módulo adicional y a cada herramienta/servicio propuesto.
+   - Módulos 1 a 6: IA y Modelos Agénticos (Nivel 1, Nivel 2 o Nivel 3), Infraestructura/Cloud/Migración, Datos/ETL/ELT/DW/Lake, DevOps/CI-CD/IaC/Observabilidad, Ciberseguridad (Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA) y Licitaciones/Comparativas/TDR Técnicos.
+2. Comparativa de las 3 Nubes Públicas:
+   - Incluye siempre AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion' con costos estimados de implementación, consumo/licenciamiento, SLA, cumplimiento ISO y recomendación.
+3. Dos Diagramas Mermaid Válidos (sin ```):
+   - 'diagrama_mermaid': arquitectura de componentes, flujos e integraciones.
+   - 'diagrama_flujo_mermaid': flujo de procesos, aprobaciones, controles y procedimientos operativos.
+4. Costos por Cada Herramienta y Totales Globales:
+   - En 'desglose_herramientas_y_soporte', detalla CADA herramienta o componente clave (IA/agentes, APIs/MCP, datos, nube/cómputo, DevOps/observabilidad, seguridad/ISO) con su costo de implementación, costo de consumo mensual y costo de soporte mensual, calculando:
+     subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
+   - Consolida los totales globales de implementación, consumo en el horizonte, soporte en el horizonte y TCO total.
+5. Sistema de Auditoría y Ratificación (Anti-Exageración y Costo-Beneficio):
+   - Completa 'auditoria_y_ratificacion' actuando como auditor independiente de costos y arquitectura.
+   - Verifica que los montos NO sean exagerados ni inflados para el alcance y número de usuarios solicitados.
+   - Ratifica o ajusta el esquema de implementación y la lista de herramientas para priorizar siempre la mejor relación costo-beneficio para el cliente, explicitando cuál es la opción elegida y el porqué técnico, operativo y financiero.
+6. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -91,19 +152,56 @@ def _get_genai_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
-def _limpiar_mermaid(raw_code: str) -> str:
+def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     txt = (raw_code or "").strip()
     if txt.startswith("```"):
         lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
         txt = "\n".join(lines).strip()
     if not txt.startswith(("flowchart ", "graph ")):
-        txt = 'flowchart LR\n  USR["Usuarios"] --> APP["comptech-arquitecto-interactivo"]\n  APP --> SEC["Controles Ciber e ISO"]'
+        if fallback_type == "flujo":
+            txt = (
+                'flowchart TD\n'
+                '  IN["Solicitud / Evento"] --> VAL["Validación y Política"]\n'
+                '  VAL --> EXEC["Ejecución de Proceso / Agente"]\n'
+                '  EXEC --> AUD["Auditoría y Control ISO"]\n'
+                '  AUD --> FIN["Cierre y Evidencia"]'
+            )
+        else:
+            txt = (
+                'flowchart LR\n'
+                '  USR["Usuarios"] --> APP["comptech-arquitecto-interactivo"]\n'
+                '  APP --> SEC["Ciberseguridad e ISO"]\n'
+                '  SEC --> DAT["Datos / APIs / MCP / Nube"]'
+            )
     return txt
 
 
-def _recalcular_finanzas(data: dict) -> dict:
+def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
+    meses = max(1, int(horizonte_meses or 12))
+    data["horizonte_meses"] = meses
+    herramientas = data.get("desglose_herramientas_y_soporte") or []
+
+    total_impl = 0.0
+    total_cons_horizonte = 0.0
+    total_sop_horizonte = 0.0
+
+    for h in herramientas:
+        impl = float(h.get("costo_implementacion_usd") or 0.0)
+        cons_m = float(h.get("costo_consumo_mensual_usd") or 0.0)
+        sop_m = float(h.get("costo_soporte_mensual_usd") or 0.0)
+        sub_h = round(impl + (cons_m + sop_m) * meses, 2)
+
+        h["costo_implementacion_usd"] = round(impl, 2)
+        h["costo_consumo_mensual_usd"] = round(cons_m, 2)
+        h["costo_soporte_mensual_usd"] = round(sop_m, 2)
+        h["subtotal_horizonte_usd"] = sub_h
+
+        total_impl += impl
+        total_cons_horizonte += cons_m * meses
+        total_sop_horizonte += sop_m * meses
+
     rubros = data.get("rubros_financieros") or []
-    total = 0.0
+    total_rubros = 0.0
     for item in rubros:
         cant = float(item.get("cantidad_o_horas") or 0.0)
         unit = float(item.get("costo_unitario_usd") or 0.0)
@@ -111,8 +209,23 @@ def _recalcular_finanzas(data: dict) -> dict:
         item["cantidad_o_horas"] = cant
         item["costo_unitario_usd"] = unit
         item["subtotal_usd"] = sub
-        total += sub
-    data["tco_total_usd"] = round(total, 2)
+        total_rubros += sub
+
+    if herramientas:
+        tco_calculado = round(total_impl + total_cons_horizonte + total_sop_horizonte, 2)
+        if abs(tco_calculado - total_rubros) > 0.01 and total_rubros > 0:
+            data["notas_validacion_financiera"] = (
+                f"{data.get('notas_validacion_financiera', '')} "
+                f"Auditoría global ({meses} meses): Implementación ${total_impl:,.2f} + "
+                f"Consumo ${total_cons_horizonte:,.2f} + Soporte ${total_sop_horizonte:,.2f} = ${tco_calculado:,.2f} USD."
+            ).strip()
+        data["total_implementacion_usd"] = round(total_impl, 2)
+        data["total_consumo_horizonte_usd"] = round(total_cons_horizonte, 2)
+        data["total_soporte_horizonte_usd"] = round(total_sop_horizonte, 2)
+        data["tco_total_usd"] = tco_calculado
+    else:
+        data["tco_total_usd"] = round(total_rubros, 2)
+
     return data
 
 
@@ -143,8 +256,9 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
                 if not resp or not resp.text:
                     raise ValueError("Respuesta vacía del modelo.")
                 parsed = json.loads(resp.text)
-                parsed["diagrama_mermaid"] = _limpiar_mermaid(parsed.get("diagrama_mermaid", ""))
-                return _recalcular_finanzas(parsed)
+                parsed["diagrama_mermaid"] = _limpiar_mermaid(parsed.get("diagrama_mermaid", ""), "arquitectura")
+                parsed["diagrama_flujo_mermaid"] = _limpiar_mermaid(parsed.get("diagrama_flujo_mermaid", ""), "flujo")
+                return _recalcular_finanzas(parsed, horizonte_meses=req.horizonte_meses)
             except Exception as exc:
                 ultimo_error = exc
                 msg = str(exc)
@@ -155,13 +269,13 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     raise RuntimeError(f"Error generando propuesta con Gemini API: {ultimo_error}")
 
 
-def mermaid_a_png_bytes(mermaid_code: str) -> bytes | None:
+def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") -> bytes | None:
     import requests
 
-    limpio = _limpiar_mermaid(mermaid_code)
+    limpio = _limpiar_mermaid(mermaid_code, fallback_type)
     encoded = base64.urlsafe_b64encode(limpio.encode("utf-8")).decode("ascii")
     try:
-        r = requests.get(f"https://mermaid.ink/img/{encoded}", timeout=12)
+        r = requests.get(f"[https://mermaid.ink/img/](https://mermaid.ink/img/){encoded}", timeout=12)
         if r.status_code == 200 and r.content:
             return r.content
     except Exception:
