@@ -21,6 +21,7 @@ class SolicitudConsultoria(BaseModel):
     nivel_agente_ia: Optional[str] = Field(
         default="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado"
     )
+    marcas_competencia: List[str] = Field(default_factory=list)
     contexto_cliente: str = Field(..., min_length=10)
     usuarios_estimados: int = Field(default=100, ge=1)
     horizonte_meses: int = Field(default=12, ge=1, le=60)
@@ -51,7 +52,7 @@ class ProcedimientoOperativoItem(BaseModel):
 class HerramientaCostoItem(BaseModel):
     herramienta_o_servicio: str
     modulo_y_nube: str = Field(
-        description="Indica el módulo (1 a 6), componente ML/IA/LLMOps y nube/categoría (AWS, GCP, Azure, Datos, Seguridad, DevOps)"
+        description="Indica el módulo (1 a 6), componente ML/IA/Ciber/DevSecOps/Observabilidad y nube"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -84,6 +85,20 @@ class MatrizComparativaItem(BaseModel):
     recomendacion: str
 
 
+class CompetidorAnalisisItem(BaseModel):
+    marca_competencia: str
+    enfoque_y_fortalezas: str
+    limitaciones_o_riesgos_frente_a_propuesta: str
+    por_que_es_mejor_la_opcion_comptech: str
+
+
+class AnalisisCompetitivoComercial(BaseModel):
+    resumen_ventaja_comercial: str
+    comparativa_vs_competencia: List[CompetidorAnalisisItem] = Field(default_factory=list)
+    beneficios_clave_para_el_cliente: List[str] = Field(default_factory=list)
+    recomendacion_comercial_final: str
+
+
 class AuditoriaRatificacionSolucion(BaseModel):
     estado_auditoria: str = Field(description="Ratificada | Ajustada por Optimización Costo-Beneficio")
     evaluacion_anti_exageracion: str = Field(
@@ -110,6 +125,7 @@ class PropuestaConsultoriaJSON(BaseModel):
     esquema_ciberseguridad_aplicado: str
     procedimientos_operativos: List[ProcedimientoOperativoItem]
     tdr_y_comparativa_licitacion: List[MatrizComparativaItem]
+    analisis_competitivo_y_ventaja_comercial: AnalisisCompetitivoComercial
     marco_normativo_iso: List[ControlISOItem]
     flujo_procesos_y_entrega: List[FaseEntrega]
     diagrama_mermaid: str = Field(
@@ -129,25 +145,22 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad, Ingeniero de IA/Machine Learning/Datos/DevOps, Auditor FinOps/TDR y Consultor Senior en comptech-arquitecto-interactivo.
+Eres Arquitecto Empresarial Principal, Especialista en Ciberseguridad/SecOps, Ingeniero de IA/Machine Learning/Datos/DevSecOps/Observabilidad, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
 Genera una consultoría completa, moderna, realista y proporcionada en español bajo estas reglas:
-1. Tecnología de Punta y Machine Learning Transversal en Toda la App:
-   - Integra Machine Learning moderno y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, orquestación con herramientas/APIs/MCP, embeddings y búsqueda vectorial/híbrida, modelos ML predictivos/de clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en arquitectura, datos, ciberseguridad, operaciones y auditoría financiera.
-2. Cobertura de Módulos (1 al 6) y Todas las Herramientas:
-   - Aplica el mismo rigor técnico, procedimental, de implementación y de costos tanto al módulo principal como a cada módulo adicional y a cada herramienta/servicio propuesto.
-   - Módulos 1 a 6: IA y Modelos Agénticos (Nivel 1, Nivel 2 o Nivel 3), Infraestructura/Cloud/Migración, Datos/ETL/ELT/DW/Lake, DevOps/CI-CD/IaC/Observabilidad, Ciberseguridad (Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA) y Licitaciones/Comparativas/TDR Técnicos.
+1. Tecnología de Punta y Machine Learning Transversal:
+   - Integra ML y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, MCP/APIs, RAG híbrido, ML predictivo/clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en arquitectura, datos, ciberseguridad, operaciones y FinOps.
+2. Ciberseguridad, DevSecOps y Observabilidad con Herramientas Específicas:
+   - Cuando aplique a ciberseguridad, cloud, DevOps/automatización o monitoreo, incluye explícitamente y con el mismo rigor de implementación, procedimientos y costos: SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, GitLab y Datadog (ajustando su dimensionamiento al tamaño del cliente para evitar exageración).
 3. Comparativa de las 3 Nubes Públicas:
-   - Incluye siempre AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion' con costos estimados de implementación, consumo/licenciamiento, SLA, cumplimiento ISO y recomendación.
-4. Dos Diagramas Mermaid Válidos (sin ```):
-   - 'diagrama_mermaid': arquitectura técnica de componentes, modelos ML/agentes, datos/MCP y seguridad.
-   - 'diagrama_flujo_mermaid': flujo de procesos, decisiones ML/agénticas, validaciones y procedimientos operativos.
-5. Costos por Cada Herramienta y Totales Globales:
-   - En 'desglose_herramientas_y_soporte', detalla CADA herramienta o componente clave con su costo de implementación, costo de consumo mensual y costo de soporte mensual, calculando:
-     subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
-   - Consolida los totales globales de implementación, consumo en el horizonte, soporte en el horizonte y TCO total.
-6. Sistema de Auditoría y Ratificación (Anti-Exageración y Costo-Beneficio):
-   - Completa 'auditoria_y_ratificacion' actuando como auditor independiente de costos y arquitectura.
-   - Evita estimaciones exageradas o sobre-ingeniería costosa para el tamaño y usuarios del cliente; ratifica o ajusta el esquema de implementación y elige SIEMPRE la mejor opción costo-beneficio, explicando claramente qué se elige y por qué.
+   - Incluye siempre AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion'.
+4. Módulo de Análisis Competitivo y Ventaja Comercial:
+   - Completa 'analisis_competitivo_y_ventaja_comercial' evaluando las marcas de competencia indicadas (o las alternativas típicas del mercado si no se especifican), mostrando ventajas, beneficios para el cliente y por qué la solución recomendada por la consultoría es superior comercial y técnicamente.
+5. Dos Diagramas Mermaid Válidos (sin ```):
+   - 'diagrama_mermaid': arquitectura técnica de componentes, ML/agentes, datos/MCP, ciber/DevSecOps/observabilidad y nube.
+   - 'diagrama_flujo_mermaid': flujo de procesos, validaciones, respuesta/procedimientos y controles.
+6. Costos por Cada Herramienta y Totales Globales + Auditoría Anti-Exageración:
+   - En 'desglose_herramientas_y_soporte', calcula subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
+   - En 'auditoria_y_ratificacion', evita exageraciones, ratifica o ajusta la implementación y elige SIEMPRE la mejor opción costo-beneficio explicando el porqué.
 7. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
@@ -168,18 +181,17 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 'flowchart TD\n'
-                '  IN["Evento / Solicitud"] --> ML1["Clasificación y Predicción ML"]\n'
-                '  ML1 --> AGT["Agente IA + APIs / MCP"]\n'
-                '  AGT --> SEC["Guardrails y Auditoría ISO"]\n'
-                '  SEC --> OPS["Ejecución y Monitoreo Drift"]'
+                '  IN["Evento / Solicitud"] --> ML1["Predicción y Clasificación ML"]\n'
+                '  ML1 --> SEC["CrowdStrike + Wiz + Chrome EP + SecOps"]\n'
+                '  SEC --> OPS["GitLab CI/CD + Datadog + Procedimientos"]\n'
+                '  OPS --> FIN["Cierre y Auditoría ISO"]'
             )
         else:
             txt = (
                 'flowchart LR\n'
-                '  USR["Usuarios / Canales"] --> GW["API / Zero Trust / WAF"]\n'
-                '  GW --> ML["Agentes IA + Modelos ML + RAG"]\n'
-                '  ML --> DAT["Data Lake / DW / MCP / Nube"]\n'
-                '  DAT --> OBS["LLMOps / FinOps / SIEM"]'
+                '  USR["Usuarios / Chrome EP"] --> SEC["CrowdStrike + Wiz + SecOps"]\n'
+                '  SEC --> IA["Agentes IA + Modelos ML + MCP"]\n'
+                '  IA --> DEV["GitLab + Datadog + Nube"]'
             )
     return txt
 
@@ -239,6 +251,7 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
 
 def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     client = _get_genai_client()
+    competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Alternativas habituales del mercado"
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
@@ -246,6 +259,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
     Clasificación Agéntica / ML: {req.nivel_agente_ia}
+    Marcas de Competencia a Analizar: {competencia_txt}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
     Caso del Cliente: {req.contexto_cliente}
