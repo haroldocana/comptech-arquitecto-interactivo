@@ -1,398 +1,654 @@
 import os
-import json
-import time
-from typing import List, Optional
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from google import genai
-from google.genai import types
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
 
-app = FastAPI(title="Comptech · Enterprise Architecture, Cybersecurity, AI & PM Studio")
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.orm import Session
+
+load_dotenv()
+
+APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+
+from auth import (
+    SESSION_COOKIE_NAME,
+    STATE_COOKIE_NAME,
+    construir_url_google_auth,
+    construir_url_microsoft_auth,
+    crear_state_firmado,
+    emitir_jwt,
+    evaluar_acceso_usuario,
+    intercambiar_codigo_google,
+    intercambiar_codigo_microsoft,
+    obtener_usuario_actual_en_vivo,
+    verificar_state_firmado,
+)
+from models import Empresa, SessionLocal, Usuario, init_db
+
+BASE_DIR = Path(__file__).resolve().parent
+TEMPLATES_DIR = BASE_DIR / "templates"
+
+app = FastAPI(title=APP_NAME)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-client = genai.Client()
-PRIMARY_MODEL_ID = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-FALLBACK_MODELS = [PRIMARY_MODEL_ID, "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.6-flash"]
-CREATOR_PIN = os.environ.get("COMPTECH_CREATOR_PIN", "2026")
 
-PRECIOS_LISTA_POR_MARCA_Y_LICENCIA = {
-    "Suites_y_Migracion": {
-        "Google_Workspace_Business_Standard_Usr_Mes": 14.0,
-        "Google_Workspace_Business_Plus_Usr_Mes": 22.0,
-        "Microsoft_365_Business_Standard_Usr_Mes": 12.5,
-        "Microsoft_365_E3_Usr_Mes": 36.0,
-        "Migracion_Suite_Por_Usuario_Ref": 18.0
-    },
-    "Ciberseguridad_y_SecOps": {
-        "SecOps_Standard_GB_Anio": 1.95,
-        "SecOps_Enterprise_GB_Anio": 2.40,
-        "SecOps_Enterprise_Plus_GB_Anio": 4.60,
-        "Wiz_Carga_Mes_Ref": 18.0,
-        "CrowdStrike_Endpoint_Mes_Ref": 12.0,
-        "Datadog_Host_Mes_Ref": 15.0,
-        "Fortinet_Nube_Mes_Ref": 140.0,
-        "PaloAlto_Nube_Mes_Ref": 165.0,
-        "CheckPoint_Nube_Mes_Ref": 160.0,
-        "CyberArk_Usr_Mes_Ref": 25.0,
-        "Checkmarx_Dev_Mes_Ref": 45.0,
-        "Barracuda_Mes_Ref": 110.0,
-        "Chrome_Enterprise_Premium_Usr_Mes_Ref": 6.0
-    },
-    "Agentes_CRM_ERP_DB_y_Nube": {
-        "LLM_Input_1M_Tokens": 0.75,
-        "LLM_Output_1M_Tokens": 3.75,
-        "Conector_MCP_CRM_ERP_DB_Mes_Ref": 140.0,
-        "Compute_y_VectorDB_Mes_Ref": 250.0,
-        "GitLab_GitHub_Usr_Mes_Ref": 25.0
-    }
-}
+@app.on_event("startup")
+def on_startup():
+    init_db()
 
-class ServicioConsultoriaComptech(BaseModel):
-    nombre: str
-    categoria: str
-    unidad: str
-    precio_unitario_usd: float
-    cantidad: float
 
-class ProyectoConsultoriaRequest(BaseModel):
-    tipo_escenario: str = "Proyecto Combinado Integral"
-    informacion_cliente_libre: str
-    datos_pendientes_levantar: List[str] = []
-    modulos_acoplados: List[str]
-    nube_preferida: str = "GCP"
-    metodo_conexion_principal: str = "APIs / MCP + Identidad Federada"
-    escenario_competitivo: str = "Licitación Pública / Comparativa de Marcas"
-    modalidad_comptech: str = "Híbrido Comptech + VTO Cliente"
-    horizonte_boost: str = "Versión Acelerada BOOST (~4 meses: M1-M4)"
-    servicios_comptech: List[ServicioConsultoriaComptech]
-    cliente_auth_provider: Optional[str] = "Google"
-    cliente_email: Optional[str] = ""
-
-class DisenoAgenteIA(BaseModel):
-    nombre_agente: str
-    proposito_negocio: str
-    modelo_ia_y_herramientas: str
-    flujo_automatizacion_proceso: str
-    consumo_estimado_mes: str
-    nivel_riesgo_ia: str
-
-class PasoFundacionCloudIAM(BaseModel):
-    orden: int
-    dominio_fundacion: str
-    configuracion_tecnica: str
-    politicas_seguridad_aplicadas: str
-    tiempo_implementacion_dias: int
-
-class ComponenteMultiCapa(BaseModel):
-    capa_arquitectura: str
-    proveedor_o_origen: str
-    nombre_componente: str
-    referencia_funcional: str
-    detalle_licenciamiento_o_metrica: str
-    origen_tarifa: str
-    costo_implementacion_usd: float
-    costo_mensual_usd: float
-
-class PoliticaYMarcoTecnico(BaseModel):
-    dominio: str
-    nombre_entregable: str
-    alcance_y_controles: str
-    modalidad_entrega: str
-
-class RiesgoProyectoPM(BaseModel):
-    id_riesgo: str
-    categoria: str
-    descripcion_riesgo: str
-    probabilidad_impacto: str
-    plan_mitigacion_comptech: str
-
-class AlcanceYTerminosPM(BaseModel):
-    incluye_en_alcance: List[str]
-    excluye_del_alcance: List[str]
-    prerequisitos_cliente: List[str]
-    terminos_despliegue_y_entrega: str
-    sugerencias_estrategicas_consultor: List[str]
-
-class ComparativaProveedor(BaseModel):
-    proveedor: str
-    es_recomendado: bool
-    justificacion_integral: str
-    inversion_implementacion_usd: float
-    costo_recurrente_mensual_usd: float
-    tco_anual_usd: float
-
-class EstrategiaCompetitivaComptech(BaseModel):
-    arquetipo_competidor: str
-    en_que_gana_comptech: str
-    riesgo_a_vigilar: str
-    frase_posicionamiento: str
-    pregunta_trampa_clave: str
-
-class FaseProjectManagement(BaseModel):
-    fase_boost: str
-    duracion: str
-    entregables_multi_capa: List[str]
-    hito_formal: str
-    responsables_raci: str
-
-class InformeConsultoriaIntegral(BaseModel):
-    titulo_proyecto: str
-    cliente_detectado: str
-    resumen_ejecutivo_consultoria: str
-    supuestos_y_datos_por_validar: List[str]
-    diagrama_arquitectura_mermaid: str
-    diagrama_flujo_trabajo_mermaid: str
-    diseno_agentes_y_automatizacion: List[DisenoAgenteIA]
-    fundacion_cloud_iam_y_conectividad: List[PasoFundacionCloudIAM]
-    arquitectura_multi_capa: List[ComponenteMultiCapa]
-    marcos_y_politicas_entregables: List[PoliticaYMarcoTecnico]
-    alcance_terminos_y_sugerencias: AlcanceYTerminosPM
-    matriz_riesgos_pm: List[RiesgoProyectoPM]
-    comparativa_proveedores_cloud: List[ComparativaProveedor]
-    inteligencia_competitiva: EstrategiaCompetitivaComptech
-    cronograma_pm_boost: List[FaseProjectManagement]
-    total_implementacion_usd: float
-    total_mensual_usd: float
-    tco_anual_usd: float
-
-def ejecutar_agente(system_instruction: str, prompt: str, schema=None):
-    config = types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.15)
-    if schema:
-        config.response_mime_type = "application/json"
-        config.response_schema = schema
-    last_err = None
-    for model_name in dict.fromkeys(FALLBACK_MODELS):
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(model=model_name, contents=prompt, config=config)
-                if response and response.text:
-                    return response.text
-                raise ValueError("Respuesta vacía.")
-            except Exception as err:
-                last_err = err
-                s = str(err)
-                if any(k in s for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
-                    time.sleep(2.0 * (attempt + 1))
-                    continue
-                break
-    raise last_err
-
-def construir_informe_respaldo(req: ProyectoConsultoriaRequest, servicios_txt: str, pendientes_txt: str) -> dict:
-    impl_s = sum(float(s.precio_unitario_usd * s.cantidad) for s in req.servicios_comptech if "mes" not in s.unidad.lower())
-    mens_s = sum(float(s.precio_unitario_usd * s.cantidad) for s in req.servicios_comptech if "mes" in s.unidad.lower())
-    base_mes = 265.0
-    t_mes = round(mens_s + base_mes, 2)
-    t_impl = round(impl_s, 2)
-    t_tco = round(t_impl + t_mes * 12, 2)
-    return {
-        "titulo_proyecto": f"{req.tipo_escenario} · {req.nube_preferida}",
-        "cliente_detectado": "Entidad / Cliente Evaluado",
-        "resumen_ejecutivo_consultoria": f"Propuesta integral Comptech para {req.nube_preferida} con enfoque {req.tipo_escenario}. Costos de referencia según lista por marca y licenciamiento.",
-        "supuestos_y_datos_por_validar": [pendientes_txt],
-        "diagrama_arquitectura_mermaid": "flowchart TB\n  U[Usuarios y Suites] --> IAM[Identidad y Ciber]\n  IAM --> AG[Agentes IA y Modelos ML]\n  AG --> MCP[Conectores MCP y APIs]\n  MCP --> SYS[CRM ERP y Bases de Datos]",
-        "diagrama_flujo_trabajo_mermaid": "sequenceDiagram\n  participant C as Usuario/Sistema\n  participant AG as Agente IA\n  participant ML as Herramientas ML y MCP\n  participant DB as CRM/ERP/BD\n  C->>AG: Solicitud o evento\n  AG->>ML: Invoca modelo ML / herramienta\n  ML->>DB: Consulta o actualiza vía MCP/API\n  DB-->>AG: Respuesta y auditoría",
-        "diseno_agentes_y_automatizacion": [
-            {
-                "nombre_agente": "Agente Empresarial CRM / ERP / BD",
-                "proposito_negocio": "Automatizar consultas, validaciones y acciones sobre CRM, ERP y bases de datos con control humano (HITL).",
-                "modelo_ia_y_herramientas": "Componentes: LLM orquestador, memoria, políticas y herramientas ML (clasificación, predicción, extracción) vía APIs y servidores MCP.",
-                "flujo_automatizacion_proceso": "1. Disparador/evento. 2. Validación de permisos y políticas. 3. Invocación de modelo ML y conector MCP/API sobre CRM/ERP/BD. 4. Aprobación HITL y registro.",
-                "consumo_estimado_mes": "Dimensionamiento por ejecuciones/mes, tokens y llamadas MCP/ML.",
-                "nivel_riesgo_ia": "Medio"
-            }
-        ],
-        "fundacion_cloud_iam_y_conectividad": [
-            {
-                "orden": 1,
-                "dominio_fundacion": "1. Fundación, Licencias/Migración, Ciber y Conectividad",
-                "configuracion_tecnica": f"{req.nube_preferida} · {req.metodo_conexion_principal}",
-                "politicas_seguridad_aplicadas": "RBAC, MFA, cifrado, DLP y auditoría.",
-                "tiempo_implementacion_dias": 15
-            }
-        ],
-        "arquitectura_multi_capa": [
-            {
-                "capa_arquitectura": "Servicios Comptech",
-                "proveedor_o_origen": "Comptech",
-                "nombre_componente": "Servicios de Consultoría e Ingeniería",
-                "referencia_funcional": servicios_txt or "Servicios Comptech",
-                "detalle_licenciamiento_o_metrica": "Según tarifa y cantidades configuradas",
-                "origen_tarifa": "Servicio Comptech",
-                "costo_implementacion_usd": t_impl,
-                "costo_mensual_usd": mens_s
-            },
-            {
-                "capa_arquitectura": "Infraestructura, Ciber, Licencias e IA",
-                "proveedor_o_origen": req.nube_preferida,
-                "nombre_componente": "Consumo Base Referencial",
-                "referencia_funcional": "Cómputo, conectividad, ciberseguridad y modelos/ML",
-                "detalle_licenciamiento_o_metrica": "Lista de referencia por marca y tipo de licencia",
-                "origen_tarifa": "Lista de Referencia",
-                "costo_implementacion_usd": 0.0,
-                "costo_mensual_usd": base_mes
-            }
-        ],
-        "marcos_y_politicas_entregables": [
-            {
-                "dominio": "Arquitectura, Seguridad y Gobierno IA",
-                "nombre_entregable": "TOGAF, ISO 27001, ISO 42001 y TDR Técnico",
-                "alcance_y_controles": "Criterios técnicos, trazabilidad, licenciamiento y control de agentes/ML.",
-                "modalidad_entrega": "Documento técnico y especificaciones"
-            }
-        ],
-        "alcance_terminos_y_sugerencias": {
-            "incluye_en_alcance": ["Diseño de arquitectura, flujo, comparativa por marca/licencia y plan BOOST."],
-            "excluye_del_alcance": ["Cambios fuera del TDR o licencias ya poseídas que no requieran renovación."],
-            "prerequisitos_cliente": ["Definición de requerimientos, accesos y validación técnica."],
-            "terminos_despliegue_y_entrega": f"{req.horizonte_boost} · {req.modalidad_comptech}",
-            "sugerencias_estrategicas_consultor": [
-                "Descontar licencias de Workspace o Microsoft 365 cuando el cliente ya las posea y centrar el costo en migración o complementos.",
-                "Establecer criterios objetivos y ponderables de evaluación técnica y económica en licitaciones públicas."
-            ]
-        },
-        "matriz_riesgos_pm": [
-            {
-                "id_riesgo": "R-01",
-                "categoria": "Técnico / Integración",
-                "descripcion_riesgo": "Latencia, permisos o cambios de esquema en CRM, ERP, bases de datos o suites durante migración/integración.",
-                "probabilidad_impacto": "Media · Medio",
-                "plan_mitigacion_comptech": "Pruebas por fases, conectores MCP/API controlados y validación previa."
-            }
-        ],
-        "comparativa_proveedores_cloud": [
-            {
-                "proveedor": req.nube_preferida,
-                "es_recomendado": True,
-                "justificacion_integral": "Alineado con requisitos técnicos, seguridad, licenciamiento y escalabilidad.",
-                "inversion_implementacion_usd": t_impl,
-                "costo_recurrente_mensual_usd": t_mes,
-                "tco_anual_usd": t_tco
-            }
-        ],
-        "inteligencia_competitiva": {
-            "arquetipo_competidor": req.escenario_competitivo,
-            "en_que_gana_comptech": "Integración clara de teoría y práctica agéntica (APIs/MCP/ML), licencias/migración, ciberseguridad y costos por marca.",
-            "riesgo_a_vigilar": "Ofertas con costos ocultos por licenciamiento adicional o falta de cobertura de seguridad.",
-            "frase_posicionamiento": "Arquitectura verificable, comparativa transparente y costos trazables por marca y licencia.",
-            "pregunta_trampa_clave": "¿Cómo se desglosa el costo por marca y tipo de licencia y qué pasa con las licencias que ya posee la organización?"
-        },
-        "cronograma_pm_boost": [
-            {
-                "fase_boost": "M1-M4 BOOST",
-                "duracion": req.horizonte_boost,
-                "entregables_multi_capa": ["Levantamiento/TDR", "Arquitectura/Agentes/Ciber/Migración", "Pruebas/Entrega"],
-                "hito_formal": "Acta de conformidad y cierre",
-                "responsables_raci": "Comptech (R/A) · Cliente/Entidad (C/I)"
-            }
-        ],
-        "total_implementacion_usd": t_impl,
-        "total_mensual_usd": t_mes,
-        "tco_anual_usd": t_tco
-    }
-
-@app.post("/api/validar-creador")
-async def validar_creador(payload: dict):
-    return {"autorizado": str(payload.get("pin", "")) == str(CREATOR_PIN)}
-
-@app.get("/api/tarifario-multi-capa")
-async def obtener_tarifario():
-    return PRECIOS_LISTA_POR_MARCA_Y_LICENCIA
-
-@app.post("/api/generar-consultoria-integral", response_model=InformeConsultoriaIntegral)
-async def generar_consultoria_integral(req: ProyectoConsultoriaRequest):
-    if not os.environ.get("GEMINI_API_KEY"):
-        raise HTTPException(status_code=500, detail="Falta configurar GEMINI_API_KEY en Render.")
-
-    servicios_txt = "\n".join([
-        f"- {s.nombre} [{s.categoria}]: ${s.precio_unitario_usd} USD / {s.unidad} x {s.cantidad} = ${s.precio_unitario_usd * s.cantidad:.2f} USD"
-        for s in req.servicios_comptech
-    ])
-    pendientes_txt = ", ".join(req.datos_pendientes_levantar) if req.datos_pendientes_levantar else "Ninguno; datos críticos confirmados."
-
-    contexto = f"""
-    FIRMA DE CONSULTORÍA: Comptech (ISO 9001, ISO 27001, TOGAF, ISO 42001, BOOST)
-    ESCENARIO / COMBINACIÓN: {req.tipo_escenario}
-    MÓDULOS ACOPLADOS: {', '.join(req.modulos_acoplados)}
-    NUBE PRINCIPAL: {req.nube_preferida}
-    CONEXIÓN E IDENTIDAD: {req.metodo_conexion_principal}
-    CONTEXTO COMPETITIVO / LICITACIÓN: {req.escenario_competitivo}
-    MODALIDAD Y HORIZONTE: {req.modalidad_comptech} | {req.horizonte_boost}
-    SESIÓN CLIENTE: {req.cliente_auth_provider} ({req.cliente_email})
-
-    DATOS LEVANTADOS:
-    {req.informacion_cliente_libre}
-
-    DATOS PENDIENTES POR VALIDAR:
-    {pendientes_txt}
-
-    SERVICIOS COMPTECH:
-    {servicios_txt}
-
-    PRECIOS DE LISTA POR MARCA Y TIPO DE LICENCIAMIENTO (USD):
-    {json.dumps(PRECIOS_LISTA_POR_MARCA_Y_LICENCIA, indent=2)}
-    """
-
+def get_db():
+    db = SessionLocal()
     try:
+        yield db
+    finally:
+        db.close()
+
+
+def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
+    path = TEMPLATES_DIR / filename
+    html = path.read_text(encoding="utf-8")
+    merged = {"APP_NAME": APP_NAME}
+    if context:
+        merged.update(context)
+    for k, v in merged.items():
+        html = html.replace(f"{{{{{k}}}}}", str(v))
+    return HTMLResponse(content=html)
+
+
+# Middleware: valida en cada petición protegida que el usuario y empresa.estado_pago estén activos
+@app.middleware("http")
+async def realtime_tenant_guard(request: Request, call_next):
+    rutas_publicas = ("/login", "/auth/", "/static", "/favicon.ico", "/health")
+    ruta = request.url.path
+
+    if ruta == "/" or not any(ruta.startswith(p) for p in rutas_publicas):
+        db = SessionLocal()
         try:
-            ingenieria = ejecutar_agente(
-                """Eres Principal Enterprise Architect en Comptech.
-                Diseña la solución combinando según necesidad: licencias y migración de Google Workspace o Microsoft 365 (respetando si ya las posee),
-                arquitectura de agentes IA para CRM/ERP/BD (componentes teóricos, conexión vía APIs/MCP y modelos de ML como herramientas),
-                ciberseguridad/SecOps y comparativa de marcas con precios de lista y licenciamiento.""",
-                f"Diseña:\n{contexto}"
-            )
-        except Exception:
-            ingenieria = f"Diseño base para {req.nube_preferida} y {req.metodo_conexion_principal}"
+            usuario_vivo = obtener_usuario_actual_en_vivo(request, db)
+            if not usuario_vivo:
+                token = request.cookies.get(SESSION_COOKIE_NAME)
+                if token:
+                    if ruta.startswith("/api/"):
+                        return JSONResponse(
+                            status_code=403,
+                            content={"detail": "Servicio suspendido por falta de pago o usuario deshabilitado"},
+                        )
+                    return render_template(
+                        "login.html",
+                        {
+                            "MENSAJE_BLOQUEO": "Servicio suspendido por falta de pago o usuario deshabilitado",
+                            "TIPO_BLOQUEO": "suspendido",
+                        },
+                    )
+                if ruta.startswith("/api/"):
+                    return JSONResponse(status_code=401, content={"detail": "Sesión no iniciada"})
+                return RedirectResponse(url="/login", status_code=302)
 
-        sys_pm = """Eres Senior PM & Director en Comptech. Consolida el JSON de 7 secciones reflejando exactamente los módulos combinados,
-        licencias/migración de Workspace o Microsoft 365, agentes CRM/ERP/BD con APIs/MCP/ML, ciberseguridad y costos por marca y licencia."""
+            request.state.usuario = usuario_vivo
+        finally:
+            db.close()
 
+    response = await call_next(request)
+    return response
+
+
+def requerir_usuario(request: Request, db: Session = Depends(get_db)) -> dict:
+    usuario = getattr(request.state, "usuario", None) or obtener_usuario_actual_en_vivo(request, db)
+    if not usuario:
+        raise HTTPException(
+            status_code=403,
+            detail="Servicio suspendido por falta de pago o usuario deshabilitado",
+        )
+    return usuario
+
+
+def requerir_super_admin(usuario: dict = Depends(requerir_usuario)) -> dict:
+    if usuario["rol"] != "super_admin":
+        raise HTTPException(status_code=403, detail="Acceso restringido a Super-Admin.")
+    return usuario
+
+
+def requerir_admin_cliente(usuario: dict = Depends(requerir_usuario)) -> dict:
+    if usuario["rol"] not in ("admin_cliente", "super_admin"):
+        raise HTTPException(status_code=403, detail="Acceso restringido a Admin Cliente.")
+    if usuario["rol"] == "admin_cliente" and not usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="El usuario no tiene una empresa asignada.")
+    return usuario
+
+
+# ==========================================
+# ESQUEMAS PYDANTIC
+# ==========================================
+
+class EmpresaCrearIn(BaseModel):
+    nombre_empresa: str = Field(..., min_length=2, max_length=160)
+    dominio_corporativo: Optional[str] = Field(default=None, max_length=120)
+    max_usuarios: int = Field(default=5, ge=1, le=5000)
+    fecha_vencimiento: Optional[str] = None
+    admin_email: EmailStr
+    admin_nombre: Optional[str] = None
+
+
+class EmpresaActualizarIn(BaseModel):
+    nombre_empresa: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    dominio_corporativo: Optional[str] = Field(default=None, max_length=120)
+    estado_pago: Optional[bool] = None
+    max_usuarios: Optional[int] = Field(default=None, ge=1, le=5000)
+    fecha_vencimiento: Optional[str] = None
+
+
+class UsuarioClienteCrearIn(BaseModel):
+    email: EmailStr
+    nombre: str = Field(..., min_length=2, max_length=160)
+    rol: str = Field(default="consultor")  # consultor | admin_cliente
+
+
+class UsuarioClienteActualizarIn(BaseModel):
+    is_active: Optional[bool] = None
+    rol: Optional[str] = None
+    nombre: Optional[str] = None
+
+
+def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
+    if not fecha_str:
+        return None
+    limpia = fecha_str.strip()
+    if not limpia:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"):
         try:
-            data = json.loads(ejecutar_agente(
-                sys_pm,
-                f"{contexto}\n\nDISEÑO DE INGENIERÍA:\n{ingenieria}",
-                schema=InformeConsultoriaIntegral
-            ))
-        except Exception:
-            data = construir_informe_respaldo(req, servicios_txt, pendientes_txt)
+            return datetime.strptime(limpia, fmt)
+        except ValueError:
+            continue
+    return datetime.fromisoformat(limpia)
 
-        try:
-            sys_aud = """Eres Auditor Final de Arquitectura y Coherencia Comptech. Revisa el JSON contra el CONTEXTO:
-            valida coherencia de arquitectura, flujos, licencias/migración (Workspace/M365 o ya poseídas), agentes CRM/ERP/BD (APIs/MCP/ML),
-            ciberseguridad y costos por marca y licenciamiento. Devuelve JSON válido."""
-            data = json.loads(ejecutar_agente(
-                sys_aud,
-                f"CONTEXTO:\n{contexto}\n\nBORRADOR:\n{json.dumps(data, ensure_ascii=False)}",
-                schema=InformeConsultoriaIntegral
-            ))
-        except Exception:
-            pass
 
-        impl_c = sum(float(c.get("costo_implementacion_usd", 0) or 0) for c in data.get("arquitectura_multi_capa", []))
-        mens_c = sum(float(c.get("costo_mensual_usd", 0) or 0) for c in data.get("arquitectura_multi_capa", []))
-        en_tabla = {(c.get("nombre_componente") or "").strip().lower() for c in data.get("arquitectura_multi_capa", [])}
-        extra_s = sum(
-            float(s.precio_unitario_usd * s.cantidad)
-            for s in req.servicios_comptech
-            if "mes" not in s.unidad.lower() and s.nombre.strip().lower() not in en_tabla
+# ==========================================
+# RUTAS DE AUTENTICACIÓN SSO (GOOGLE / MICROSOFT)
+# ==========================================
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "app": APP_NAME}
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def vista_login():
+    return render_template("login.html", {"MENSAJE_BLOQUEO": "", "TIPO_BLOQUEO": ""})
+
+
+@app.get("/auth/google/login")
+async def google_login():
+    state = crear_state_firmado("google")
+    url = construir_url_google_auth(state)
+    resp = RedirectResponse(url=url, status_code=302)
+    resp.set_cookie(
+        key=STATE_COOKIE_NAME,
+        value=state,
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
+        max_age=600,
+    )
+    return resp
+
+
+@app.get("/auth/google/callback")
+async def google_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    if error or not code:
+        return render_template(
+            "login.html",
+            {
+                "MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa",
+                "TIPO_BLOQUEO": "no_autorizado",
+            },
         )
 
-        data["total_implementacion_usd"] = round(impl_c + extra_s, 2)
-        data["total_mensual_usd"] = round(mens_c, 2)
-        data["tco_anual_usd"] = round(data["total_implementacion_usd"] + data["total_mensual_usd"] * 12, 2)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error en motor de consultoría Comptech: {str(e)}")
+    cookie_state = request.cookies.get(STATE_COOKIE_NAME)
+    if not state or cookie_state != state:
+        return render_template(
+            "login.html",
+            {
+                "MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa",
+                "TIPO_BLOQUEO": "no_autorizado",
+            },
+        )
+    verificar_state_firmado(state)
+
+    perfil = await intercambiar_codigo_google(code)
+    permitido, motivo, usuario = evaluar_acceso_usuario(db, perfil["email"], perfil["nombre"])
+
+    if not permitido or not usuario:
+        if motivo == "suspendido":
+            mensaje = "Servicio suspendido por falta de pago o usuario deshabilitado"
+        else:
+            mensaje = "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa"
+        resp = render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
+        resp.delete_cookie(SESSION_COOKIE_NAME)
+        return resp
+
+    jwt_token = emitir_jwt(usuario)
+    destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
+    resp = RedirectResponse(url=destino, status_code=302)
+    resp.delete_cookie(STATE_COOKIE_NAME)
+    resp.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=jwt_token,
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
+        max_age=43200,
+    )
+    return resp
+
+
+@app.get("/auth/microsoft/login")
+async def microsoft_login():
+    state = crear_state_firmado("microsoft")
+    url = construir_url_microsoft_auth(state)
+    resp = RedirectResponse(url=url, status_code=302)
+    resp.set_cookie(
+        key=STATE_COOKIE_NAME,
+        value=state,
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
+        max_age=600,
+    )
+    return resp
+
+
+@app.get("/auth/microsoft/callback")
+async def microsoft_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    cookie_state = request.cookies.get(STATE_COOKIE_NAME)
+    if not code or not state or cookie_state != state:
+        return render_template(
+            "login.html",
+            {
+                "MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa",
+                "TIPO_BLOQUEO": "no_autorizado",
+            },
+        )
+    verificar_state_firmado(state)
+    perfil = await intercambiar_codigo_microsoft(code)
+    permitido, motivo, usuario = evaluar_acceso_usuario(db, perfil["email"], perfil["nombre"])
+    if not permitido or not usuario:
+        mensaje = (
+            "Servicio suspendido por falta de pago o usuario deshabilitado"
+            if motivo == "suspendido"
+            else "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa"
+        )
+        return render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
+
+    jwt_token = emitir_jwt(usuario)
+    destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
+    resp = RedirectResponse(url=destino, status_code=302)
+    resp.delete_cookie(STATE_COOKIE_NAME)
+    resp.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=jwt_token,
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
+        max_age=43200,
+    )
+    return resp
+
+
+@app.post("/auth/logout")
+@app.get("/auth/logout")
+async def logout():
+    resp = RedirectResponse(url="/login", status_code=302)
+    resp.delete_cookie(SESSION_COOKIE_NAME)
+    return resp
+
+
+# ==========================================
+# VISTAS HTML PROTEGIDAS
+# ==========================================
 
 @app.get("/", response_class=HTMLResponse)
-async def serve_frontend():
-    with open("index.html", "r", encoding="utf-8") as f:
-        return f.read()
+async def ruta_raiz(usuario: dict = Depends(requerir_usuario)):
+    if usuario["rol"] == "super_admin":
+        return RedirectResponse(url="/super-admin", status_code=302)
+    return RedirectResponse(url="/dashboard", status_code=302)
+
+
+@app.get("/super-admin", response_class=HTMLResponse)
+async def vista_super_admin(usuario: dict = Depends(requerir_super_admin)):
+    return render_template("super_admin.html")
+
+
+@app.get("/admin-cliente", response_class=HTMLResponse)
+async def vista_admin_cliente(usuario: dict = Depends(requerir_admin_cliente)):
+    return render_template("admin_cliente.html")
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+async def vista_dashboard(usuario: dict = Depends(requerir_usuario)):
+    return render_template("dashboard.html")
+
+
+@app.get("/api/me")
+async def api_me(usuario: dict = Depends(requerir_usuario)):
+    return usuario
+
+
+# ==========================================
+# API PANEL 1: SUPER-ADMIN (TENANTS / EMPRESAS)
+# ==========================================
+
+@app.get("/api/super-admin/empresas")
+async def listar_empresas(
+    _admin: dict = Depends(requerir_super_admin),
+    db: Session = Depends(get_db),
+):
+    empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
+    resultado = []
+    for emp in empresas:
+        activos = db.query(Usuario).filter(Usuario.empresa_id == emp.id, Usuario.is_active == True).count()
+        total_u = db.query(Usuario).filter(Usuario.empresa_id == emp.id).count()
+        admins = [
+            u.email
+            for u in db.query(Usuario)
+            .filter(Usuario.empresa_id == emp.id, Usuario.rol == "admin_cliente")
+            .all()
+        ]
+        resultado.append(
+            {
+                "id": emp.id,
+                "nombre_empresa": emp.nombre_empresa,
+                "dominio_corporativo": emp.dominio_corporativo,
+                "estado_pago": emp.estado_pago,
+                "max_usuarios": emp.max_usuarios,
+                "usuarios_activos": activos,
+                "usuarios_totales": total_u,
+                "admins": admins,
+                "fecha_vencimiento": emp.fecha_vencimiento.strftime("%Y-%m-%d") if emp.fecha_vencimiento else None,
+            }
+        )
+    return resultado
+
+
+@app.post("/api/super-admin/empresas", status_code=201)
+async def crear_empresa(
+    payload: EmpresaCrearIn,
+    _admin: dict = Depends(requerir_super_admin),
+    db: Session = Depends(get_db),
+):
+    admin_email = payload.admin_email.strip().lower()
+    existente_u = db.query(Usuario).filter(Usuario.email == admin_email).first()
+    if existente_u:
+        raise HTTPException(status_code=400, detail="El correo del primer admin_cliente ya está registrado.")
+
+    dominio = (payload.dominio_corporativo or "").strip().lower() or None
+    empresa = Empresa(
+        nombre_empresa=payload.nombre_empresa.strip(),
+        dominio_corporativo=dominio,
+        estado_pago=True,
+        max_usuarios=payload.max_usuarios,
+        fecha_vencimiento=parsear_fecha(payload.fecha_vencimiento),
+    )
+    db.add(empresa)
+    db.flush()
+
+    primer_admin = Usuario(
+        email=admin_email,
+        nombre=(payload.admin_nombre or admin_email.split("@")[0]).strip(),
+        rol="admin_cliente",
+        empresa_id=empresa.id,
+        is_active=True,
+    )
+    db.add(primer_admin)
+    db.commit()
+    db.refresh(empresa)
+
+    return {
+        "id": empresa.id,
+        "nombre_empresa": empresa.nombre_empresa,
+        "admin_email": primer_admin.email,
+        "max_usuarios": empresa.max_usuarios,
+        "estado_pago": empresa.estado_pago,
+    }
+
+
+@app.patch("/api/super-admin/empresas/{empresa_id}")
+async def actualizar_empresa(
+    empresa_id: int,
+    payload: EmpresaActualizarIn,
+    _admin: dict = Depends(requerir_super_admin),
+    db: Session = Depends(get_db),
+):
+    empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
+    if not empresa:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+
+    if payload.nombre_empresa is not None:
+        empresa.nombre_empresa = payload.nombre_empresa.strip()
+    if payload.dominio_corporativo is not None:
+        empresa.dominio_corporativo = payload.dominio_corporativo.strip().lower() or None
+    if payload.estado_pago is not None:
+        empresa.estado_pago = payload.estado_pago
+    if payload.max_usuarios is not None:
+        if payload.max_usuarios < 1:
+            raise HTTPException(status_code=400, detail="max_usuarios debe ser al menos 1.")
+        empresa.max_usuarios = payload.max_usuarios
+    if payload.fecha_vencimiento is not None:
+        empresa.fecha_vencimiento = parsear_fecha(payload.fecha_vencimiento)
+
+    db.commit()
+    db.refresh(empresa)
+    return {
+        "id": empresa.id,
+        "nombre_empresa": empresa.nombre_empresa,
+        "dominio_corporativo": empresa.dominio_corporativo,
+        "estado_pago": empresa.estado_pago,
+        "max_usuarios": empresa.max_usuarios,
+        "fecha_vencimiento": empresa.fecha_vencimiento.strftime("%Y-%m-%d") if empresa.fecha_vencimiento else None,
+    }
+
+
+@app.delete("/api/super-admin/empresas/{empresa_id}")
+async def eliminar_empresa(
+    empresa_id: int,
+    _admin: dict = Depends(requerir_super_admin),
+    db: Session = Depends(get_db),
+):
+    empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
+    if not empresa:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    db.delete(empresa)
+    db.commit()
+    return {"eliminada": True, "id": empresa_id}
+
+
+# ==========================================
+# API PANEL 2: ADMIN CLIENTE (USUARIOS DEL TENANT)
+# ==========================================
+
+def resolver_empresa_objetivo(usuario: dict, db: Session, empresa_id_query: Optional[int] = None) -> Empresa:
+    if usuario["rol"] == "super_admin":
+        target_id = empresa_id_query or usuario.get("empresa_id")
+        if not target_id:
+            primera = db.query(Empresa).first()
+            if not primera:
+                raise HTTPException(status_code=404, detail="No hay empresas creadas aún.")
+            return primera
+        emp = db.query(Empresa).filter(Empresa.id == target_id).first()
+    else:
+        emp = db.query(Empresa).filter(Empresa.id == usuario["empresa_id"]).first()
+
+    if not emp:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    return emp
+
+
+@app.get("/api/admin-cliente/usuarios")
+async def listar_usuarios_cliente(
+    empresa_id: Optional[int] = None,
+    usuario: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    empresa = resolver_empresa_objetivo(usuario, db, empresa_id)
+    usuarios = (
+        db.query(Usuario)
+        .filter(Usuario.empresa_id == empresa.id)
+        .order_by(Usuario.id.asc())
+        .all()
+    )
+    activos = sum(1 for u in usuarios if u.is_active)
+    return {
+        "empresa": {
+            "id": empresa.id,
+            "nombre_empresa": empresa.nombre_empresa,
+            "estado_pago": empresa.estado_pago,
+            "max_usuarios": empresa.max_usuarios,
+            "licencias_usadas": activos,
+            "cupos_disponibles": max(0, empresa.max_usuarios - activos),
+        },
+        "usuarios": [
+            {
+                "id": u.id,
+                "email": u.email,
+                "nombre": u.nombre,
+                "rol": u.rol,
+                "is_active": u.is_active,
+            }
+            for u in usuarios
+        ],
+    }
+
+
+@app.post("/api/admin-cliente/usuarios", status_code=201)
+async def crear_usuario_cliente(
+    payload: UsuarioClienteCrearIn,
+    empresa_id: Optional[int] = None,
+    usuario: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    empresa = resolver_empresa_objetivo(usuario, db, empresa_id)
+    if not empresa.estado_pago:
+        raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago.")
+
+    if payload.rol not in ("consultor", "admin_cliente"):
+        raise HTTPException(status_code=400, detail="Rol inválido. Use consultor o admin_cliente.")
+
+    email_limpio = payload.email.strip().lower()
+    if db.query(Usuario).filter(Usuario.email == email_limpio).first():
+        raise HTTPException(status_code=400, detail="Ese correo ya está registrado en el sistema.")
+
+    activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
+    if activos >= empresa.max_usuarios:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Se alcanzó el límite de licencias ({activos} de {empresa.max_usuarios} usadas).",
+        )
+
+    nuevo = Usuario(
+        email=email_limpio,
+        nombre=payload.nombre.strip(),
+        rol=payload.rol,
+        empresa_id=empresa.id,
+        is_active=True,
+    )
+    db.add(nuevo)
+    db.commit()
+    db.refresh(nuevo)
+    return {
+        "id": nuevo.id,
+        "email": nuevo.email,
+        "nombre": nuevo.nombre,
+        "rol": nuevo.rol,
+        "is_active": nuevo.is_active,
+    }
+
+
+@app.patch("/api/admin-cliente/usuarios/{user_id}")
+async def actualizar_usuario_cliente(
+    user_id: int,
+    payload: UsuarioClienteActualizarIn,
+    usuario: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    objetivo = db.query(Usuario).filter(Usuario.id == user_id).first()
+    if not objetivo or objetivo.rol == "super_admin":
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+
+    if usuario["rol"] != "super_admin" and objetivo.empresa_id != usuario["empresa_id"]:
+        raise HTTPException(status_code=403, detail="No puedes modificar usuarios de otra empresa.")
+
+    empresa = db.query(Empresa).filter(Empresa.id == objetivo.empresa_id).first()
+    if not empresa:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+
+    if payload.is_active is True and not objetivo.is_active:
+        activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
+        if activos >= empresa.max_usuarios:
+            raise HTTPException(
+                status_code=400,
+                detail=f"No hay cupos disponibles ({activos} de {empresa.max_usuarios} licencias usadas).",
+            )
+
+    if payload.is_active is not None:
+        objetivo.is_active = payload.is_active
+    if payload.rol is not None and payload.rol in ("consultor", "admin_cliente"):
+        objetivo.rol = payload.rol
+    if payload.nombre is not None:
+        objetivo.nombre = payload.nombre.strip()
+
+    db.commit()
+    db.refresh(objetivo)
+    return {
+        "id": objetivo.id,
+        "email": objetivo.email,
+        "nombre": objetivo.nombre,
+        "rol": objetivo.rol,
+        "is_active": objetivo.is_active,
+    }
+
+
+@app.delete("/api/admin-cliente/usuarios/{user_id}")
+async def eliminar_usuario_cliente(
+    user_id: int,
+    usuario: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    objetivo = db.query(Usuario).filter(Usuario.id == user_id).first()
+    if not objetivo or objetivo.rol == "super_admin":
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+
+    if usuario["rol"] != "super_admin" and objetivo.empresa_id != usuario["empresa_id"]:
+        raise HTTPException(status_code=403, detail="No puedes eliminar usuarios de otra empresa.")
+
+    db.delete(objetivo)
+    db.commit()
+    return {"eliminado": True, "id": user_id}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
