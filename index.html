@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comptech · Comparativa Comercial, SecOps, TDR & Arquitectura</title>
+  <title>Comptech · Consultoría Integral, Diagramas, Herramientas, Procedimientos & TDR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background: #f5f4fa; color: #1e1b4b; }
     .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
-    .btn-primary { background: #5b21b6; color: #fff; transition: all 0.2s; }
+    .btn-primary { background: #5b21b6; color: #fff; }
     .btn-primary:hover { background: #4c1d95; }
-    .preset-active { background: #5b21b6; color: #fff; border-color: #5b21b6; }
-    .preset-idle { background: #f8fafc; color: #334155; border-color: #cbd5e1; }
+    .tab-active { background: #5b21b6; color: #fff; border-color: #5b21b6; }
+    .tab-idle { background: #f8fafc; color: #334155; border-color: #cbd5e1; }
     .diagram-viewport { overflow: auto; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 18px 18px; }
     .help-box { font-size: 10.5px; color: #4b5563; background: #f8fafc; border-left: 2px solid #7c3aed; padding: 6px 8px; border-radius: 0 8px 8px 0; }
-    @media print { .no-print { display: none !important; } body { background: #fff; } .card { box-shadow: none; border: 1px solid #d1d5db; } }
+    @media print { .no-print { display: none !important; } body { background: #fff; } }
   </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -24,20 +24,20 @@
   <header class="bg-white border-b px-6 py-3.5 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-700 to-indigo-950 text-white flex items-center justify-center font-bold text-lg shadow">C</div>
+        <div class="w-9 h-9 rounded-xl bg-violet-700 text-white flex items-center justify-center font-bold">C</div>
         <div>
-          <div class="font-bold text-sm">Comptech <span class="text-gray-300">|</span> <span class="text-violet-700">Enterprise Architecture, Cybersecurity, AI & PMO Studio</span></div>
-          <div class="text-[11px] text-gray-500">Módulo Comercial & PPT · TDR Preventa (.DOC) · SecOps/Ingesta/Protección · Acceso Google/Microsoft · Control Creador</div>
+          <div class="font-bold text-sm">Comptech <span class="text-gray-300">|</span> <span class="text-violet-700">Consultoría Integral, Diagramas, Herramientas, Procedimientos & TDR</span></div>
+          <div class="text-[11px] text-gray-500">Agentes CRM/ERP/BD · Workspace/M365 · Ciber/SecOps/Wiz · Herramientas & Procedimientos · Diagramas SVG/PNG · TDR & PPT</div>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 no-print text-xs">
         <span id="badgeCliente" class="px-2.5 py-1.5 rounded-xl bg-slate-100 font-semibold">Cliente: Invitado</span>
         <button onclick="toggleModal('modalCliente',true)" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-900 font-semibold">🔐 Google / Microsoft</button>
         <button onclick="toggleModal('modalCreador',true)" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 font-semibold">🎛️ Creador</button>
-        <button onclick="exportarPPT()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold hover:bg-amber-600">📊 Presentación (.PPT)</button>
-        <button onclick="exportarTdrDoc()" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold hover:bg-emerald-100">📝 TDR (.DOC)</button>
-        <button onclick="exportarDoc()" id="btnDoc" class="hidden px-3 py-1.5 rounded-xl border border-violet-300 bg-violet-50 text-violet-900 font-semibold">📄 Informe (.DOC)</button>
-        <button onclick="exportarMd()" id="btnMd" class="hidden px-3 py-1.5 rounded-xl border font-semibold">⬇️ (.MD)</button>
+        <button onclick="exportarPPT()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">📊 PPT</button>
+        <button onclick="exportarTdrLicitacionDoc()" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold">🏛️ TDR .DOC</button>
+        <button onclick="exportarDoc()" id="btnDoc" class="hidden px-3 py-1.5 rounded-xl border border-violet-300 bg-violet-50 text-violet-900 font-semibold">📄 Informe .DOC</button>
+        <button onclick="exportarMd()" id="btnMd" class="hidden px-3 py-1.5 rounded-xl border font-semibold">⬇️ .MD</button>
         <button onclick="window.print()" id="btnPdf" class="hidden btn-primary px-3.5 py-1.5 rounded-xl font-semibold">🖨️ PDF</button>
       </div>
     </div>
@@ -46,79 +46,106 @@
   <main class="max-w-7xl mx-auto px-6 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
     <!-- PANEL IZQUIERDO -->
     <aside class="lg:col-span-5 space-y-5 no-print text-xs">
+
+      <!-- 1. Combinación de Módulos Según Necesidad del Cliente -->
       <div class="card p-5 space-y-3">
-        <div class="font-bold uppercase text-violet-700">1. Escenario y Módulos</div>
-        <div class="grid grid-cols-2 gap-2 font-semibold">
-          <button type="button" onclick="aplicarEscenario('combinado')" id="btn-esc-combinado" class="p-2 rounded-xl border text-left preset-active">❖ Combinado Integral</button>
-          <button type="button" onclick="aplicarEscenario('migracion')" id="btn-esc-migracion" class="p-2 rounded-xl border text-left preset-idle">🚚 Migración & Suites</button>
-          <button type="button" onclick="aplicarEscenario('agentico')" id="btn-esc-agentico" class="p-2 rounded-xl border text-left preset-idle">🤖 Agentes + SecOps</button>
-          <button type="button" onclick="aplicarEscenario('infraestructura')" id="btn-esc-infraestructura" class="p-2 rounded-xl border text-left preset-idle">🛡️ Fundación & Protección</button>
+        <div class="font-bold uppercase text-violet-700">1. Combinación de Módulos Según Necesidad</div>
+        <div class="help-box">Combina licencias/migración de Workspace o Microsoft 365, agentes para CRM/ERP/BD, ciberseguridad, herramientas, procedimientos y TDR/comparativa para licitaciones.</div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]" id="modulosCombinados">
+          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" value="Licencias y Migración Workspace / Microsoft 365" checked onchange="recalcularTodo()" class="accent-violet-700"><span>📧 Suites y Migración</span></label>
+          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" value="Arquitectura de Agentes de IA (CRM, ERP, BD · APIs/MCP/ML)" checked onchange="recalcularTodo()" class="accent-violet-700"><span>🤖 Agentes CRM/ERP/BD</span></label>
+          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" value="Ciberseguridad, Herramientas y Procedimientos (SOP)" checked onchange="recalcularTodo()" class="accent-violet-700"><span>🛡️ Ciber, Tools y SOP</span></label>
+          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" value="TDR y Comparativa para Licitaciones Públicas" checked onchange="recalcularTodo()" class="accent-violet-700"><span>🏛️ TDR y Licitaciones</span></label>
         </div>
-        <div class="grid grid-cols-2 gap-1.5 text-[11px]" id="modulosContainer">
-          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" id="chk-migracion" data-target="sec-migracion" value="Migración & Datos" checked onchange="toggleModulo(this)" class="accent-violet-700"><span>🚚 Migración & Datos</span></label>
-          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" id="chk-infra" data-target="sec-infra" value="Fundación & IAM" checked onchange="toggleModulo(this)" class="accent-violet-700"><span>⚙️ Fundación & IAM</span></label>
-          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" id="chk-agentico" data-target="sec-agentico" value="Agentes & MCP" checked onchange="toggleModulo(this)" class="accent-violet-700"><span>🤖 Agentes & MCP</span></label>
-          <label class="flex items-center gap-1.5 p-1.5 rounded-lg border bg-violet-50/60 cursor-pointer"><input type="checkbox" id="chk-seguridad" data-target="sec-seguridad" value="Seguridad & SecOps" checked onchange="toggleModulo(this)" class="accent-violet-700"><span>🛡️ Seguridad & SecOps</span></label>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-0.5">Cliente / Entidad</label><input id="cli_empresa" value="Corporación y Entidad Licitante" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1"></div>
+          <div><label class="block font-semibold mb-0.5">Nube Principal</label><select id="nube" onchange="recalcularTodo()" class="w-full border rounded-lg px-2 py-1"><option value="GCP">GCP</option><option value="AWS">AWS</option><option value="Azure">Azure</option></select></div>
+          <div><label class="block font-semibold mb-0.5">Usuarios / Licencias</label><input type="number" id="usuarios" value="200" min="1" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1"></div>
+          <div><label class="block font-semibold mb-0.5">Blindaje Mensual (%)</label><input type="number" id="blindaje" value="15" min="0" max="50" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1"></div>
         </div>
       </div>
 
+      <!-- 2. Menú por Área: Suites/Migración, Agentes CRM/ERP/BD, Ciber/Herramientas/SOP y TDR Licitaciones -->
       <div class="card p-5 space-y-3">
-        <div class="font-bold uppercase text-violet-700">2. Levantamiento Cliente, Suites, Vendors y SecOps</div>
-        <div class="help-box">Configura el cliente, la nube/Marketplace, licencias/vendors y la ingesta diaria de logs para actualizar la comparativa comercial, el diseño de ingesta/protección y la presentación PPT.</div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="block font-semibold mb-0.5">Empresa / Cliente</label><input id="cli_empresa" value="Corporación Comercial" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
-          <div><label class="block font-semibold mb-0.5">Nube (Marketplace)</label><select id="nube" onchange="recalcular()" class="w-full border rounded-lg px-2 py-1"><option value="GCP">GCP</option><option value="AWS">AWS</option><option value="Azure">Azure</option></select></div>
-          <div><label class="block font-semibold mb-0.5">Usuarios / Licencias</label><input type="number" id="usuarios" value="250" min="1" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
-          <div><label class="block font-semibold mb-0.5">Migración Suite</label><select id="migracion" onchange="recalcular()" class="w-full border rounded-lg px-2 py-1"><option value="M365 -> Google Workspace">M365 → Workspace</option><option value="Google Workspace -> M365">Workspace → M365</option><option value="Coexistencia">Coexistencia</option></select></div>
-          <div><label class="block font-semibold mb-0.5">Ingesta SecOps (GB/día)</label><input type="number" id="gb_dia" value="120" min="1" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
-          <div><label class="block font-semibold mb-0.5">Tier Lista Google SecOps</label><select id="secops_tier" onchange="recalcular()" class="w-full border rounded-lg px-2 py-1"><option value="Standard">Standard ($1.95/GB-año)</option><option value="Enterprise" selected>Enterprise ($2.40/GB-año)</option><option value="Enterprise Plus">Enterprise Plus ($4.60/GB-año)</option></select></div>
-          <div><label class="block font-semibold mb-0.5">Cargas / Cuentas Wiz</label><input type="number" id="wiz_cargas" value="30" min="1" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
-          <div><label class="block font-semibold mb-0.5">Blindaje Mensual (%)</label><input type="number" id="blindaje" value="15" min="0" max="50" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
+        <div class="font-bold uppercase text-violet-700">2. Menú por Área, Herramientas y Procedimientos</div>
+        <div class="grid grid-cols-2 gap-1.5 font-semibold">
+          <button type="button" onclick="activarArea('suites')" id="tab-suites" class="p-2 rounded-xl border text-left tab-active">📧 Workspace / M365</button>
+          <button type="button" onclick="activarArea('agentes')" id="tab-agentes" class="p-2 rounded-xl border text-left tab-idle">🤖 Agentes CRM/ERP/BD</button>
+          <button type="button" onclick="activarArea('ciber')" id="tab-ciber" class="p-2 rounded-xl border text-left tab-idle">🛡️ Ciber, Tools & SOP</button>
+          <button type="button" onclick="activarArea('licitacion')" id="tab-licitacion" class="p-2 rounded-xl border text-left tab-idle">🏛️ TDR Licitaciones</button>
         </div>
-        <div><label class="block font-semibold mb-0.5">Herramienta Actual / Alcance a Comparar</label><input id="herramienta_actual" value="Entorno actual / sin SIEM-SOAR unificado" oninput="recalcular()" class="w-full border rounded-lg px-2 py-1"></div>
 
-        <div id="sec-agentico" class="border border-violet-200 rounded-xl p-2.5 bg-violet-50/40 space-y-2">
-          <div class="flex justify-between items-center"><b class="text-violet-950">🤖 Agentes IA & Conectores</b><button type="button" onclick="agregarAgente()" class="px-2 py-0.5 rounded bg-violet-700 text-white text-[10px] font-semibold">+ Agente</button></div>
+        <!-- Área Suites y Migración -->
+        <div id="area-suites" class="border border-violet-200 rounded-xl p-3 bg-violet-50/30 space-y-2">
+          <b class="text-violet-950">📧 Licencias y Migración (Google Workspace / Microsoft 365)</b>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold">Suite y Tipo de Licencia</label>
+              <select id="suite_tipo" onchange="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white">
+                <option value="Google Workspace Business Standard ($14/usr-mes)">Workspace Std ($14/usr)</option>
+                <option value="Google Workspace Business Plus ($22/usr-mes)">Workspace Plus ($22/usr)</option>
+                <option value="Microsoft 365 Business Standard ($12.50/usr-mes)">M365 Std ($12.50/usr)</option>
+                <option value="Microsoft 365 E3 ($36/usr-mes)">M365 E3 ($36/usr)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold">Estado Licencias / Migración</label>
+              <select id="suite_estado" onchange="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white">
+                <option value="Ya posee licencias · Migrar de Microsoft 365 a Google Workspace">Ya posee · Migrar M365 → GW</option>
+                <option value="Ya posee licencias · Migrar de Google Workspace a Microsoft 365">Ya posee · Migrar GW → M365</option>
+                <option value="Ya posee licencias · Sin migración">Ya posee · Sin migración</option>
+                <option value="Cotizar nuevas licencias + migración">Cotizar licencias + migración</option>
+              </select>
+            </div>
+          </div>
+          <div><label class="block text-[10px] font-semibold">Procedimiento de Migración y Coexistencia</label><input id="sop_migracion" value="SOP-MIG-01: Auditoría, sincronización de identidad, migración por oleadas, validación y corte" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+        </div>
+
+        <!-- Área Arquitectura de Agentes de IA (CRM, ERP, BD · APIs/MCP/ML) -->
+        <div id="area-agentes" class="hidden border border-violet-200 rounded-xl p-3 bg-violet-50/30 space-y-2">
+          <div class="flex justify-between items-center"><b class="text-violet-950">🤖 Arquitectura de Agentes de IA (CRM · ERP · BD)</b><button type="button" onclick="agregarAgente()" class="px-2 py-0.5 rounded bg-violet-700 text-white text-[10px] font-semibold">+ Agente</button></div>
+          <div class="help-box"><b>Teoría y práctica:</b> Define objetivos, temas clave, herramientas (APIs/MCP + modelos de ML como herramientas) y proyecto práctico sobre CRM, ERP o BD.</div>
           <div id="agentesBuilderList" class="space-y-2"></div>
+          <div><label class="block text-[10px] font-semibold">Herramientas (Modelos, ML, MCP y APIs) en CRM / ERP / BD</label><input id="ag_sistemas" value="CRM + ERP + BD · Conectores MCP/API · Modelos ML (clasificación/predicción/RAG) · Guardrails HITL" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+          <div><label class="block text-[10px] font-semibold">Procedimiento Operativo de Agentes (SOP)</label><input id="sop_agentes" value="SOP-AI-02: Validación de permisos MCP, control de prompts/salidas, aprobación HITL y bitácora" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
         </div>
 
-        <div id="sec-infra" class="border rounded-xl p-2.5 bg-slate-50 space-y-1.5">
-          <b class="text-violet-950">⚙️ Fundación, Red e IAM</b>
-          <input id="inf_red" value="Subredes privadas · Identidad federada · DLP · KMS" class="w-full border rounded-lg px-2 py-1 bg-white">
+        <!-- Área Ciber, Herramientas y Procedimientos -->
+        <div id="area-ciber" class="hidden border border-violet-200 rounded-xl p-3 bg-violet-50/30 space-y-2">
+          <b class="text-violet-950">🛡️ Ciberseguridad, Herramientas y Procedimientos</b>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[10px] font-semibold">Ingesta SecOps (GB/día)</label><input type="number" id="gb_dia" value="120" min="1" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+            <div><label class="block text-[10px] font-semibold">Tier SecOps Lista</label><select id="secops_tier" onchange="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"><option value="Standard">Standard ($1.95/GB-año)</option><option value="Enterprise" selected>Enterprise ($2.40/GB-año)</option><option value="Enterprise Plus">Enterprise Plus ($4.60/GB-año)</option></select></div>
+            <div><label class="block text-[10px] font-semibold">Cargas Wiz</label><input type="number" id="wiz_cargas" value="30" min="1" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+            <div><label class="block text-[10px] font-semibold">Endpoints / Hosts</label><input type="number" id="endpoints_count" value="150" min="1" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+          </div>
+          <div><label class="block text-[10px] font-semibold">Herramientas de Ciber, Observabilidad y DevOps</label><input id="ciber_marcas" value="Google SecOps, Wiz, CrowdStrike, Datadog, Fortinet, Palo Alto, Check Point, CyberArk, Checkmarx, GitLab/GitHub" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+          <div><label class="block text-[10px] font-semibold">Procedimientos de Seguridad y Respuesta (SOP)</label><input id="sop_ciber" value="SOP-SEC-03: Ingesta y filtrado de logs, triaje de alertas, respuesta SOAR, rotación de llaves y respaldo" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
         </div>
 
-        <div id="sec-seguridad" class="border rounded-xl p-2.5 bg-slate-50 space-y-1.5">
-          <b class="text-violet-950">🛡️ Terceros y Marketplace</b>
-          <input id="terceros_mp" value="Wasabi · CrowdStrike · 360 MSP · Private Offer Cloud Marketplace" class="w-full border rounded-lg px-2 py-1 bg-white">
+        <!-- Área TDR y Comparativa para Licitaciones Públicas -->
+        <div id="area-licitacion" class="hidden border border-amber-200 rounded-xl p-3 bg-amber-50/40 space-y-2">
+          <b class="text-amber-950">🏛️ TDR y Comparativa para Licitaciones Públicas</b>
+          <div class="help-box">Selecciona plantillas y criterios para licitaciones públicas, compara marcas por tipo de licencia y precio de lista, e incluye diagramas y procedimientos en el TDR (.DOC).</div>
+          <div><label class="block text-[10px] font-semibold">Plantilla de Licitación Pública</label>
+            <select id="plantilla_licitacion" onchange="aplicarPlantillaLicitacion()" class="w-full border rounded-lg px-2 py-1 bg-white">
+              <option value="transformacion_ia_datos">Licitación: Agentes IA (CRM/ERP/BD) + Datos + Ciberseguridad</option>
+              <option value="suites_migracion_ciber">Licitación: Migración/Licencias Suite + Protección y SecOps</option>
+              <option value="infraestructura_segura">Licitación: Infraestructura Cloud, Red, Ciber y Cumplimiento</option>
+            </select>
+          </div>
+          <div><label class="block text-[10px] font-semibold">Objeto del TDR Público</label><input id="tdr_objeto" value="Contratación integral de arquitectura, licenciamiento/migración, herramientas, procedimientos y automatización agéntica con criterios verificables." class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+          <div><label class="block text-[10px] font-semibold">Criterios de Evaluación / Marcas Comparadas</label><input id="tdr_criterios" value="Cumplimiento técnico (40%), Seguridad y procedimientos (30%), Precio de lista y TCO (30%) · Marcas: GCP, AWS, Azure, SecOps, Wiz, CrowdStrike, Fortinet, Palo Alto, Check Point, CyberArk, Checkmarx, Datadog" oninput="recalcularTodo()" class="w-full border rounded-lg px-2 py-1 bg-white"></div>
+          <button type="button" onclick="exportarTdrLicitacionDoc()" class="w-full py-1.5 px-3 rounded-lg border border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold">🏛️ Descargar TDR Licitación (.DOC Editable)</button>
         </div>
-
-        <div id="sec-migracion" class="border rounded-xl p-2.5 bg-slate-50 space-y-1.5">
-          <b class="text-violet-950">🚚 Migración y Datos</b>
-          <input id="mig_datos" value="Servidores, bases de datos y archivos · RPO/RTO definidos" class="w-full border rounded-lg px-2 py-1 bg-white">
-        </div>
-
-        <div><label class="block font-semibold mb-0.5">Notas / Restricciones</label><textarea id="contexto_extra" rows="2" class="w-full border rounded-lg px-2 py-1"></textarea></div>
       </div>
 
+      <!-- 3. Servicios Comptech y Generación -->
       <div class="card p-5 space-y-2">
-        <div class="flex justify-between items-center"><span class="font-bold uppercase text-violet-700">3. Tarifas Servicios Comptech</span><button onclick="addServ()" class="text-violet-700 font-semibold">+ Ítem</button></div>
+        <div class="flex justify-between items-center"><span class="font-bold uppercase text-violet-700">3. Servicios Comptech y Generación</span><button onclick="addServ()" class="text-violet-700 font-semibold">+ Ítem</button></div>
         <div id="servList" class="space-y-1.5"></div>
-        <button onclick="generarInforme()" id="btnGen" class="mt-3 w-full btn-primary py-2.5 px-4 rounded-xl font-semibold text-sm shadow">✦ Generar Informe Completo (7 Secciones)</button>
-      </div>
-
-      <!-- MÓDULO TDR PARA PREVENTA (.DOC EDITABLE) -->
-      <div class="card p-5 space-y-2.5 border-t-4 border-t-emerald-600">
-        <div class="font-bold uppercase text-emerald-800">4. TDR · Área de Preventa (.DOC Editable)</div>
-        <div class="help-box">Completa o ajusta los campos de Términos de Referencia para propuesta comercial, RFP o licitación y descárgalos en formato <b>.DOC editable</b>.</div>
-        <div><label class="block font-semibold mb-0.5">Objetivo del TDR</label><input id="tdr_objetivo" value="Definir alcance, arquitectura, seguridad, cronograma y condiciones de implementación." class="w-full border rounded-lg px-2 py-1"></div>
-        <div><label class="block font-semibold mb-0.5">Entregables Clave</label><input id="tdr_entregables" value="Arquitectura de referencia, políticas/procedimientos, entornos configurados y acta de cierre." class="w-full border rounded-lg px-2 py-1"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="block font-semibold mb-0.5">SLA / Garantía</label><input id="tdr_sla" value="Soporte de estabilización post-salida a producción" class="w-full border rounded-lg px-2 py-1"></div>
-          <div><label class="block font-semibold mb-0.5">Vigencia / Forma de Pago</label><input id="tdr_comercial" value="Vigencia 30 días · Hitos / Marketplace" class="w-full border rounded-lg px-2 py-1"></div>
-        </div>
-        <button type="button" onclick="exportarTdrDoc()" class="w-full py-2 px-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold hover:bg-emerald-100">
-          📝 Descargar TDR Preventa (.DOC Editable)
-        </button>
+        <button onclick="generarInforme()" id="btnGen" class="mt-3 w-full btn-primary py-2.5 px-4 rounded-xl font-semibold text-sm shadow">✦ Generar Informe Completo (Diagramas, Herramientas, SOP, Costos y 7 Secciones)</button>
       </div>
     </aside>
 
@@ -127,43 +154,35 @@
 
       <div class="card p-4 no-print">
         <div class="flex justify-between items-center mb-2"><b class="text-violet-700">🗂️ Consultas Grabadas <span id="cntCons">(0)</span></b><button onclick="limpiarCons()" class="text-red-600 font-semibold">Limpiar</button></div>
-        <input id="qCons" oninput="renderCons()" placeholder="🔍 Buscar consulta por cliente, nube o título..." class="w-full border rounded-xl px-3 py-1.5 bg-slate-50 mb-2">
+        <input id="qCons" oninput="renderCons()" placeholder="🔍 Buscar consulta..." class="w-full border rounded-xl px-3 py-1.5 bg-slate-50 mb-2">
         <div id="listCons" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
       </div>
 
-      <!-- MÓDULO COMERCIAL, COMPARATIVA DE VENDORS/LICENCIAS Y PRESENTACIÓN PPT -->
-      <div class="card p-6 space-y-4 border-l-4 border-l-amber-500">
+      <!-- Módulo Comparativa, Herramientas, Procedimientos e Imagen/Diagrama de Arquitectura -->
+      <div class="card p-6 space-y-3 border-l-4 border-l-amber-500">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <div><span class="text-[10px] font-bold uppercase text-amber-700">Módulo Comercial & Presentación PPT</span><h2 class="text-base font-bold">Costos de Lista, Ingeniería, Cobertura, Gobernanza y Cloud Marketplace</h2></div>
+          <div><span class="text-[10px] font-bold uppercase text-amber-700">Comparativa, Herramientas, Procedimientos y Arquitectura</span><h2 class="text-base font-bold">Costos por Lista, Licenciamiento, Procedimientos (SOP) y Diagrama Visual</h2></div>
           <div class="flex gap-1.5 no-print">
-            <button onclick="exportarTdrDoc()" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold">📝 TDR (.DOC)</button>
-            <button onclick="exportarPPT()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">📊 Exportar PPT</button>
+            <button onclick="exportarTdrLicitacionDoc()" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold">🏛️ TDR .DOC</button>
+            <button onclick="dlSVG('protSvg','arquitectura-consultoria.svg')" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg font-semibold">SVG</button>
+            <button onclick="dlPNG('protSvg','arquitectura-consultoria.png')" class="px-2.5 py-1 bg-indigo-100 text-indigo-900 rounded-lg font-semibold">PNG</button>
           </div>
         </div>
-        <div id="mpBox" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950"></div>
+        <div id="resumenCostosListaBox" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950"></div>
+        <div id="procedimientosResumenBox" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-emerald-950"></div>
         <div class="overflow-x-auto border rounded-xl">
           <table class="w-full text-left border-collapse">
-            <thead class="bg-slate-50 border-b"><tr><th class="p-2">Vendor / Solución</th><th class="p-2">Costo Lista / Topes</th><th class="p-2">Ingeniería, Cobertura y Gobernanza</th><th class="p-2">Nivel Protección por Capa</th></tr></thead>
+            <thead class="bg-slate-50 border-b"><tr><th class="p-2">Marca / Herramienta</th><th class="p-2">Licenciamiento</th><th class="p-2">Costo Lista</th><th class="p-2">Cobertura / Procedimiento</th></tr></thead>
             <tbody id="compBody" class="divide-y"></tbody>
           </table>
         </div>
-        <div id="recsComerciales" class="bg-violet-50 border border-violet-200 rounded-xl p-3 text-violet-950"></div>
-      </div>
-
-      <!-- MÓDULO ARQUITECTURA, DISEÑO DE INGESTA SECOPS / WIZ Y PROTECCIÓN -->
-      <div class="card p-6 space-y-4 border-l-4 border-l-emerald-600">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <div><span class="text-[10px] font-bold uppercase text-emerald-700">Módulo de Arquitectura, Ingesta y Protección</span><h2 class="text-base font-bold">Diseño de Ingesta (GB/día), Protección Corporativa y Recomendaciones</h2></div>
-          <div class="flex gap-1.5 no-print"><button onclick="dlSVG('protSvg','proteccion.svg')" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg font-semibold">SVG</button><button onclick="dlPNG('protSvg','proteccion.png')" class="px-2.5 py-1 bg-indigo-100 text-indigo-900 rounded-lg font-semibold">PNG</button></div>
-        </div>
-        <div id="ingestaKpis" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
         <div class="diagram-viewport border rounded-xl p-3 min-h-[320px] flex items-center justify-center"><div id="protSvg"></div></div>
-        <div id="recsArquitectura" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-950"></div>
       </div>
 
-      <div id="emptyState" class="card p-10 text-center text-gray-500">Genera el informe completo para ver las 7 secciones estructuradas.</div>
+      <div id="emptyState" class="card p-10 text-center text-gray-500">Configura las áreas, herramientas y procedimientos, y haz clic en <b>Generar Informe Completo</b> para ver diagramas, costos y las 7 secciones.</div>
       <div id="loaderState" class="hidden card p-10 text-center font-semibold text-violet-900">Generando y auditando informe...</div>
 
+      <!-- INFORME COMPLETO DE 7 SECCIONES -->
       <div id="reportBox" class="hidden space-y-5">
         <div class="card p-6 border-l-4 border-l-violet-700">
           <div class="flex flex-wrap justify-between gap-2 mb-2">
@@ -178,31 +197,30 @@
           <p id="rRes" class="text-gray-700 mb-2"></p>
           <ul id="rSup" class="list-disc list-inside text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5"></ul>
         </div>
-        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">1. Agentes IA, Modelos, Conectores y Dimensionamiento</h2><div id="rAg" class="space-y-2"></div></div>
-        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">2. Fundación Cloud, IAM, Seguridad y Conectividad</h2><div id="rFun" class="space-y-2"></div></div>
+        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">1. Agentes IA (CRM/ERP/BD · APIs/MCP/ML) y Dimensionamiento</h2><div id="rAg" class="space-y-2"></div></div>
+        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">2. Fundación Cloud, Licencias/Migración, Ciber y Conectividad</h2><div id="rFun" class="space-y-2"></div></div>
         <div class="card p-6 space-y-3">
-          <div class="flex justify-between items-center"><h2 class="font-bold text-sm">3. Arquitectura y 4. Flujo Operativo</h2><div class="flex gap-1.5 no-print"><button onclick="dlSVG('rArch','arquitectura.svg')" class="px-2.5 py-1 bg-violet-100 text-violet-800 rounded-lg font-semibold">SVG</button><button onclick="dlPNG('rArch','arquitectura.png')" class="px-2.5 py-1 bg-indigo-100 text-indigo-800 rounded-lg font-semibold">PNG</button></div></div>
+          <div class="flex justify-between items-center"><h2 class="font-bold text-sm">3. Arquitectura y 4. Flujo Operativo (Imágenes / Diagramas)</h2><div class="flex gap-1.5 no-print"><button onclick="dlSVG('rArch','arquitectura.svg')" class="px-2.5 py-1 bg-violet-100 text-violet-800 rounded-lg font-semibold">SVG</button><button onclick="dlPNG('rArch','arquitectura.png')" class="px-2.5 py-1 bg-indigo-100 text-indigo-800 rounded-lg font-semibold">PNG</button></div></div>
           <div class="diagram-viewport border rounded-xl p-3 flex justify-center"><div id="rArch"></div></div>
           <div class="diagram-viewport border rounded-xl p-3 flex justify-center"><div id="rFlow"></div></div>
         </div>
-        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">5. Marcos, Políticas y Procedimientos</h2><div id="rPol" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>
-        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">6. Costeo y Comparativa Cloud</h2><div id="rCost" class="space-y-1.5"></div></div>
-        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">7. Alcance, Riesgos y Cronograma BOOST</h2><div id="rPm" class="space-y-2"></div></div>
+        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">5. Marcos, Políticas y Procedimientos (SOP)</h2><div id="rPol" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>
+        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">6. Costeo por Marca/Licencia y Comparativa Cloud</h2><div id="rCost" class="space-y-1.5"></div></div>
+        <div class="card p-6 space-y-2"><h2 class="font-bold text-sm">7. Alcance, TDR/Licitación, Riesgos y Cronograma BOOST</h2><div id="rPm" class="space-y-2"></div></div>
       </div>
     </section>
   </main>
 
-  <!-- Modal Acceso Cliente -->
+  <!-- Modales Acceso Cliente y Creador -->
   <div id="modalCliente" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 no-print text-xs">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl">
-      <div class="font-bold text-sm text-violet-950">🔐 Habilitar Acceso Cliente (Google / Microsoft)</div>
+      <div class="font-bold text-sm text-violet-950">🔐 Acceso Cliente (Google / Microsoft)</div>
       <select id="provAuth" class="w-full border rounded-lg px-2.5 py-1.5"><option value="Google">Cuenta Google / Workspace</option><option value="Microsoft">Cuenta Microsoft / Entra ID</option></select>
       <input id="mailAuth" type="email" placeholder="usuario@empresa.com" class="w-full border rounded-lg px-2.5 py-1.5">
       <div class="flex justify-end gap-2"><button onclick="toggleModal('modalCliente',false)" class="px-3 py-1.5 border rounded-lg">Cancelar</button><button onclick="saveCliente()" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">Guardar</button></div>
     </div>
   </div>
 
-  <!-- Modal Control Creador -->
   <div id="modalCreador" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 no-print text-xs">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl">
       <div class="font-bold text-sm text-amber-950">🎛️ Control del Creador</div>
@@ -221,24 +239,22 @@
     mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: { primaryColor: '#ede9fe', primaryTextColor: '#1e1b4b', primaryBorderColor: '#6d28d9', lineColor: '#5b21b6' } });
     const fmt = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
     const fmt2 = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
-    const K_CONS = 'comptech_cons_v3', K_CTRL = 'comptech_ctrl_v3';
-    let inf = null, esc = "Proyecto Combinado Integral";
+    const K_CONS = 'comptech_cons_v6', K_CTRL = 'comptech_ctrl_v6';
+    let inf = null;
 
     let agentes = [
-      { nombre: "Agente de Auditoría y Control", modelo: "Razonamiento Profundo + Embeddings", conectores: "MCP ERP + Repositorio Documental", ejecuciones: 1200 }
+      {
+        nombre: "Agente Operativo CRM / ERP / BD",
+        objetivo_teoria: "Objetivos: automatizar flujos CRM/ERP/BD · Temas: LLM, memoria, políticas, APIs/MCP y modelos ML como herramientas",
+        practica_ml_mcp: "Práctica: conecta CRM/ERP/BD vía APIs/MCP e invoca modelos ML (clasificación, predicción, extracción) · Proyecto: flujo validado con HITL",
+        ejecuciones: 1500
+      }
     ];
     let servs = [
-      { nombre: "Consultoría Comparativa, Gobierno y Alcance", categoria: "Consultoría", unidad: "Entregable", precio_unitario_usd: 3500, cantidad: 1 },
-      { nombre: "Ingeniería SecOps, Ingesta y Protección", categoria: "Ingeniería", unidad: "Hora", precio_unitario_usd: 135, cantidad: 40 },
+      { nombre: "Consultoría TDR, Comparativa y Procedimientos", categoria: "Consultoría", unidad: "Entregable", precio_unitario_usd: 3500, cantidad: 1 },
+      { nombre: "Ingeniería Agentes (APIs/MCP/ML), Ciber y Migración", categoria: "Ingeniería", unidad: "Hora", precio_unitario_usd: 135, cantidad: 40 },
       { nombre: "Plataforma AIVO + Conectores MCP", categoria: "Plataforma", unidad: "Mes", precio_unitario_usd: 1200, cantidad: 1 }
     ];
-
-    const PRESETS = {
-      combinado: "Proyecto Combinado Integral",
-      migracion: "Migración Cloud y Suites",
-      agentico: "Sistema Agéntico IA y SecOps",
-      infraestructura: "Fundación, IAM y Protección"
-    };
 
     const ctrl = () => { try { return Object.assign({ maxCons: 50, activo: true, cliente: null }, JSON.parse(localStorage.getItem(K_CTRL) || '{}')); } catch { return { maxCons: 50, activo: true, cliente: null }; } };
     const setCtrl = (o) => { localStorage.setItem(K_CTRL, JSON.stringify(o)); paintBadge(); };
@@ -272,30 +288,43 @@
       setCtrl(s); toggleModal('modalCreador', false);
     }
 
-    function aplicarEscenario(k) {
-      esc = PRESETS[k] || PRESETS.combinado;
-      ['combinado', 'migracion', 'agentico', 'infraestructura'].forEach(id => {
-        document.getElementById(`btn-esc-${id}`).className = id === k ? 'p-2 rounded-xl border text-left preset-active' : 'p-2 rounded-xl border text-left preset-idle';
+    function activarArea(area) {
+      ['suites', 'agentes', 'ciber', 'licitacion'].forEach(k => {
+        document.getElementById(`tab-${k}`).className = k === area ? 'p-2 rounded-xl border text-left tab-active' : 'p-2 rounded-xl border text-left tab-idle';
+        document.getElementById(`area-${k}`).classList.toggle('hidden', k !== area);
       });
     }
-    function toggleModulo(cb) {
-      const sec = document.getElementById(cb.dataset.target);
-      if (sec) sec.classList.toggle('hidden', !cb.checked);
+
+    function aplicarPlantillaLicitacion() {
+      const val = document.getElementById('plantilla_licitacion').value;
+      if (val === 'suites_migracion_ciber') {
+        document.getElementById('tdr_objeto').value = "Licitación pública para licenciamiento/migración de suite colaborativa (Workspace/M365), herramientas, procedimientos y seguridad.";
+      } else if (val === 'infraestructura_segura') {
+        document.getElementById('tdr_objeto').value = "Licitación pública de infraestructura cloud, herramientas de ciberseguridad/observabilidad, procedimientos y comparativa por lista.";
+      } else {
+        document.getElementById('tdr_objeto').value = "Contratación integral de arquitectura, licenciamiento/migración, herramientas, procedimientos y automatización agéntica con criterios verificables.";
+      }
+      recalcularTodo();
     }
 
     function agregarAgente() {
-      agentes.push({ nombre: `Agente #${agentes.length + 1}`, modelo: "Rápido / Baja Latencia + RAG", conectores: "MCP / API Empresarial", ejecuciones: 1000 });
+      agentes.push({
+        nombre: `Agente CRM/ERP/BD #${agentes.length + 1}`,
+        objetivo_teoria: "Objetivos: automatizar tareas · Temas: componentes del agente, MCP/APIs y modelos ML",
+        practica_ml_mcp: "Práctica: APIs/MCP sobre CRM/ERP/BD + modelos ML como herramientas · Proyecto práctico",
+        ejecuciones: 1000
+      });
       paintAgentes();
     }
     function paintAgentes() {
       document.getElementById('agentesBuilderList').innerHTML = agentes.map((a, i) => `
         <div class="bg-white border rounded-lg p-2 space-y-1">
           <div class="flex justify-between gap-1"><input value="${a.nombre}" onchange="agentes[${i}].nombre=this.value" class="font-bold text-violet-950 bg-transparent flex-1">${agentes.length > 1 ? `<button type="button" onclick="agentes.splice(${i},1);paintAgentes()" class="text-red-500 font-bold">✕</button>` : ''}</div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <input value="${a.modelo}" onchange="agentes[${i}].modelo=this.value" class="border rounded px-1.5 py-0.5 text-[11px]" placeholder="Modelo IA">
+          <input value="${a.objetivo_teoria}" onchange="agentes[${i}].objetivo_teoria=this.value" class="w-full border rounded px-1.5 py-0.5 text-[11px]" placeholder="Objetivos, temas clave y herramientas">
+          <div class="grid grid-cols-3 gap-1.5">
+            <input value="${a.practica_ml_mcp}" onchange="agentes[${i}].practica_ml_mcp=this.value" class="col-span-2 border rounded px-1.5 py-0.5 text-[11px]" placeholder="Práctica APIs/MCP/ML y proyecto">
             <input type="number" value="${a.ejecuciones}" onchange="agentes[${i}].ejecuciones=+this.value||0" class="border rounded px-1.5 py-0.5 text-[11px]" placeholder="Ejec/día">
           </div>
-          <input value="${a.conectores}" onchange="agentes[${i}].conectores=this.value" class="w-full border rounded px-1.5 py-0.5 text-[11px]" placeholder="Conectores MCP/API">
         </div>`).join('');
     }
 
@@ -311,42 +340,68 @@
         </div>`).join('');
     }
 
-    async function recalcular() {
-      const emp = document.getElementById('cli_empresa').value || "Cliente";
-      const nube = document.getElementById('nube').value;
-      const usr = Math.max(1, +document.getElementById('usuarios').value || 250);
-      const mig = document.getElementById('migracion').value;
+    function calcularListaPorMarca() {
+      const usr = Math.max(1, +document.getElementById('usuarios').value || 200);
+      const suiteTipo = document.getElementById('suite_tipo').value;
+      const suiteEst = document.getElementById('suite_estado').value;
       const gb = Math.max(1, +document.getElementById('gb_dia').value || 120);
       const tier = document.getElementById('secops_tier').value;
       const wiz = Math.max(1, +document.getElementById('wiz_cargas').value || 30);
-      const blind = +document.getElementById('blindaje').value || 15;
-      const act = document.getElementById('herramienta_actual').value;
+      const ep = Math.max(1, +document.getElementById('endpoints_count').value || 150);
 
-      const rate = { "Standard": 1.95, "Enterprise": 2.40, "Enterprise Plus": 4.60 }[tier] || 2.40;
-      const secOpsMes = (gb * 365 * rate) / 12;
+      const unitSuite = suiteTipo.includes("Plus") ? 22 : suiteTipo.includes("E3") ? 36 : suiteTipo.includes("Microsoft") ? 12.5 : 14;
+      const yaPosee = suiteEst.includes("Ya posee");
+      const suiteMes = yaPosee ? 0 : usr * unitSuite;
+      const migRef = suiteEst.includes("Migrar") || suiteEst.includes("Cotizar") ? usr * 18 : 0;
+
+      const rateGB = { "Standard": 1.95, "Enterprise": 2.40, "Enterprise Plus": 4.60 }[tier] || 2.40;
+      const secOpsMes = (gb * 365 * rateGB) / 12;
       const wizMes = wiz * 18;
+      const csMes = ep * 12;
 
-      document.getElementById('mpBox').innerHTML = `<b>🛒 Cloud Marketplace (${nube}):</b> Contratación vía Marketplace / Private Offer (GCP, AWS o Azure) imputable a compromiso cloud, con blindaje <b>+${blind}%</b>. Suites (${usr} usr): Workspace vs. Microsoft 365 · Migración: <b>${mig}</b>.`;
+      return { usr, suiteTipo, suiteEst, yaPosee, suiteMes, migRef, gb, tier, rateGB, secOpsMes, wizMes, csMes };
+    }
+
+    async function recalcularTodo() {
+      const emp = document.getElementById('cli_empresa').value || "Entidad / Cliente";
+      const nube = document.getElementById('nube').value;
+      const blind = +document.getElementById('blindaje').value || 15;
+      const m = calcularListaPorMarca();
+
+      const sopMig = document.getElementById('sop_migracion').value;
+      const sopAg = document.getElementById('sop_agentes').value;
+      const sopCb = document.getElementById('sop_ciber').value;
+      const tools = document.getElementById('ag_sistemas').value;
+      const ciberTools = document.getElementById('ciber_marcas').value;
+
+      const totalListaMes = m.suiteMes + m.secOpsMes + m.wizMes + m.csMes;
+      const totalListaMesBlind = totalListaMes * (1 + blind / 100);
+
+      document.getElementById('resumenCostosListaBox').innerHTML = `
+        <b>📋 Costos por Lista y Licenciamiento (${emp} · ${nube}):</b>
+        Suite (${m.suiteTipo}): <b>${m.yaPosee ? "Ya posee ($0/mes)" : fmt2(m.suiteMes) + "/mes"}</b> · Migración ref.: <b>${fmt2(m.migRef)}</b> ·
+        SecOps (${m.gb} GB/día · ${m.tier}): <b>${fmt2(m.secOpsMes)}/mes</b> · Wiz: <b>${fmt2(m.wizMes)}/mes</b> · CrowdStrike: <b>${fmt2(m.csMes)}/mes</b>.<br>
+        <b>Subtotal Lista Mensual Ref.:</b> ${fmt2(totalListaMes)}/mes · <b>Blindado (+${blind}%):</b> ${fmt2(totalListaMesBlind)}/mes.
+      `;
+
+      document.getElementById('procedimientosResumenBox').innerHTML = `
+        <b>📘 Procedimientos (SOP) y Herramientas de Consultoría:</b><br>
+        • <b>Herramientas:</b> ${tools} · ${ciberTools}.<br>
+        • <b>Migración:</b> ${sopMig}.<br>
+        • <b>Agentes:</b> ${sopAg}.<br>
+        • <b>Ciber/Operación:</b> ${sopCb}.
+      `;
 
       const rows = [
-        ["Google SecOps + Mandiant", `${fmt2(secOpsMes)}/mes (${fmt2(rate)}/GB-año lista)`, "SIEM/SOAR, hunting y respuesta; gobernanza centralizada.", "Identidad, Red, Carga y Respuesta"],
-        ["Wiz", `${fmt2(wizMes)}/mes (ref. ${wiz} cargas)`, "CNAPP multinube, postura, exposición y rutas de riesgo.", "Cloud, Contenedores, Datos e IAM"],
-        ["Fortinet / Palo Alto / Check Point / Barracuda", "Lista por gateway/vCPU/licencia", "NGFW, perímetro, segmentación y WAF/AppSec.", "Perímetro, Red y Aplicaciones"],
-        ["CyberArk / Chrome Enterprise Premium", "Lista por usuario/licencia/topes", "PAM/secretos privilegiados y navegador seguro Zero-Trust.", "Identidad Privilegiada y Endpoint/Web"],
-        ["Checkmarx / GitLab / GitHub", "Lista por asiento/tier/topes", "SAST/SCA, CI/CD, repositorios y gobernanza DevSecOps.", "Código, Pipeline y Gobernanza"],
-        ["Datadog", "Lista por host/ingesta/topes", "Observabilidad APM, métricas, trazas y correlación.", "Aplicaciones, Infraestructura y Logs"]
+        [m.suiteTipo, m.yaPosee ? "Licencia Existente" : "Suscripción Usuario", m.yaPosee ? "$0.00/mes" : `${fmt2(m.suiteMes)}/mes`, sopMig],
+        [`Google SecOps (${m.tier})`, "Ingesta GB / Año", `${fmt2(m.secOpsMes)}/mes (${fmt2(m.rateGB)}/GB-año)`, sopCb],
+        ["Wiz CNAPP", "Por Carga / Cuenta", `${fmt2(m.wizMes)}/mes (ref.)`, "Postura multinube y priorización de riesgos"],
+        ["CrowdStrike Falcon", "Por Endpoint", `${fmt2(m.csMes)}/mes (ref.)`, "Detección y respuesta en endpoints/identidad"],
+        ["Agentes CRM/ERP/BD + ML/MCP", "Consumo / Plataforma", "Según dimensionamiento", sopAg]
       ];
-      document.getElementById('compBody').innerHTML = rows.map(r => `<tr><td class="p-2 font-bold text-violet-950">${r[0]}</td><td class="p-2">${r[1]}</td><td class="p-2">${r[2]}</td><td class="p-2 text-indigo-900 font-medium">${r[3]}</td></tr>`).join('');
-      document.getElementById('recsComerciales').innerHTML = `<b>💼 Viabilidad Comercial y Recomendaciones (${emp}):</b> Evaluar frente a <i>${act}</i> considerando topes de licenciamiento, ingesta real y canalización vía Marketplace de ${nube}.`;
+      document.getElementById('compBody').innerHTML = rows.map(r => `<tr><td class="p-2 font-bold text-violet-950">${r[0]}</td><td class="p-2">${r[1]}</td><td class="p-2 font-semibold text-indigo-900">${r[2]}</td><td class="p-2">${r[3]}</td></tr>`).join('');
 
-      document.getElementById('ingestaKpis').innerHTML = `
-        <div class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-2.5"><div class="text-[10px] font-bold text-emerald-800">Ingesta SecOps</div><b class="text-sm">${gb} GB/día</b><div class="text-[11px]">${fmt2(secOpsMes)}/mes · ${tier}</div></div>
-        <div class="border border-violet-200 bg-violet-50/50 rounded-xl p-2.5"><div class="text-[10px] font-bold text-violet-800">Wiz Multinube</div><b class="text-sm">${wiz} cargas</b><div class="text-[11px]">${fmt2(wizMes)}/mes (ref.)</div></div>
-        <div class="border border-indigo-200 bg-indigo-50/50 rounded-xl p-2.5"><div class="text-[10px] font-bold text-indigo-800">SecOps + Wiz (Ref.)</div><b class="text-sm">${fmt2(secOpsMes+wizMes)}/mes</b><div class="text-[11px]">Integración gradual por fases</div></div>`;
-
-      document.getElementById('recsArquitectura').innerHTML = `<b>🛡️ Arquitectura de Protección e Ingesta (${emp}):</b> Filtrar logs de bajo valor antes de ingerir (${gb} GB/día), correlacionar telemetría de red, identidad y cargas con Wiz, CrowdStrike, Datadog y Google SecOps, y automatizar respuesta SOAR con integración gradual si el cliente aún no cuenta con estas herramientas.`;
-
-      const dCode = `flowchart LR\n  SRC["Fuentes, Suites y ${nube}"] --> ING["Ingesta (${gb} GB/dia)"]\n  ING --> SEC["Google SecOps SIEM SOAR y Mandiant"]\n  SRC --> WIZ["Wiz Postura y Riesgo"]\n  SRC --> NET["Fortinet Palo Alto Check Point Barracuda"]\n  SRC --> IAM["CyberArk Chrome EP Checkmarx GitLab GitHub Datadog"]\n  SEC --> ACT["Proteccion y Respuesta Automatizada"]`;
+      const dCode = `flowchart LR\n  SUITE["${m.suiteTipo} (${m.yaPosee ? 'Existente' : 'Lista'})"] --> AG["Agentes CRM ERP BD APIs MCP ML"]\n  AG --> CIBER["Ciber SecOps Wiz CrowdStrike"]\n  CIBER --> SOP["Procedimientos SOP y TDR en ${nube}"]`;
       await renderMermaid('protSvg', dCode, 'p_' + Date.now());
     }
 
@@ -356,38 +411,15 @@
         const { svg } = await mermaid.render(uid, code.replace(/```mermaid|```/g, '').trim());
         el.innerHTML = svg;
         const s = el.querySelector('svg');
-        if (s) {
-          s.removeAttribute('width');
-          s.removeAttribute('height');
-          s.style.width = '1150px';
-          s.style.maxWidth = 'none';
-          s.style.height = 'auto';
-          s.style.minHeight = '360px';
-          s.style.background = '#fff';
-          s.style.borderRadius = '12px';
-          s.style.padding = '12px';
-        }
+        if (s) { s.removeAttribute('width'); s.removeAttribute('height'); s.style.width = '1150px'; s.style.maxWidth = 'none'; s.style.height = 'auto'; s.style.background = '#fff'; s.style.padding = '12px'; }
       } catch { el.innerHTML = `<pre class="text-red-600">${code}</pre>`; }
     }
 
-    function dlSVG(id, fn) {
-      const s = document.getElementById(id)?.querySelector('svg');
-      if (!s) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([s.outerHTML], { type: 'image/svg+xml' }));
-      a.download = fn;
-      a.click();
-    }
+    function dlSVG(id, fn) { const s = document.getElementById(id)?.querySelector('svg'); if (!s) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s.outerHTML], { type: 'image/svg+xml' })); a.download = fn; a.click(); }
     function dlPNG(id, fn) {
-      const s = document.getElementById(id)?.querySelector('svg');
-      if (!s) return;
+      const s = document.getElementById(id)?.querySelector('svg'); if (!s) return;
       const img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(s)], { type: 'image/svg+xml;charset=utf-8' }));
-      img.onload = () => {
-        const c = document.createElement('canvas'); c.width = 2850; c.height = 1500;
-        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fn; a.click(); URL.revokeObjectURL(url); }, 'image/png', 1.0);
-      };
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 2850; c.height = 1500; const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fn; a.click(); URL.revokeObjectURL(url); }, 'image/png', 1.0); };
       img.src = url;
     }
 
@@ -395,16 +427,13 @@
     function saveCons(d) {
       const s = ctrl(), list = getCons().filter(x => !(x.cliente === d.cliente_detectado && x.titulo === d.titulo_proyecto));
       list.unshift({ id: 'id_' + Date.now(), fecha: new Date().toLocaleString(), cliente: d.cliente_detectado, titulo: d.titulo_proyecto, nube: document.getElementById('nube').value, informe: d });
-      localStorage.setItem(K_CONS, JSON.stringify(list.slice(0, s.maxCons)));
-      renderCons();
+      localStorage.setItem(K_CONS, JSON.stringify(list.slice(0, s.maxCons))); renderCons();
     }
     function renderCons() {
       const q = (document.getElementById('qCons')?.value || '').toLowerCase().trim();
       const all = getCons().filter(x => !q || `${x.cliente} ${x.titulo} ${x.nube}`.toLowerCase().includes(q));
       document.getElementById('cntCons').textContent = `(${all.length})`;
-      document.getElementById('listCons').innerHTML = all.length
-        ? all.map(x => `<div class="flex justify-between items-center p-2 rounded-lg border bg-slate-50"><div class="truncate"><b class="text-violet-950">${x.cliente}</b> · <span class="text-gray-500">${x.fecha}</span><div class="text-[11px] truncate">${x.titulo} (${x.nube})</div></div><div class="flex gap-1"><button onclick="openCons('${x.id}')" class="px-2 py-1 rounded bg-violet-700 text-white text-[11px] font-semibold">Abrir</button><button onclick="delCons('${x.id}')" class="px-2 py-1 rounded border text-red-600 text-[11px]">✕</button></div></div>`).join('')
-        : '<div class="text-gray-400 italic">Sin consultas grabadas.</div>';
+      document.getElementById('listCons').innerHTML = all.length ? all.map(x => `<div class="flex justify-between items-center p-2 rounded-lg border bg-slate-50"><div class="truncate"><b class="text-violet-950">${x.cliente}</b> · <span class="text-gray-500">${x.fecha}</span><div class="text-[11px] truncate">${x.titulo} (${x.nube})</div></div><div class="flex gap-1"><button onclick="openCons('${x.id}')" class="px-2 py-1 rounded bg-violet-700 text-white text-[11px] font-semibold">Abrir</button><button onclick="delCons('${x.id}')" class="px-2 py-1 rounded border text-red-600 text-[11px]">✕</button></div></div>`).join('') : '<div class="text-gray-400 italic">Sin consultas grabadas.</div>';
     }
     async function openCons(id) { const f = getCons().find(x => x.id === id); if (f) { inf = f.informe; await paintInf(inf, false); } }
     function delCons(id) { localStorage.setItem(K_CONS, JSON.stringify(getCons().filter(x => x.id !== id))); renderCons(); }
@@ -413,13 +442,22 @@
     async function generarInforme() {
       if (!ctrl().activo) return alert("El acceso de clientes está deshabilitado por el creador.");
       const s = ctrl();
-      const modulos = Array.from(document.querySelectorAll('#modulosContainer input:checked')).map(cb => cb.value);
-      const agTxt = agentes.map(a => `${a.nombre} (${a.modelo}, ${a.ejecuciones}/día, ${a.conectores})`).join(' | ');
+      const modulosSel = Array.from(document.querySelectorAll('#modulosCombinados input:checked')).map(cb => cb.value);
+      const agTxt = agentes.map(a => `${a.nombre} | ${a.objetivo_teoria} | ${a.practica_ml_mcp} | ${a.ejecuciones}/día`).join(' // ');
+      const detalle = [
+        `Cliente: ${document.getElementById('cli_empresa').value} | Nube: ${document.getElementById('nube').value} | Usuarios: ${document.getElementById('usuarios').value}`,
+        `Suite: ${document.getElementById('suite_tipo').value} (${document.getElementById('suite_estado').value}) | SOP Migración: ${document.getElementById('sop_migracion').value}`,
+        `Agentes CRM/ERP/BD: ${agTxt} | Herramientas: ${document.getElementById('ag_sistemas').value} | SOP Agentes: ${document.getElementById('sop_agentes').value}`,
+        `Ciber/SecOps: ${document.getElementById('gb_dia').value} GB/día (${document.getElementById('secops_tier').value}), Wiz: ${document.getElementById('wiz_cargas').value}, Endpoints: ${document.getElementById('endpoints_count').value}, Marcas: ${document.getElementById('ciber_marcas').value} | SOP Ciber: ${document.getElementById('sop_ciber').value}`,
+        `TDR Licitación: ${document.getElementById('tdr_objeto').value} | Criterios/Comparativa: ${document.getElementById('tdr_criterios').value}`
+      ].join('\n');
+
       const payload = {
-        tipo_escenario: esc,
-        informacion_cliente_libre: `${document.getElementById('cli_empresa').value} | Usuarios: ${document.getElementById('usuarios').value} | Migración: ${document.getElementById('migracion').value} | Ingesta: ${document.getElementById('gb_dia').value} GB/día (${document.getElementById('secops_tier').value}) | Wiz: ${document.getElementById('wiz_cargas').value} | Actual: ${document.getElementById('herramienta_actual').value} | Red/IAM: ${document.getElementById('inf_red').value} | Terceros/MP: ${document.getElementById('terceros_mp').value} | MigraciónDatos: ${document.getElementById('mig_datos').value} | Agentes: ${agTxt}\n${document.getElementById('contexto_extra').value}`,
-        modulos_acoplados: modulos.length ? modulos : ["Módulo Comercial & PPT", "Módulo Arquitectura, Ingesta y Protección", "Informe 7 Secciones"],
+        tipo_escenario: modulosSel.join(' + ') || "Proyecto Combinado Integral",
+        informacion_cliente_libre: detalle,
+        modulos_acoplados: modulosSel.length ? modulosSel : ["Proyecto Combinado Integral"],
         nube_preferida: document.getElementById('nube').value,
+        escenario_competitivo: document.getElementById('tdr_criterios').value,
         servicios_comptech: servs,
         cliente_auth_provider: s.cliente?.prov || "Invitado",
         cliente_email: s.cliente?.mail || ""
@@ -431,8 +469,7 @@
       try {
         const r = await fetch('/api/generar-consultoria-integral', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!r.ok) throw new Error(await r.text());
-        inf = await r.json();
-        await paintInf(inf, true);
+        inf = await r.json(); await paintInf(inf, true);
       } catch (e) { alert("Error: " + e.message); }
       finally { document.getElementById('loaderState').classList.add('hidden'); document.getElementById('btnGen').disabled = false; }
     }
@@ -461,97 +498,27 @@
       ['btnDoc', 'btnMd', 'btnPdf'].forEach(id => document.getElementById(id).classList.remove('hidden'));
     }
 
-    function exportarTdrDoc() {
-      const emp = (document.getElementById('cli_empresa')?.value || "Cliente").trim();
-      const nube = document.getElementById('nube')?.value || "GCP";
-      const obj = document.getElementById('tdr_objetivo')?.value || "";
-      const ent = document.getElementById('tdr_entregables')?.value || "";
-      const sla = document.getElementById('tdr_sla')?.value || "";
-      const com = document.getElementById('tdr_comercial')?.value || "";
-      const blind = +document.getElementById('blindaje')?.value || 15;
-
-      const impl = inf ? fmt(inf.total_implementacion_usd) : "Según tarifario de servicios";
-      const mes = inf ? fmt(inf.total_mensual_usd) + "/mes" : "Según consumo dimensionado";
-      const blindMes = inf ? fmt((inf.total_mensual_usd || 0) * (1 + blind / 100)) + "/mes" : `+${blind}% sobre consumo base`;
-      const resumen = inf ? inf.resumen_ejecutivo_consultoria : (document.getElementById('contexto_extra')?.value || "");
-
-      const incluye = (inf?.alcance_terminos_y_sugerencias?.incluye_en_alcance || ["Levantamiento, diseño, configuración base y plan de ejecución."])
-        .map(x => `<li>${x}</li>`).join("");
-      const excluye = (inf?.alcance_terminos_y_sugerencias?.excluye_del_alcance || ["Desarrollos a medida fuera de alcance o licencias de terceros no contratadas."])
-        .map(x => `<li>${x}</li>`).join("");
-      const prereq = (inf?.alcance_terminos_y_sugerencias?.prerequisitos_cliente || ["Accesos técnicos, validación oportuna y contraparte designada."])
-        .map(x => `<li>${x}</li>`).join("");
-
-      const docHtml = `
-        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-        <head><meta charset='utf-8'><title>TDR Preventa - ${emp}</title></head>
-        <body style="font-family: Calibri, Arial, sans-serif; color: #111827; line-height: 1.45;">
-          <h1 style="color:#4c1d95; margin-bottom:4px;">TÉRMINOS DE REFERENCIA (TDR) · PREVENTA COMPTECH</h1>
-          <p><b>Cliente:</b> ${emp} &nbsp;|&nbsp; <b>Nube / Entorno:</b> ${nube} &nbsp;|&nbsp; <b>Vigencia / Condiciones:</b> ${com}</p>
-          <hr/>
-          <h2>1. Objetivo del TDR y Contexto</h2>
-          <p><b>Objetivo:</b> ${obj}</p>
-          <p><b>Contexto / Alcance Ejecutivo:</b> ${resumen}</p>
-          <h2>2. Entregables y Criterios de Aceptación</h2>
-          <p><b>Entregables:</b> ${ent}</p>
-          <p><b>SLA / Garantía:</b> ${sla}</p>
-          <h2>3. Alcance, Exclusiones y Prerrequisitos</h2>
-          <p><b>Incluye:</b></p><ul>${incluye}</ul>
-          <p><b>Excluye:</b></p><ul>${excluye}</ul>
-          <p><b>Prerrequisitos del Cliente:</b></p><ul>${prereq}</ul>
-          <h2>4. Referencia Económica y Blindaje</h2>
-          <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse; width:100%; font-size:11pt;">
-            <tr style="background:#f3e8ff;"><th>Concepto</th><th>Referencia</th></tr>
-            <tr><td>Implementación / Servicios</td><td>${impl}</td></tr>
-            <tr><td>Consumo Mensual Base</td><td>${mes}</td></tr>
-            <tr><td>Consumo Mensual Blindado (+${blind}%)</td><td>${blindMes}</td></tr>
-          </table>
-          <p style="font-size:10pt; color:#4b5563; margin-top:10px;"><i>Documento editable generado para fines de preventa y ajuste comercial antes de emisión formal.</i></p>
-        </body></html>`;
-
-      const blob = new Blob(["\ufeff" + docHtml], { type: "application/msword" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `TDR-Preventa-${emp.replace(/\s+/g, "-")}.doc`;
-      a.click();
-    }
-
-    function exportarPPT() {
-      const emp = document.getElementById('cli_empresa').value || "Cliente";
+    function exportarTdrLicitacionDoc() {
+      const emp = document.getElementById('cli_empresa').value || "Entidad Pública";
       const nube = document.getElementById('nube').value;
-      const gb = document.getElementById('gb_dia').value;
-      const tier = document.getElementById('secops_tier').value;
+      const obj = document.getElementById('tdr_objeto').value;
+      const crit = document.getElementById('tdr_criterios').value;
+      const m = calcularListaPorMarca();
       const svg = document.getElementById('protSvg')?.innerHTML || "";
-      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:Arial,sans-serif;"><h1>Comptech · Viabilidad Comercial y Protección · ${emp}</h1><h2>1. Comparativa Comercial y Marketplace (${nube})</h2><p>Costos de lista, ingeniería, especificaciones, cobertura, gobernanza y nivel de protección por capa para Fortinet, Palo Alto, Check Point, CyberArk, Checkmarx, Barracuda, Chrome Enterprise Premium, Google SecOps, Mandiant, Wiz, Datadog, GitLab y GitHub.</p><h2>2. Ingesta SecOps (${gb} GB/día · ${tier}) y Arquitectura de Protección</h2><div>${svg}</div></body></html>`;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-powerpoint' }));
-      a.download = `Presentacion-Comptech-${emp.replace(/\s+/g, '-')}.ppt`;
-      a.click();
+      const sops = `<p><b>Migración:</b> ${document.getElementById('sop_migracion').value}</p><p><b>Agentes:</b> ${document.getElementById('sop_agentes').value}</p><p><b>Ciber/Operación:</b> ${document.getElementById('sop_ciber').value}</p>`;
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:Arial,sans-serif;"><h1>TÉRMINOS DE REFERENCIA (TDR) PARA LICITACIÓN · ${emp}</h1><p><b>Nube:</b> ${nube} | <b>Suite:</b> ${m.suiteTipo} (${m.suiteEst})</p><h2>1. Objeto</h2><p>${obj}</p><h2>2. Criterios, Herramientas y Comparativa</h2><p>${crit}</p><p><b>Herramientas:</b> ${document.getElementById('ag_sistemas').value} · ${document.getElementById('ciber_marcas').value}</p><h2>3. Procedimientos (SOP)</h2>${sops}<h2>4. Diagrama de Arquitectura</h2><div>${svg}</div><h2>5. Costos Referenciales por Lista</h2><p>SecOps (${m.gb} GB/día · ${m.tier}): ${fmt2(m.secOpsMes)}/mes | Wiz: ${fmt2(m.wizMes)}/mes | CrowdStrike: ${fmt2(m.csMes)}/mes | Suite: ${m.yaPosee ? "Ya posee" : fmt2(m.suiteMes) + "/mes"}.</p></body></html>`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })); a.download = `TDR-Licitacion-${emp.replace(/\s+/g,'-')}.doc`; a.click();
     }
-
-    function exportarDoc() {
-      if (!inf) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['\ufeff' + `<html><body><h1>${inf.titulo_proyecto}</h1><p>${inf.resumen_ejecutivo_consultoria}</p></body></html>`], { type: 'application/msword' }));
-      a.download = `Informe-${inf.cliente_detectado}.doc`;
-      a.click();
+    function exportarPPT() {
+      const emp = document.getElementById('cli_empresa').value || "Cliente", nube = document.getElementById('nube').value;
+      const svg = document.getElementById('protSvg')?.innerHTML || "";
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:Arial,sans-serif;"><h1>Comptech · Arquitectura, Herramientas, Procedimientos y Comparativa · ${emp}</h1><p><b>Nube:</b> ${nube}</p><div>${svg}</div></body></html>`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-powerpoint' })); a.download = `Presentacion-Comptech-${emp.replace(/\s+/g,'-')}.ppt`; a.click();
     }
+    function exportarDoc() { if (!inf) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + `<html><body><h1>${inf.titulo_proyecto}</h1><p>${inf.resumen_ejecutivo_consultoria}</p></body></html>`], { type: 'application/msword' })); a.download = `Informe-${inf.cliente_detectado}.doc`; a.click(); }
+    function exportarMd() { if (!inf) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`# ${inf.titulo_proyecto}\n\n${inf.resumen_ejecutivo_consultoria}`], { type: 'text/markdown' })); a.download = `Informe-${inf.cliente_detectado}.md`; a.click(); }
 
-    function exportarMd() {
-      if (!inf) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([`# ${inf.titulo_proyecto}\n\n${inf.resumen_ejecutivo_consultoria}`], { type: 'text/markdown' }));
-      a.download = `Informe-${inf.cliente_detectado}.md`;
-      a.click();
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      paintAgentes();
-      paintServs();
-      renderCons();
-      recalcular();
-      paintBadge();
-    });
+    document.addEventListener('DOMContentLoaded', () => { paintAgentes(); paintServs(); renderCons(); recalcularTodo(); paintBadge(); });
   </script>
 </body>
 </html>
