@@ -1,18 +1,9 @@
 import os
 from datetime import datetime
-from sqlalchemy import (
-    Column,
-    DateTime,
-    ForeignKey,
-    Integer,
-    String,
-    Boolean,
-    create_engine,
-)
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./comptech-arquitecto-interactivo.db")
-
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -30,12 +21,7 @@ class Empresa(Base):
     fecha_vencimiento = Column(DateTime, nullable=True)
     creada_en = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    usuarios = relationship(
-        "Usuario",
-        back_populates="empresa",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
+    usuarios = relationship("Usuario", back_populates="empresa", cascade="all, delete-orphan", passive_deletes=True)
 
 
 class Usuario(Base):
@@ -44,7 +30,7 @@ class Usuario(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(180), unique=True, nullable=False, index=True)
     nombre = Column(String(160), nullable=False)
-    rol = Column(String(32), default="consultor", nullable=False)  # super_admin | admin_cliente | consultor
+    rol = Column(String(32), default="consultor", nullable=False)
     empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     creado_en = Column(DateTime, default=datetime.utcnow, nullable=False)
