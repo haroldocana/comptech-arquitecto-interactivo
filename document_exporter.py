@@ -122,9 +122,10 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         "5. Comparativa de Nubes Públicas y TDR / Licitación",
         "6. Análisis Competitivo y Ventaja Comercial",
         "7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)",
-        "8. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
-        "9. Auditoría y Ratificación Costo-Beneficio",
-        "10. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
+        "8. Estándares Corporativos de Entrega (RACI, SIB/Normativa, Capacitación, Hypercare y Paquete)",
+        "9. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
+        "10. Auditoría y Ratificación Costo-Beneficio",
+        "11. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
     ]:
         doc.add_paragraph(item, style="List Number")
 
@@ -251,8 +252,47 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             cells[2].text = str(f.get("actividades_clave", ""))
             cells[3].text = str(f.get("criterio_salida", ""))
 
-    doc.add_heading("8. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico", level=1)
-    doc.add_heading("8.1 Diagrama de Arquitectura", level=2)
+    est_corp = prop.get("estandares_corporativos_entrega") or {}
+    if est_corp:
+        doc.add_heading("8. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", level=1)
+        if est_corp.get("alineacion_normativa_y_sib"):
+            p_sib = doc.add_paragraph()
+            p_sib.add_run("Alineación Normativa y SIB Guatemala (ISO 27001, NIST, PCI-DSS): ").bold = True
+            p_sib.add_run(str(est_corp.get("alineacion_normativa_y_sib")))
+        if est_corp.get("gestion_cambio_y_capacitacion"):
+            p_cap = doc.add_paragraph()
+            p_cap.add_run("Gestión del Cambio y Capacitación: ").bold = True
+            p_cap.add_run(str(est_corp.get("gestion_cambio_y_capacitacion")))
+        if est_corp.get("hypercare_post_implementacion"):
+            p_hyp = doc.add_paragraph()
+            p_hyp.add_run("Soporte Post-Implementación (Hypercare 15-30 días): ").bold = True
+            p_hyp.add_run(str(est_corp.get("hypercare_post_implementacion")))
+        if est_corp.get("paquete_de_entrega"):
+            p_paq = doc.add_paragraph()
+            p_paq.add_run("Paquete de Entrega (PDF, Presentación, Excel/CSV): ").bold = True
+            p_paq.add_run(str(est_corp.get("paquete_de_entrega")))
+
+        raci_rows = est_corp.get("matriz_raci_por_fase") or []
+        if raci_rows:
+            doc.add_heading("8.1 Matriz RACI por Fase", level=2)
+            tbl_raci = doc.add_table(rows=1, cols=4)
+            tbl_raci.style = "Table Grid"
+            for idx, h in enumerate([
+                "Fase / Hito",
+                "Consultor (R/A)",
+                "Cliente (C/I)",
+                "Fabricante (S)",
+            ]):
+                tbl_raci.rows[0].cells[idx].text = h
+            for rc in raci_rows:
+                cells = tbl_raci.add_row().cells
+                cells[0].text = str(rc.get("fase_o_hito", ""))
+                cells[1].text = str(rc.get("consultor_r_a", ""))
+                cells[2].text = str(rc.get("cliente_c_i", ""))
+                cells[3].text = str(rc.get("fabricante_s", ""))
+
+    doc.add_heading("9. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico", level=1)
+    doc.add_heading("9.1 Diagrama de Arquitectura", level=2)
     mermaid_arq = prop.get("diagrama_mermaid") or ""
     png_arq = mermaid_a_png_bytes(mermaid_arq, "arquitectura")
     if png_arq:
@@ -261,7 +301,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         doc.add_paragraph("Diagrama Mermaid de Arquitectura (referencia):")
         doc.add_paragraph(mermaid_arq)
 
-    doc.add_heading("8.2 Diagrama de Flujo de Procesos y Procedimientos", level=2)
+    doc.add_heading("9.2 Diagrama de Flujo de Procesos y Procedimientos", level=2)
     mermaid_flujo = prop.get("diagrama_flujo_mermaid") or ""
     png_flujo = mermaid_a_png_bytes(mermaid_flujo, "flujo")
     if png_flujo:
@@ -272,7 +312,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     arte_sp = prop.get("arte_y_diagramas_specs") or {}
     if arte_sp:
-        doc.add_heading("8.3 Validación de Arte, Prompt Maestro Visual y Regla de Mejora", level=2)
+        doc.add_heading("9.3 Validación de Arte, Prompt Maestro Visual y Regla de Mejora", level=2)
         p_arte = doc.add_paragraph()
         p_arte.add_run("Autocrítica y Validación: ").bold = True
         p_arte.add_run(str(arte_sp.get("validacion_autocritica", "")))
@@ -283,7 +323,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     aud = prop.get("auditoria_y_ratificacion") or {}
     if aud:
-        doc.add_heading("9. Auditoría y Ratificación Costo-Beneficio", level=1)
+        doc.add_heading("10. Auditoría y Ratificación Costo-Beneficio", level=1)
         p_aud = doc.add_paragraph()
         p_aud.add_run("Estado de Auditoría: ").bold = True
         p_aud.add_run(str(aud.get("estado_auditoria", "")))
@@ -298,10 +338,10 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
 
-    doc.add_heading("10. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
+    doc.add_heading("11. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
-        doc.add_heading("10.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
+        doc.add_heading("11.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
         tbl_tco_m = doc.add_table(rows=1, cols=5)
         tbl_tco_m.style = "Table Grid"
         for idx, h in enumerate([
@@ -322,7 +362,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     herramientas = prop.get("desglose_herramientas_y_soporte") or []
     if herramientas:
-        doc.add_heading("10.2 Consumo y Licenciamiento por Herramienta", level=2)
+        doc.add_heading("11.2 Consumo y Licenciamiento por Herramienta", level=2)
         tbl_h = doc.add_table(rows=1, cols=7)
         tbl_h.style = "Table Grid"
         for idx, h in enumerate([
@@ -347,7 +387,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     fases_inv = prop.get("inversion_por_fase_punta_a_punta") or []
     if fases_inv:
-        doc.add_heading("10.3 Inversión de Implementación por Fase (Metodología Punta a Punta)", level=2)
+        doc.add_heading("11.3 Inversión de Implementación por Fase (Metodología Punta a Punta)", level=2)
         tbl_fp = doc.add_table(rows=1, cols=5)
         tbl_fp.style = "Table Grid"
         for idx, h in enumerate([
@@ -529,23 +569,64 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
         story.append(Paragraph(linea_f, body))
 
+    est_corp = prop.get("estandares_corporativos_entrega") or {}
+    if est_corp:
+        story.append(Paragraph("7. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", h1))
+        if est_corp.get("alineacion_normativa_y_sib"):
+            story.append(
+                Paragraph(
+                    f"<b>Alineación Normativa y SIB Guatemala (ISO 27001, NIST, PCI-DSS):</b> "
+                    f"{escape(str(est_corp.get('alineacion_normativa_y_sib')))}",
+                    body,
+                )
+            )
+        if est_corp.get("gestion_cambio_y_capacitacion"):
+            story.append(
+                Paragraph(
+                    f"<b>Gestión del Cambio y Capacitación:</b> {escape(str(est_corp.get('gestion_cambio_y_capacitacion')))}",
+                    body,
+                )
+            )
+        if est_corp.get("hypercare_post_implementacion"):
+            story.append(
+                Paragraph(
+                    f"<b>Hypercare Post-Implementación (15-30 días):</b> {escape(str(est_corp.get('hypercare_post_implementacion')))}",
+                    body,
+                )
+            )
+        if est_corp.get("paquete_de_entrega"):
+            story.append(
+                Paragraph(
+                    f"<b>Paquete de Entrega:</b> {escape(str(est_corp.get('paquete_de_entrega')))}",
+                    body,
+                )
+            )
+        for rc in est_corp.get("matriz_raci_por_fase") or []:
+            linea_rc = (
+                f"<b>{escape(str(rc.get('fase_o_hito', '')))}:</b> "
+                f"Consultor (R/A): {escape(str(rc.get('consultor_r_a', '')))} | "
+                f"Cliente (C/I): {escape(str(rc.get('cliente_c_i', '')))} | "
+                f"Fabricante (S): {escape(str(rc.get('fabricante_s', '')))}"
+            )
+            story.append(Paragraph(linea_rc, body))
+
     png_arq = mermaid_a_png_bytes(prop.get("diagrama_mermaid") or "", "arquitectura")
     if png_arq:
-        story.append(Paragraph("7. Diagrama de Arquitectura", h1))
+        story.append(Paragraph("8. Diagrama de Arquitectura", h1))
         story.append(Paragraph("Arquitectura de componentes, IA/ML, ciber, backup/nube, migración y OT/IoT", h2))
         story.append(RLImage(BytesIO(png_arq), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     png_flujo = mermaid_a_png_bytes(prop.get("diagrama_flujo_mermaid") or "", "flujo")
     if png_flujo:
-        story.append(Paragraph("8. Diagrama de Flujo de Procesos y Procedimientos", h1))
+        story.append(Paragraph("9. Diagrama de Flujo de Procesos y Procedimientos", h1))
         story.append(Paragraph("Flujo operativo, decisiones y controles", h2))
         story.append(RLImage(BytesIO(png_flujo), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     arte_sp = prop.get("arte_y_diagramas_specs") or {}
     if arte_sp:
-        story.append(Paragraph("9. Dirección de Arte Técnico, Prompt Maestro Visual y Regla de Mejora", h1))
+        story.append(Paragraph("10. Dirección de Arte Técnico, Prompt Maestro Visual y Regla de Mejora", h1))
         story.append(Paragraph(f"<b>Autocrítica y Validación:</b> {escape(str(arte_sp.get('validacion_autocritica', '')))}", body))
         story.append(
             Paragraph(
@@ -557,7 +638,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     aud = prop.get("auditoria_y_ratificacion") or {}
     if aud:
-        story.append(Paragraph("10. Auditoría y Ratificación Costo-Beneficio", h1))
+        story.append(Paragraph("11. Auditoría y Ratificación Costo-Beneficio", h1))
         story.append(Paragraph(f"<b>Estado:</b> {escape(str(aud.get('estado_auditoria', '')))}", body))
         story.append(Paragraph(f"<b>Evaluación Anti-Exageración:</b> {escape(str(aud.get('evaluacion_anti_exageracion', '')))}", body))
         story.append(Paragraph(f"<b>Ratificación de Implementación:</b> {escape(str(aud.get('ratificacion_esquema_implementacion', '')))}", body))
@@ -566,7 +647,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
 
-    story.append(Paragraph("11. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
+    story.append(Paragraph("12. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
         story.append(Paragraph("Tabla TCO (Metodología FinOps / TBM en Implementación)", h2))
