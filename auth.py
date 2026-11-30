@@ -75,8 +75,7 @@ async def intercambiar_codigo_google(code: str) -> dict:
         )
         if token_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Error intercambiando código con Google.")
-        token_data = token_resp.json()
-        access_token = token_data.get("access_token")
+        access_token = token_resp.json().get("access_token")
         if not access_token:
             raise HTTPException(status_code=401, detail="Google no devolvió access_token.")
 
@@ -91,14 +90,9 @@ async def intercambiar_codigo_google(code: str) -> dict:
     email = (info.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="La cuenta de Google no proporcionó correo electrónico.")
-    return {
-        "email": email,
-        "nombre": info.get("name") or email.split("@")[0],
-        "provider": "google",
-    }
+    return {"email": email, "nombre": info.get("name") or email.split("@")[0], "provider": "google"}
 
 
-# Estructura modular lista para Microsoft Entra ID (OIDC)
 def construir_url_microsoft_auth(state: str) -> str:
     if not MS_CLIENT_ID:
         raise HTTPException(status_code=501, detail="Microsoft Entra ID aún no configurado en .env")
@@ -136,20 +130,10 @@ async def intercambiar_codigo_microsoft(code: str) -> dict:
         )
         me = me_resp.json()
     email = (me.get("mail") or me.get("userPrincipalName") or "").strip().lower()
-    return {
-        "email": email,
-        "nombre": me.get("displayName") or email.split("@")[0],
-        "provider": "microsoft",
-    }
+    return {"email": email, "nombre": me.get("displayName") or email.split("@")[0], "provider": "microsoft"}
 
 
 def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, str, Usuario | None]:
-    """
-    Valida el acceso del usuario antes de emitir sesión:
-    1. Si es SUPER_ADMIN_EMAIL -> entra automáticamente como super_admin.
-    2. Si no existe en usuarios -> no autorizado.
-    3. Si usuario.is_active es False o empresa.estado_pago es False -> suspendido/deshabilitado.
-    """
     normal_email = (email or "").strip().lower()
     super_email = get_super_admin_email()
 
