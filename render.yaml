@@ -24,6 +24,6 @@ services:
       - key: GOOGLE_REDIRECT_URI
         value: https://comptech-arquitecto-interactivo.onrender.com/auth/google/callback
       - key: SUPER_ADMIN_EMAIL
-        sync: false
+        value: haroldocana@comptech.lat
       - key: DATABASE_URL
         value: sqlite:///./comptech-arquitecto-interactivo.db
