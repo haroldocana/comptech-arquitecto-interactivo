@@ -62,6 +62,29 @@ class FaseEntrega(BaseModel):
     criterio_salida: str = Field(description="Entregables de cierre y criterio de aprobación")
 
 
+class FilaRACIItem(BaseModel):
+    fase_o_hito: str
+    consultor_r_a: str = Field(description="Responsable / Aprobador técnico por parte del Consultor")
+    cliente_c_i: str = Field(description="Consultado / Informado por parte del Cliente")
+    fabricante_s: str = Field(description="Soporte especializado / escalamiento por parte del Fabricante")
+
+
+class EstandaresCorporativosEntrega(BaseModel):
+    matriz_raci_por_fase: List[FilaRACIItem] = Field(default_factory=list)
+    alineacion_normativa_y_sib: str = Field(
+        description="Alineación con ISO 27001, NIST, PCI-DSS y Normativas SIB Guatemala (gestión de riesgos tecnológicos y continuidad operativa)"
+    )
+    gestion_cambio_y_capacitacion: str = Field(
+        description="Horas de transferencia de conocimiento, workshops para administradores TI y guías rápidas para usuarios finales"
+    )
+    hypercare_post_implementacion: str = Field(
+        description="15 a 30 días de acompañamiento intensivo post-producción antes de transicionar a servicios gestionados (MSP)"
+    )
+    paquete_de_entrega: str = Field(
+        description="Estructura para Informe Maestro (PDF), Resumen Ejecutivo (Presentación) y Matriz Financiera (Excel/CSV)"
+    )
+
+
 class InversionFasePuntaAPuntaItem(BaseModel):
     fase_numero_y_nombre: str = Field(
         description="FASE 1 a FASE 5 de la metodología Punta a Punta"
@@ -206,6 +229,7 @@ class PropuestaConsultoriaJSON(BaseModel):
     flujo_procesos_y_entrega: List[FaseEntrega]
     inversion_por_fase_punta_a_punta: List[InversionFasePuntaAPuntaItem]
     tabla_tco_metodologia: List[FilaTCOMetodologiaItem]
+    estandares_corporativos_entrega: EstandaresCorporativosEntrega
     diagrama_mermaid: str = Field(
         description="Diagrama de arquitectura en Mermaid.js (flowchart LR o graph TD) con classDef semántico y sin ```"
     )
@@ -233,14 +257,19 @@ RESTRICCIÓN DE PORTAFOLIO (ESTRICTA):
 - EN EL ANÁLISIS COMPETITIVO ('analisis_competitivo_y_ventaja_comercial'): SÍ puedes y debes comparar la solución elegida del catálogo oficial frente a la competencia externa que el cliente mencione o evalúe en esa categoría, explicando ventajas, beneficios y por qué es mejor la opción recomendada.
 
 Genera la respuesta completa en español bajo estas reglas:
-1. Metodología TCO de Mercado en el Proceso de Implementación:
-   - Aplica el marco TCO holístico + FinOps (Inform -> Modelar TCO -> Optimize -> Operate) y TBM dentro de 'proceso_explicativo_implementacion' y en 'tabla_tco_metodologia'.
-   - Asegura que 'tabla_tco_metodologia' desglose los pilares del horizonte (implementación, consumo/licenciamiento, soporte/seguridad/respaldo y TCO global) con su metodología de aplicación durante la implementación, fórmula/métrica, monto en USD y control anti-exageración.
-2. Tarifario Oficial de Consultoría (Fase 0 - Guatemala / Centroamérica):
+1. Estándares Corporativos de Entrega (Mercado Guatemala / Centroamérica) en 'estandares_corporativos_entrega':
+   - 'matriz_raci_por_fase': responsabilidades explícitas entre Consultor (R/A), Cliente (C/I) y Fabricante (S) por cada fase/hito.
+   - 'alineacion_normativa_y_sib': cómo la arquitectura aporta a ISO 27001, NIST, PCI-DSS y Normativas SIB Guatemala (gestión de riesgos tecnológicos y continuidad operativa), además del marco normativo ISO.
+   - 'gestion_cambio_y_capacitacion': horas de transferencia de conocimiento, workshops para administradores TI y guías rápidas para usuarios finales.
+   - 'hypercare_post_implementacion': 15 a 30 días de acompañamiento intensivo posterior al paso a producción antes de transicionar a servicios gestionados (MSP).
+   - 'paquete_de_entrega': estructurado para Informe Maestro (PDF), Resumen Ejecutivo (Presentación) y Matriz Financiera (Excel/CSV).
+2. Metodología TCO de Mercado en el Proceso de Implementación:
+   - Aplica el marco TCO holístico + FinOps (Inform -> Modelar TCO -> Optimize -> Operate) y TBM en 'proceso_explicativo_implementacion' y 'tabla_tco_metodologia'.
+3. Tarifario Oficial de Consultoría (Fase 0 - Guatemala / Centroamérica):
    - Completa 'tarifario_fase0_diagnostico' indicando el tramo correspondiente al cliente (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles) y la acreditación opcional hasta el 50% al adjudicar la implementación completa.
-3. Metodología Punta a Punta (5 Fases), VMware Cloud-Native (GCVE, VMC, AVS), Bases de Datos (SQL, MongoDB, Firestore), Migración, Respaldo (MSP360 + Wasabi) y Telemetría/Agentes Autónomos.
-4. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
-5. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+4. Metodología Punta a Punta (5 Fases), VMware Cloud-Native (GCVE, VMC, AVS), Bases de Datos (SQL, MongoDB, Firestore), Migración, Respaldo (MSP360 + Wasabi) y Telemetría/Agentes Autónomos.
+5. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
+6. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -264,7 +293,7 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
                 '  F1["Fase 1: Diseño y Base"]:::azul --> F2["Fase 2: Ciber y SecOps"]:::ambar\n'
                 '  F2 --> F3["Fase 3: Nube BD y Wasabi"]:::indigos\n'
                 '  F3 --> F4["Fase 4: Migración y Agentes"]:::azul\n'
-                '  F4 --> F5["Fase 5: DRP y Monday.com"]:::verde\n'
+                '  F4 --> F5["Fase 5: DRP y Hypercare"]:::verde\n'
                 "  F5 -.-> F1"
             )
         else:
