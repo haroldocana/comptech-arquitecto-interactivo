@@ -53,7 +53,7 @@ class ProcedimientoOperativoItem(BaseModel):
 class HerramientaCostoItem(BaseModel):
     herramienta_o_servicio: str
     modulo_y_nube: str = Field(
-        description="Indica el módulo (1 a 6), componente ML/IA/Ciber/DevSecOps/Observabilidad y nube"
+        description="Indica el módulo, componente ML/IA/Ciber/Backup/Migración/OT-IoT y nube"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -100,6 +100,20 @@ class AnalisisCompetitivoComercial(BaseModel):
     recomendacion_comercial_final: str
 
 
+class AuditoriaBrechasDescubierto(BaseModel):
+    supuestos_y_datos_faltantes: str = Field(
+        description="Datos base asumidos o faltantes para dimensionar (usuarios, endpoints, TB, logs, sensores)"
+    )
+    factores_al_descubierto: List[str] = Field(
+        default_factory=list,
+        description="Brechas críticas según módulos elegidos (ej. migración sin MSP360+Wasabi, endpoints sin SecOps, nube sin Wiz, redes OT/IoT sin segmentación o 4G/5G failover)"
+    )
+    recomendaciones_priorizadas: List[str] = Field(
+        default_factory=list,
+        description="Acciones priorizadas para cerrar brechas y aplicar reglas como 3-2-1-1-0 y retención mínima de 90 días en Wasabi"
+    )
+
+
 class AuditoriaRatificacionSolucion(BaseModel):
     estado_auditoria: str = Field(description="Ratificada | Ajustada por Optimización Costo-Beneficio")
     evaluacion_anti_exageracion: str = Field(
@@ -139,6 +153,7 @@ class PropuestaConsultoriaJSON(BaseModel):
     procedimientos_operativos: List[ProcedimientoOperativoItem]
     tdr_y_comparativa_licitacion: List[MatrizComparativaItem]
     analisis_competitivo_y_ventaja_comercial: AnalisisCompetitivoComercial
+    auditoria_de_brechas: AuditoriaBrechasDescubierto
     marco_normativo_iso: List[ControlISOItem]
     flujo_procesos_y_entrega: List[FaseEntrega]
     diagrama_mermaid: str = Field(
@@ -159,28 +174,20 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Empresarial Principal, Director de Arte Técnico y Arquitecto de Diagramas, Especialista en Ciberseguridad/SecOps, Ingeniero de IA/Machine Learning/Datos/DevSecOps/Observabilidad, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
+Eres Arquitecto Principal de Ciberseguridad, Nube y Preventa TI, Director de Arte Técnico y Arquitecto de Diagramas, Especialista en Migración Cloud, Backup/DR, Telemetría OT/IoT y Sistemas Agénticos, Auditor FinOps/TDR y Consultor Comercial Senior en comptech-arquitecto-interactivo.
 Genera una consultoría completa, moderna, realista y proporcionada en español bajo estas reglas:
-1. Dirección de Arte y Diagramas (Guía de Estilo V1.0):
-   - Etiquetas de nodos en Mermaid breves (3 a 5 palabras) y sin caracteres especiales conflictivos dentro de comillas dobles.
-   - Aplica paleta semántica mediante classDef en ambos diagramas Mermaid:
-     * azul: fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A
-     * ambar: fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A
-     * verde: fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A
-     * coral: fill:#FEF2F2,stroke:#EF4444,stroke-width:2px,color:#0F172A
-     * indigos: fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A
-   - Usa flechas definidas y líneas punteadas (linkStyle ... stroke-dasharray: 5 5) para bucles de retroalimentación o auditoría sin cruces innecesarios.
-   - En 'arte_y_diagramas_specs', documenta la autocrítica de calidad, entrega el 'prompt_maestro_infografia_ingles' en inglés y sugiere una 'regla_mejora_sugerida'.
-2. Tecnología de Punta y Machine Learning Transversal:
-   - Integra ML y capacidades agénticas de vanguardia (modelos fundacionales/multimodales, MCP/APIs, RAG híbrido, ML predictivo/clasificación/forecasting, detección de anomalías y drift con ML/LLMOps, evaluación automatizada y guardrails) en toda la solución.
-3. Ciberseguridad, DevSecOps y Observabilidad:
-   - Incluye con el mismo rigor de implementación, procedimientos y costos: SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, GitLab y Datadog cuando aplique.
-4. Comparativa de las 3 Nubes Públicas + Análisis Competitivo:
-   - Incluye AWS, Google Cloud (GCP) y Microsoft Azure en 'tdr_y_comparativa_licitacion' y completa 'analisis_competitivo_y_ventaja_comercial'.
-5. Costos por Cada Herramienta y Totales Globales + Auditoría Anti-Exageración:
-   - Calcula subtotal_horizonte_usd = costo_implementacion_usd + ((costo_consumo_mensual_usd + costo_soporte_mensual_usd) * horizonte_meses).
-   - Completa 'auditoria_y_ratificacion' evitando exageraciones y eligiendo siempre la mejor opción costo-beneficio con su justificación.
-6. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+1. Módulos de Conocimiento Especializados:
+   - Ciberseguridad: Google SecOps (Chronicle SIEM/SOAR, ingesta GB/día o usuarios, 12m retención), Mandiant (Threat Intelligence & Incident Response, retainer/horas), Wiz (CNAPP agentless, CSPM/CWPP, workloads/contenedores/buckets/PaaS), CrowdStrike Falcon (NGAV/EDR/XDR/Overwatch/Identity Protection; despliegue piloto 5-10% en detección 7-14 días -> tuning -> prevención masiva), más Chrome Enterprise Premium, GitLab y Datadog cuando aplique.
+   - Infraestructura y Backup: MSP360 (agentes/usuarios SaaS M365/Workspace/servidores/endpoints/DR) + Wasabi Hot Cloud Storage ($/TB/mes, mínimo 1 TB, retención mínima 90 días, 0 cargos por egress o API, Object Lock inmutable en modo Compliance/Governance y regla 3-2-1-1-0).
+   - Migración Cloud: Bidireccional Microsoft 365 <-> Google Workspace (equivalencia Básico/Estándar/Avanzado/Enterprise; fases de descubrimiento, coexistencia DNS/MX/SPF/DKIM/DMARC con TTL 300s, migración delta y advertencia de que licencias base no incluyen respaldo de terceros).
+   - Telemetría OT/IoT, Seguridad Física y Sistemas Agénticos: Agua (caudalímetros, presión, nivel, pH/cloro/turbidez, fugas; LoRaWAN/NB-IoT/Modbus/MQTT), Energía (analizadores, kWh/factor potencia/armónicos, UPS/plantas/solar; Modbus/BACnet/SNMP/MQTT), Seguridad Física (CCTV Edge AI, VMS, biometría/RFID, accesos, NVR + Wasabi) y Agentes IA autónomos (operaciones agua/energía, seguridad física, convergencia IT/OT, segmentación de red y failover celular 4G/5G).
+2. Flujo de Trabajo Obligatorio:
+   - Detección de alcance, supuestos/datos faltantes y dimensionamiento por módulo/herramienta.
+   - Auditoría de Brechas ("Factores al Descubierto") en 'auditoria_de_brechas' con riesgos no cubiertos y recomendaciones priorizadas.
+   - Comparativa de las 3 nubes públicas (AWS, Google Cloud, Microsoft Azure) + Análisis Competitivo y Ventaja Comercial.
+   - Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos concisos (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' (autocrítica, Prompt Maestro en inglés y Regla de Mejora).
+   - Costos por cada herramienta y totales globales + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
+3. Marco Normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -201,21 +208,20 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart TD\n"
-                '  IN["Solicitud y Contexto"]:::azul --> ML1["Predicción y Clasificación ML"]:::azul\n'
-                '  ML1 --> SEC["Controles Ciber y SecOps"]:::ambar\n'
-                '  SEC --> VAL{"¿Validación Aprobada?"}:::indigos\n'
-                '  VAL -->|"Sí"| EXEC["Ejecución y Observabilidad"]:::verde\n'
-                '  VAL -->|"No"| CORR["Ajuste y Retorno"]:::coral\n'
-                "  CORR -.-> IN"
+                '  IN["Alcance y Supuestos Base"]:::azul --> DIM["Dimensionamiento y Costos"]:::azul\n'
+                '  DIM --> BRE{"¿Brechas Detectadas?"}:::ambar\n'
+                '  BRE -->|"Sí"| MIT["MSP360 Wasabi y Controles"]:::coral\n'
+                '  BRE -->|"No"| AUD["Auditoría Costo-Beneficio"]:::verde\n'
+                '  MIT --> AUD\n'
+                "  AUD -.-> DIM"
             )
         else:
             txt = (
                 "flowchart LR\n"
-                '  USR["Usuarios y Chrome EP"]:::ambar --> GW["API y Zero Trust"]:::azul\n'
-                '  GW --> IA["Agentes IA y Modelos ML"]:::azul\n'
-                '  IA --> DAT["Datos, MCP y Nube"]:::indigos\n'
-                '  DAT --> SEC["Wiz, CrowdStrike y Datadog"]:::verde\n'
-                "  SEC -.-> IA"
+                '  EDGE["Endpoints, OT/IoT y M365/GW"]:::ambar --> SEC["CrowdStrike, Wiz y SecOps"]:::azul\n'
+                '  SEC --> IA["Agentes IA y ML Predictivo"]:::indigos\n'
+                '  IA --> BKP["MSP360 y Wasabi Inmutable"]:::verde\n'
+                "  SEC -.-> EDGE"
             )
     if "classDef azul" not in txt:
         txt += (
