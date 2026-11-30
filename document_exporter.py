@@ -765,13 +765,19 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     aud = prop.get("auditoria_y_ratificacion") or {}
     if aud:
         story.append(Paragraph("12. Auditoría y Ratificación Costo-Beneficio", h1))
-        story.append(Paragraph(f"<b>Estado:</b> {escape(str(aud.get('estado_auditoria', '')))}", body))
-        story.append(Paragraph(f"<b>Evaluación Anti-Exageración:</b> {escape(str(aud.get('evaluacion_anti_exageracion', '')))}", body))
-        story.append(Paragraph(f"<b>Ratificación de Implementación:</b> {escape(str(aud.get('ratificacion_esquema_implementacion', '')))}", body))
-        story.append(Paragraph(f"<b>Opción Elegida (Mejor Costo-Beneficio):</b> {escape(str(aud.get('opcion_elegida_mejor_costo_beneficio', '')))}", body))
-        story.append(Paragraph(f"<b>Por Qué se Elige:</b> {escape(str(aud.get('por_que_se_elige', '')))}", body))
+        p_aud = doc.add_paragraph()
+        p_aud.add_run("Estado de Auditoría: ").bold = True
+        p_aud.add_run(str(aud.get("estado_auditoria", "")))
+        p_aud.add_run("\nEvaluación Anti-Exageración: ").bold = True
+        p_aud.add_run(str(aud.get("evaluacion_anti_exageracion", "")))
+        p_aud.add_run("\nRatificación de Implementación: ").bold = True
+        p_aud.add_run(str(aud.get("ratificacion_esquema_implementacion", "")))
+        p_aud.add_run("\nOpción Elegida (Mejor Costo-Beneficio): ").bold = True
+        p_aud.add_run(str(aud.get("opcion_elegida_mejor_costo_beneficio", "")))
+        p_aud.add_run("\nPor Qué se Elige: ").bold = True
+        p_aud.add_run(str(aud.get("por_que_se_elige", "")))
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
-            story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
+            doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
 
     story.append(Paragraph("13. Tabla TCO Metodológica, Herramientas, Fases y TCO Base / Blindado (+15%)", h1))
     filas_tco = prop.get("tabla_tco_metodologia") or []
