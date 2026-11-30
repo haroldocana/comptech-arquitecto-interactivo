@@ -18,7 +18,7 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-indigo-950 text-white font-bold flex items-center justify-center">C</div>
         <div>
-          <div class="text-sm font-bold">comptech-arquitecto-interactivo · Consultoría IA</div>
+          <div class="text-sm font-bold">comptech-arquitecto-interactivo · Consultoría IA y ML</div>
           <div class="text-xs text-slate-500" id="sesionInfo">Verificando sesión...</div>
         </div>
       </div>
@@ -36,14 +36,14 @@
     <section class="lg:col-span-5 panel shadow-sm space-y-4 text-xs h-fit">
       <div>
         <span class="text-[11px] font-bold uppercase text-indigo-700">Configuración de Consultoría</span>
-        <h2 class="text-base font-bold mt-0.5">Módulos Técnicos y Alcance</h2>
+        <h2 class="text-base font-bold mt-0.5">Módulos Técnicos, ML y Alcance</h2>
       </div>
 
       <form id="formConsultoria" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold mb-1">Cliente / Cuenta</label>
-            <input id="cliente_nombre" type="text" required value="Empresa Corporativa" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <input id="cliente_nombre" type="text" required value="CEMACO" class="w-full border border-slate-300 rounded-xl px-3 py-2">
           </div>
           <div>
             <label class="block font-semibold mb-1">Moneda / País</label>
@@ -64,11 +64,11 @@
         </div>
 
         <div>
-          <label class="block font-semibold mb-1">Nivel Agéntico (Módulo 1)</label>
+          <label class="block font-semibold mb-1">Nivel Agéntico y ML (Módulo 1)</label>
           <select id="nivel_agente_ia" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
             <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code (Gemini Enterprise)</option>
-            <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP" selected>Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
-            <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado">Nivel 3 · Multi-Modelo con ML Predictivo</option>
+            <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
+            <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
           </select>
         </div>
 
@@ -76,8 +76,8 @@
           <label class="block font-semibold mb-1">Combinar Módulos Adicionales</label>
           <div class="grid grid-cols-1 gap-1.5" id="modulosAdicionalesBox">
             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra"><span>Módulo 2 · Infraestructura, Cloud y Migración</span></label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" class="mod-extra"><span>Módulo 3 · Datos, Data Lake/DW y ETL/ELT</span></label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 4: DevOps y Automatización" class="mod-extra"><span>Módulo 4 · DevOps, CI/CD, IaC y Observabilidad</span></label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra"><span>Módulo 3 · Datos, Data Lake/DW y ETL/ELT</span></label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra"><span>Módulo 4 · DevOps, CI/CD, IaC y Observabilidad</span></label>
             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra"><span>Módulo 6 · Licitaciones, Comparativas y TDR</span></label>
           </div>
         </div>
@@ -100,7 +100,7 @@
 
         <div>
           <label class="block font-semibold mb-1">Descripción del Caso del Cliente</label>
-          <textarea id="contexto_cliente" rows="4" required class="w-full border border-slate-300 rounded-xl p-3">Automatizar procesos operativos mediante agentes con servidores MCP y APIs, integrar analítica de datos, aplicar controles ISO y preparar comparativa técnica para licitación.</textarea>
+          <textarea id="contexto_cliente" rows="4" required class="w-full border border-slate-300 rounded-xl p-3">Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda, atención en tienda y logística, integrando APIs y servidores MCP con gobierno de datos, cumplimiento ISO, ciberseguridad y comparativa de las 3 nubes públicas.</textarea>
         </div>
 
         <button id="btnGenerar" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-sm transition">
@@ -117,7 +117,7 @@
       </div>
 
       <div id="cargandoBox" class="hidden panel text-center font-semibold text-indigo-900 shadow-sm p-10">
-        Generando arquitectura, marco ISO, TDR y modelo financiero con Gemini...
+        Generando arquitectura ML/IA, procedimientos, ambos diagramas, auditoría costo-beneficio y modelo financiero con Gemini...
       </div>
 
       <div id="resultadoBox" class="hidden space-y-5">
@@ -132,8 +132,12 @@
             <textarea id="edit_resumen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
           </div>
           <div>
-            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada</label>
+            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada (IA, ML y Datos)</label>
             <textarea id="edit_arquitectura" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Proceso Explicativo de Implementación</label>
+            <textarea id="edit_implementacion" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
           </div>
           <div>
             <label class="block font-semibold mb-1">Esquema de Ciberseguridad</label>
@@ -141,17 +145,43 @@
           </div>
         </div>
 
-        <div class="panel shadow-sm space-y-2">
-          <h3 class="text-sm font-bold">Diagrama de Arquitectura (Mermaid.js)</h3>
-          <div id="mermaidContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
+        <div class="panel shadow-sm space-y-4">
+          <h3 class="text-sm font-bold">Diagramas Técnicos y Operativos (Mermaid.js)</h3>
+          <div>
+            <div class="font-semibold text-slate-700 mb-1.5">1. Diagrama de Arquitectura</div>
+            <div id="mermaidContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
+          </div>
+          <div>
+            <div class="font-semibold text-slate-700 mb-1.5">2. Diagrama de Flujo de Procesos y Procedimientos</div>
+            <div id="mermaidFlujoContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
+          </div>
+        </div>
+
+        <div id="bloqueAuditoria" class="panel shadow-sm space-y-2 border-indigo-200 bg-indigo-50/30">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-indigo-950">Auditoría y Ratificación Costo-Beneficio</h3>
+            <span id="aud_estado" class="px-2.5 py-1 rounded-full bg-indigo-900 text-white font-semibold text-[11px]"></span>
+          </div>
+          <p id="aud_anti_exageracion" class="text-slate-700"></p>
+          <p id="aud_implementacion" class="text-slate-700"></p>
+          <div class="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
+            <div class="font-bold text-indigo-950">Opción Elegida (Mejor Costo-Beneficio): <span id="aud_opcion" class="font-semibold"></span></div>
+            <p id="aud_por_que" class="text-slate-700"></p>
+          </div>
+          <ul id="aud_ajustes" class="list-disc pl-5 space-y-1 text-slate-700"></ul>
         </div>
 
         <div class="panel shadow-sm space-y-3">
-          <h3 class="text-sm font-bold">Matriz Comparativa y TDR Técnico</h3>
+          <h3 class="text-sm font-bold">Procedimientos Operativos (SOPs)</h3>
+          <div id="listaProcedimientos" class="space-y-2"></div>
+        </div>
+
+        <div class="panel shadow-sm space-y-3">
+          <h3 class="text-sm font-bold">Comparativa de 3 Nubes Públicas y TDR Técnico</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse">
               <thead class="bg-slate-50 border-b text-slate-600">
-                <tr><th class="p-2.5">Opción</th><th class="p-2.5">Capacidades</th><th class="p-2.5">ISO / Seguridad</th><th class="p-2.5">Costos / SLA</th><th class="p-2.5">Recomendación</th></tr>
+                <tr><th class="p-2.5">Opción / Nube</th><th class="p-2.5">Capacidades</th><th class="p-2.5">ISO / Seguridad</th><th class="p-2.5">Costos / SLA</th><th class="p-2.5">Recomendación</th></tr>
               </thead>
               <tbody id="tbodyComparativa" class="divide-y"></tbody>
             </table>
@@ -164,11 +194,43 @@
           <div id="listaFases" class="space-y-2 pt-2 border-t"></div>
         </div>
 
-        <div class="panel shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold">Informe Financiero y TCO (Editable)</h3>
+        <div class="panel shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">Costos por Herramienta, Soporte y TCO Global</h3>
             <span id="lblTcoTotal" class="px-3 py-1 rounded-full bg-indigo-950 text-white font-bold">$0.00 USD</span>
           </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-slate-50 border">
+              <div class="text-[11px] text-slate-500">Implementación Global</div>
+              <div id="lblTotalImpl" class="font-bold text-slate-900">$0.00</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border">
+              <div class="text-[11px] text-slate-500">Consumo Horizonte</div>
+              <div id="lblTotalCons" class="font-bold text-slate-900">$0.00</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border">
+              <div class="text-[11px] text-slate-500">Soporte Horizonte</div>
+              <div id="lblTotalSop" class="font-bold text-slate-900">$0.00</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b text-slate-600">
+                <tr>
+                  <th class="p-2.5">Herramienta</th>
+                  <th class="p-2.5">Módulo / Nube</th>
+                  <th class="p-2.5 text-right">Impl.</th>
+                  <th class="p-2.5 text-right">Cons./Mes</th>
+                  <th class="p-2.5 text-right">Sop./Mes</th>
+                  <th class="p-2.5 text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyHerramientas" class="divide-y"></tbody>
+            </table>
+          </div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse">
               <thead class="bg-slate-50 border-b text-slate-600">
@@ -186,6 +248,10 @@
     mermaid.initialize({ startOnLoad: false, theme: "default" });
     let propuestaActual = null;
 
+    function fmtUsd(v) {
+      return `$${(Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
     async function cargarSesion() {
       const r = await fetch("/api/me");
       if (!r.ok) { window.location.href = "/login"; return; }
@@ -199,36 +265,78 @@
       }
     }
 
-    function recalcularTablaFinanciera() {
+    function recalcularTablasFinancieras() {
       if (!propuestaActual) return;
+      const meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || propuestaActual.horizonte_meses || 12);
+      propuestaActual.horizonte_meses = meses;
+
+      const herramientas = propuestaActual.desglose_herramientas_y_soporte || [];
+      let totalImpl = 0;
+      let totalConsH = 0;
+      let totalSopH = 0;
+
+      const tbodyH = document.getElementById("tbodyHerramientas");
+      tbodyH.innerHTML = herramientas.map((h, idx) => {
+        const impl = parseFloat(h.costo_implementacion_usd) || 0;
+        const consM = parseFloat(h.costo_consumo_mensual_usd) || 0;
+        const sopM = parseFloat(h.costo_soporte_mensual_usd) || 0;
+        const subH = Number((impl + (consM + sopM) * meses).toFixed(2));
+        h.subtotal_horizonte_usd = subH;
+        totalImpl += impl;
+        totalConsH += consM * meses;
+        totalSopH += sopM * meses;
+        return `
+          <tr>
+            <td class="p-2 font-semibold">${h.herramienta_o_servicio || ""}</td>
+            <td class="p-2 text-slate-600">${h.modulo_y_nube || ""}</td>
+            <td class="p-2 text-right"><input type="number" step="10" value="${impl}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
+            <td class="p-2 text-right"><input type="number" step="5" value="${consM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
+            <td class="p-2 text-right"><input type="number" step="5" value="${sopM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-1.5 py-1 text-right"></td>
+            <td class="p-2 text-right font-bold">${fmtUsd(subH)}</td>
+          </tr>
+        `;
+      }).join("");
+
       const rubros = propuestaActual.rubros_financieros || [];
-      let total = 0;
+      let totalRubros = 0;
       const tbody = document.getElementById("tbodyFinanzas");
       tbody.innerHTML = rubros.map((item, idx) => {
         const cant = parseFloat(item.cantidad_o_horas) || 0;
         const unit = parseFloat(item.costo_unitario_usd) || 0;
         const sub = Number((cant * unit).toFixed(2));
         item.subtotal_usd = sub;
-        total += sub;
+        totalRubros += sub;
         return `
           <tr>
             <td class="p-2 font-semibold">${item.rubro || ""}</td>
             <td class="p-2"><input type="text" value="${(item.concepto || "").replace(/"/g, "&quot;")}" onchange="propuestaActual.rubros_financieros[${idx}].concepto=this.value" class="w-full border rounded px-2 py-1"></td>
-            <td class="p-2"><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablaFinanciera()" class="w-20 border rounded px-2 py-1"></td>
-            <td class="p-2"><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablaFinanciera()" class="w-24 border rounded px-2 py-1"></td>
-            <td class="p-2 text-right font-bold">$${sub.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="p-2"><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="w-20 border rounded px-2 py-1"></td>
+            <td class="p-2"><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="w-24 border rounded px-2 py-1"></td>
+            <td class="p-2 text-right font-bold">${fmtUsd(sub)}</td>
           </tr>
         `;
       }).join("");
-      propuestaActual.tco_total_usd = Number(total.toFixed(2));
-      document.getElementById("lblTcoTotal").textContent = `$${propuestaActual.tco_total_usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+
+      const tcoGlobal = herramientas.length > 0
+        ? Number((totalImpl + totalConsH + totalSopH).toFixed(2))
+        : Number(totalRubros.toFixed(2));
+
+      propuestaActual.total_implementacion_usd = Number(totalImpl.toFixed(2));
+      propuestaActual.total_consumo_horizonte_usd = Number(totalConsH.toFixed(2));
+      propuestaActual.total_soporte_horizonte_usd = Number(totalSopH.toFixed(2));
+      propuestaActual.tco_total_usd = tcoGlobal;
+
+      document.getElementById("lblTotalImpl").textContent = `${fmtUsd(propuestaActual.total_implementacion_usd)} USD`;
+      document.getElementById("lblTotalCons").textContent = `${fmtUsd(propuestaActual.total_consumo_horizonte_usd)} USD`;
+      document.getElementById("lblTotalSop").textContent = `${fmtUsd(propuestaActual.total_soporte_horizonte_usd)} USD`;
+      document.getElementById("lblTcoTotal").textContent = `${fmtUsd(tcoGlobal)} USD`;
     }
 
-    async function renderizarMermaid(codigo) {
-      const cont = document.getElementById("mermaidContainer");
+    async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
+      const cont = document.getElementById(contenedorId);
       cont.innerHTML = "";
       try {
-        const { svg } = await mermaid.render("diagrama_" + Date.now(), codigo);
+        const { svg } = await mermaid.render(`${prefijo}_${Date.now()}_${Math.floor(Math.random() * 1000)}`, codigo);
         cont.innerHTML = svg;
       } catch (e) {
         cont.innerHTML = `<pre class="text-red-700 whitespace-pre-wrap">${codigo}</pre>`;
@@ -266,12 +374,32 @@
         if (!r.ok) throw new Error(data.detail || "Error al generar propuesta.");
 
         propuestaActual = data.propuesta;
+        propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
+
         document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
         document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
         document.getElementById("edit_arquitectura").value = propuestaActual.arquitectura_tecnica_detallada || "";
+        document.getElementById("edit_implementacion").value = propuestaActual.proceso_explicativo_implementacion || "";
         document.getElementById("edit_seguridad").value = propuestaActual.esquema_ciberseguridad_aplicado || "";
 
-        await renderizarMermaid(propuestaActual.diagrama_mermaid || "");
+        await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
+        await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
+
+        const aud = propuestaActual.auditoria_y_ratificacion || {};
+        document.getElementById("aud_estado").textContent = aud.estado_auditoria || "Auditada";
+        document.getElementById("aud_anti_exageracion").innerHTML = `<b>Control Anti-Exageración:</b> ${aud.evaluacion_anti_exageracion || ""}`;
+        document.getElementById("aud_implementacion").innerHTML = `<b>Ratificación de Implementación:</b> ${aud.ratificacion_esquema_implementacion || ""}`;
+        document.getElementById("aud_opcion").textContent = aud.opcion_elegida_mejor_costo_beneficio || "";
+        document.getElementById("aud_por_que").innerHTML = `<b>Por qué se elige:</b> ${aud.por_que_se_elige || ""}`;
+        document.getElementById("aud_ajustes").innerHTML = (aud.ajustes_aplicados_a_la_lista || []).map(a => `<li>${a}</li>`).join("");
+
+        document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(p => `
+          <div class="p-3 rounded-xl bg-slate-50 border">
+            <div class="font-bold text-slate-900">${p.codigo_procedimiento || ""} · ${p.nombre_procedimiento || ""} <span class="text-indigo-700">(${p.modulo_o_herramienta_asociada || ""})</span></div>
+            <div class="text-slate-600 mt-0.5"><b>Responsable:</b> ${p.rol_responsable || ""} · <b>Evidencia:</b> ${p.frecuencia_y_evidencia || ""}</div>
+            <div class="mt-1">${p.pasos_y_controles || ""}</div>
+          </div>
+        `).join("");
 
         document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(c => `
           <tr>
@@ -291,7 +419,7 @@
           <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100"><b>${f.fase}</b> (${f.duracion_estimada}) — ${f.actividades_clave} <i>[Salida: ${f.criterio_salida}]</i></div>
         `).join("");
 
-        recalcularTablaFinanciera();
+        recalcularTablasFinancieras();
         document.getElementById("resultadoBox").classList.remove("hidden");
         document.getElementById("btnDescDocx").classList.remove("hidden");
         document.getElementById("btnDescPdf").classList.remove("hidden");
@@ -308,12 +436,13 @@
 
     function sincronizarEdiciones() {
       if (!propuestaActual) return null;
-      recalcularTablaFinanciera();
+      recalcularTablasFinancieras();
       return {
         ...propuestaActual,
         titulo_propuesta: document.getElementById("edit_titulo").value,
         resumen_ejecutivo: document.getElementById("edit_resumen").value,
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
+        proceso_explicativo_implementacion: document.getElementById("edit_implementacion").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
       };
     }
@@ -321,6 +450,7 @@
     async function descargarArchivo(endpoint, nombreArchivo) {
       const editada = sincronizarEdiciones();
       if (!editada) return;
+      const meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
       const r = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -328,6 +458,7 @@
           propuesta: editada,
           cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
           pais_moneda: document.getElementById("pais_moneda").value.trim(),
+          horizonte_meses: meses,
         }),
       });
       if (!r.ok) {
