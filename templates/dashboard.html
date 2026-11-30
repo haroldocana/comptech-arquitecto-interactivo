@@ -84,8 +84,13 @@
 
         <label class="flex items-center gap-2 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 font-semibold text-indigo-950 cursor-pointer">
           <input id="inyectar_ciberseguridad" type="checkbox" checked class="accent-indigo-700">
-          <span>Inyectar Esquema de Ciberseguridad (Zero Trust, IAM, WAF, SIEM, cifrado y Guardrails IA)</span>
+          <span>Inyectar Ciberseguridad, DevSecOps y Observabilidad (SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, GitLab, Datadog)</span>
         </label>
+
+        <div>
+          <label class="block font-semibold mb-1">Marcas de Competencia a Contrastar (Opcional · Plus Comercial)</label>
+          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto, SentinelOne, Microsoft Defender, Splunk, GitHub" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+        </div>
 
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -117,7 +122,7 @@
       </div>
 
       <div id="cargandoBox" class="hidden panel text-center font-semibold text-indigo-900 shadow-sm p-10">
-        Generando arquitectura ML/IA, procedimientos, ambos diagramas, auditoría costo-beneficio y modelo financiero con Gemini...
+        Generando arquitectura ML/IA, ciberseguridad/DevSecOps/observabilidad, procedimientos, ambos diagramas, dirección de arte, análisis competitivo, auditoría costo-beneficio y modelo financiero con Gemini...
       </div>
 
       <div id="resultadoBox" class="hidden space-y-5">
@@ -132,7 +137,7 @@
             <textarea id="edit_resumen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
           </div>
           <div>
-            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada (IA, ML y Datos)</label>
+            <label class="block font-semibold mb-1">Arquitectura Técnica Detallada (IA, ML, Ciber/SecOps, DevSecOps y Observabilidad)</label>
             <textarea id="edit_arquitectura" rows="4" class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
           </div>
           <div>
@@ -155,6 +160,15 @@
             <div class="font-semibold text-slate-700 mb-1.5">2. Diagrama de Flujo de Procesos y Procedimientos</div>
             <div id="mermaidFlujoContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
           </div>
+          <div id="bloqueArteDiagramas" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-900">Dirección de Arte Técnico y Prompt Maestro Visual</div>
+            <p id="arte_validacion" class="text-slate-700"></p>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-800">Prompt Maestro para Imagen Visual (Inglés · Infografía Técnica)</label>
+              <textarea id="edit_prompt_imagen" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white font-mono text-[11px]"></textarea>
+            </div>
+            <p id="arte_regla" class="text-indigo-900 font-medium"></p>
+          </div>
         </div>
 
         <div id="bloqueAuditoria" class="panel shadow-sm space-y-2 border-indigo-200 bg-indigo-50/30">
@@ -169,6 +183,29 @@
             <p id="aud_por_que" class="text-slate-700"></p>
           </div>
           <ul id="aud_ajustes" class="list-disc pl-5 space-y-1 text-slate-700"></ul>
+        </div>
+
+        <div id="bloqueCompetencia" class="panel shadow-sm space-y-3 border-emerald-200 bg-emerald-50/20">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-emerald-950">Análisis Competitivo y Ventaja Comercial (Plus)</h3>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-800 text-white font-semibold text-[11px]">Argumento Comercial</span>
+          </div>
+          <p id="comp_resumen" class="text-slate-700 font-medium"></p>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b text-slate-600">
+                <tr>
+                  <th class="p-2.5">Competencia</th>
+                  <th class="p-2.5">Enfoque / Fortalezas</th>
+                  <th class="p-2.5">Limitaciones / Riesgos</th>
+                  <th class="p-2.5">Por Qué Es Mejor Esta Propuesta</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCompetencia" class="divide-y"></tbody>
+            </table>
+          </div>
+          <ul id="comp_beneficios" class="list-disc pl-5 space-y-1 text-slate-700"></ul>
+          <div id="comp_recomendacion" class="p-3 rounded-xl bg-white border border-emerald-200 text-slate-800 font-semibold"></div>
         </div>
 
         <div class="panel shadow-sm space-y-3">
@@ -352,6 +389,11 @@
       document.getElementById("btnGenerar").disabled = true;
 
       const adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(el => el.value);
+      const marcas = document.getElementById("marcas_competencia").value
+        .split(",")
+        .map(m => m.trim())
+        .filter(Boolean);
+
       const payload = {
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
@@ -359,6 +401,7 @@
         modulos_adicionales: adicionales,
         inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
+        marcas_competencia: marcas,
         usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
         horizonte_meses: parseInt(document.getElementById("horizonte_meses").value, 10) || 12,
         contexto_cliente: document.getElementById("contexto_cliente").value.trim(),
@@ -385,6 +428,13 @@
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
 
+        const arte = propuestaActual.arte_y_diagramas_specs || {};
+        document.getElementById("arte_validacion").innerHTML = `<b>Autocrítica y Validación:</b> ${arte.validacion_autocritica || ""}`;
+        document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
+        document.getElementById("arte_regla").textContent = arte.regla_mejora_sugerida
+          ? `Regla de Mejora Sugerida: ${arte.regla_mejora_sugerida}`
+          : "";
+
         const aud = propuestaActual.auditoria_y_ratificacion || {};
         document.getElementById("aud_estado").textContent = aud.estado_auditoria || "Auditada";
         document.getElementById("aud_anti_exageracion").innerHTML = `<b>Control Anti-Exageración:</b> ${aud.evaluacion_anti_exageracion || ""}`;
@@ -392,6 +442,21 @@
         document.getElementById("aud_opcion").textContent = aud.opcion_elegida_mejor_costo_beneficio || "";
         document.getElementById("aud_por_que").innerHTML = `<b>Por qué se elige:</b> ${aud.por_que_se_elige || ""}`;
         document.getElementById("aud_ajustes").innerHTML = (aud.ajustes_aplicados_a_la_lista || []).map(a => `<li>${a}</li>`).join("");
+
+        const comp = propuestaActual.analisis_competitivo_y_ventaja_comercial || {};
+        document.getElementById("comp_resumen").textContent = comp.resumen_ventaja_comercial || "";
+        document.getElementById("tbodyCompetencia").innerHTML = (comp.comparativa_vs_competencia || []).map(rv => `
+          <tr>
+            <td class="p-2.5 font-bold text-slate-900">${rv.marca_competencia || ""}</td>
+            <td class="p-2.5">${rv.enfoque_y_fortalezas || ""}</td>
+            <td class="p-2.5">${rv.limitaciones_o_riesgos_frente_a_propuesta || ""}</td>
+            <td class="p-2.5 font-semibold text-emerald-950">${rv.por_que_es_mejor_la_opcion_comptech || ""}</td>
+          </tr>
+        `).join("");
+        document.getElementById("comp_beneficios").innerHTML = (comp.beneficios_clave_para_el_cliente || []).map(b => `<li>${b}</li>`).join("");
+        document.getElementById("comp_recomendacion").textContent = comp.recomendacion_comercial_final
+          ? `Recomendación Comercial Final: ${comp.recomendacion_comercial_final}`
+          : "";
 
         document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(p => `
           <div class="p-3 rounded-xl bg-slate-50 border">
@@ -437,6 +502,7 @@
     function sincronizarEdiciones() {
       if (!propuestaActual) return null;
       recalcularTablasFinancieras();
+      const artePrev = propuestaActual.arte_y_diagramas_specs || {};
       return {
         ...propuestaActual,
         titulo_propuesta: document.getElementById("edit_titulo").value,
@@ -444,6 +510,10 @@
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
         proceso_explicativo_implementacion: document.getElementById("edit_implementacion").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
+        arte_y_diagramas_specs: {
+          ...artePrev,
+          prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value,
+        },
       };
     }
 
