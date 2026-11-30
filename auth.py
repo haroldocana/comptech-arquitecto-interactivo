@@ -46,7 +46,7 @@ def verificar_state_firmado(token: str) -> dict:
 
 def construir_url_google_auth(state: str) -> str:
     if not GOOGLE_CLIENT_ID:
-        raise HTTPException(status_code=500, detail="Falta configurar GOOGLE_CLIENT_ID en .env")
+        raise HTTPException(status_code=500, detail="Falta configurar GOOGLE_CLIENT_ID en el entorno.")
     params = {
         "client_id": GOOGLE_CLIENT_ID,
         "redirect_uri": GOOGLE_REDIRECT_URI,
@@ -60,7 +60,7 @@ def construir_url_google_auth(state: str) -> str:
 
 async def intercambiar_codigo_google(code: str) -> dict:
     if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-        raise HTTPException(status_code=500, detail="Faltan credenciales de Google OAuth en .env")
+        raise HTTPException(status_code=500, detail="Faltan credenciales de Google OAuth en el entorno.")
 
     async with httpx.AsyncClient(timeout=15.0) as client:
         token_resp = await client.post(
@@ -90,12 +90,16 @@ async def intercambiar_codigo_google(code: str) -> dict:
     email = (info.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="La cuenta de Google no proporcionó correo electrónico.")
-    return {"email": email, "nombre": info.get("name") or email.split("@")[0], "provider": "google"}
+    return {
+        "email": email,
+        "nombre": info.get("name") or email.split("@")[0],
+        "provider": "google",
+    }
 
 
 def construir_url_microsoft_auth(state: str) -> str:
     if not MS_CLIENT_ID:
-        raise HTTPException(status_code=501, detail="Microsoft Entra ID aún no configurado en .env")
+        raise HTTPException(status_code=501, detail="Microsoft Entra ID aún no configurado en el entorno.")
     params = {
         "client_id": MS_CLIENT_ID,
         "redirect_uri": MS_REDIRECT_URI,
@@ -109,7 +113,7 @@ def construir_url_microsoft_auth(state: str) -> str:
 
 async def intercambiar_codigo_microsoft(code: str) -> dict:
     if not MS_CLIENT_ID or not MS_CLIENT_SECRET:
-        raise HTTPException(status_code=501, detail="Microsoft Entra ID aún no configurado en .env")
+        raise HTTPException(status_code=501, detail="Microsoft Entra ID aún no configurado en el entorno.")
     async with httpx.AsyncClient(timeout=15.0) as client:
         token_resp = await client.post(
             f"https://login.microsoftonline.com/{MS_TENANT_ID}/oauth2/v2.0/token",
@@ -130,7 +134,11 @@ async def intercambiar_codigo_microsoft(code: str) -> dict:
         )
         me = me_resp.json()
     email = (me.get("mail") or me.get("userPrincipalName") or "").strip().lower()
-    return {"email": email, "nombre": me.get("displayName") or email.split("@")[0], "provider": "microsoft"}
+    return {
+        "email": email,
+        "nombre": me.get("displayName") or email.split("@")[0],
+        "provider": "microsoft",
+    }
 
 
 def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, str, Usuario | None]:
