@@ -7,7 +7,14 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    Image as RLImage,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from ai_engine import mermaid_a_png_bytes
 
@@ -59,6 +66,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p_meta.runs[0].font.color.rgb = RGBColor(100, 116, 139)
 
     doc.add_paragraph()
+
     doc.add_heading("Índice del Documento", level=1)
     for item in [
         "1. Resumen Ejecutivo y Clasificación",
