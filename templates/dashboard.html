@@ -73,18 +73,30 @@
         </div>
 
         <div>
-          <label class="block font-semibold mb-1">Combinar Módulos Adicionales</label>
-          <div class="grid grid-cols-1 gap-1.5" id="modulosAdicionalesBox">
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra"><span>Módulo 2 · Infraestructura, Cloud y Migración</span></label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra"><span>Módulo 3 · Datos, Data Lake/DW y ETL/ELT</span></label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra"><span>Módulo 4 · DevOps, CI/CD, IaC y Observabilidad</span></label>
-            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer"><input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra"><span>Módulo 6 · Licitaciones, Comparativas y TDR</span></label>
+          <label class="block font-semibold mb-1">Complementos del Alcance (Opcional)</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5" id="modulosAdicionalesBox">
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Cloud, migración M365/Workspace, VMware Cloud o backup/DR">
+              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra">
+              <span>Nube y Migración</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Datos, ETL/ELT, bases de datos, RAG/ML o telemetría" checked>
+              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra">
+              <span>Datos e IA / Analítica</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="CI/CD, automatización, flujos agénticos y observabilidad" checked>
+              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra">
+              <span>Automatización y Monitoreo</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50 cursor-pointer" title="Comparativa de nubes, TDR/RFP y análisis competitivo">
+              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra">
+              <span>Licitación, TDR y Comparativa</span>
+            </label>
           </div>
         </div>
 
         <label class="flex items-center gap-2 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 font-semibold text-indigo-950 cursor-pointer">
           <input id="inyectar_ciberseguridad" type="checkbox" checked class="accent-indigo-700">
-          <span>Inyectar Ciberseguridad, DevSecOps y Observabilidad (SecOps, Wiz, Chrome Enterprise Premium, CrowdStrike, Blackpoint, GitLab, Datadog)</span>
+          <span>Inyectar Ciberseguridad, DevSecOps y Observabilidad</span>
         </label>
 
         <div>
