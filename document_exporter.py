@@ -116,16 +116,17 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     doc.add_heading("Índice del Documento", level=1)
     for item in [
         "1. Resumen Ejecutivo, Tarifario Fase 0 y Clasificación",
-        "2. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)",
-        "3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)",
-        "4. Auditoría de Brechas ('Factores al Descubierto')",
-        "5. Comparativa de Nubes Públicas y TDR / Licitación",
-        "6. Análisis Competitivo y Ventaja Comercial",
-        "7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)",
-        "8. Estándares Corporativos de Entrega (RACI, SIB/Normativa, Capacitación, Hypercare y Paquete)",
-        "9. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
-        "10. Auditoría y Ratificación Costo-Beneficio",
-        "11. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
+        "2. Ingesta de Documento / RFP: Extracción, Faltantes, Mapeo y Cuestionario",
+        "3. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)",
+        "4. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)",
+        "5. Auditoría de Brechas ('Factores al Descubierto')",
+        "6. Comparativa de Nubes Públicas y TDR / Licitación",
+        "7. Análisis Competitivo y Ventaja Comercial",
+        "8. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)",
+        "9. Estándares Corporativos de Entrega (RACI, SIB/Normativa, Capacitación, Hypercare y Paquete)",
+        "10. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico",
+        "11. Auditoría y Ratificación Costo-Beneficio",
+        "12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global",
     ]:
         doc.add_paragraph(item, style="List Number")
 
@@ -139,13 +140,54 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_cls.add_run("Clasificación / Alcance: ").bold = True
     p_cls.add_run(prop.get("clasificacion_modulo_y_nivel_ia") or "")
 
-    doc.add_heading("2. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)", level=1)
+    ing = prop.get("ingesta_documento_cliente") or {}
+    if ing:
+        doc.add_heading("2. Ingesta de Documento / RFP: Extracción, Faltantes, Mapeo y Cuestionario", level=1)
+        ext_rows = ing.get("tabla_resumen_extraccion") or []
+        if ext_rows:
+            doc.add_heading("2.1 Resumen de Datos Extraídos del Levantamiento", level=2)
+            tbl_ext = doc.add_table(rows=1, cols=3)
+            tbl_ext.style = "Table Grid"
+            for idx, h in enumerate(["Categoría", "Dato Extraído", "Observación / Fuente"]):
+                tbl_ext.rows[0].cells[idx].text = h
+            for er in ext_rows:
+                cells = tbl_ext.add_row().cells
+                cells[0].text = str(er.get("categoria", ""))
+                cells[1].text = str(er.get("dato_extraido", ""))
+                cells[2].text = str(er.get("observacion_o_fuente", ""))
+
+        faltantes = ing.get("datos_faltantes_en_el_levantamiento") or []
+        if faltantes:
+            doc.add_heading("2.2 Datos Faltantes en el Levantamiento y Supuestos Conservadores", level=2)
+            for df in faltantes:
+                doc.add_paragraph(f"Dato faltante / supuesto: {df}", style="List Bullet")
+
+        mapeos = ing.get("mapeo_estricto_portafolio") or []
+        if mapeos:
+            doc.add_heading("2.3 Mapeo Estricto al Portafolio Oficial", level=2)
+            tbl_mp = doc.add_table(rows=1, cols=3)
+            tbl_mp.style = "Table Grid"
+            for idx, h in enumerate(["Marca / Recurso en Documento", "Solución Catálogo Oficial", "Justificación"]):
+                tbl_mp.rows[0].cells[idx].text = h
+            for mp in mapeos:
+                cells = tbl_mp.add_row().cells
+                cells[0].text = str(mp.get("marca_o_recurso_origen", ""))
+                cells[1].text = str(mp.get("solucion_portafolio_oficial", ""))
+                cells[2].text = str(mp.get("justificacion_y_consideraciones", ""))
+
+        cuest = ing.get("cuestionario_aclaracion_cliente") or []
+        if cuest:
+            doc.add_heading("2.4 Cuestionario de Aclaración para el Cliente", level=2)
+            for idx_q, q in enumerate(cuest, start=1):
+                doc.add_paragraph(f"{idx_q}. {q}", style="List Number")
+
+    doc.add_heading("3. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)", level=1)
     doc.add_paragraph(prop.get("arquitectura_tecnica_detallada") or "")
     p_sec = doc.add_paragraph()
     p_sec.add_run("Esquema de Ciberseguridad: ").bold = True
     p_sec.add_run(prop.get("esquema_ciberseguridad_aplicado") or "")
 
-    doc.add_heading("3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", level=1)
+    doc.add_heading("4. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", level=1)
     doc.add_paragraph(prop.get("proceso_explicativo_implementacion") or "")
     procs = prop.get("procedimientos_operativos") or []
     if procs:
@@ -171,7 +213,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     brechas = prop.get("auditoria_de_brechas") or {}
     if brechas:
-        doc.add_heading("4. Auditoría de Brechas ('Factores al Descubierto')", level=1)
+        doc.add_heading("5. Auditoría de Brechas ('Factores al Descubierto')", level=1)
         if brechas.get("supuestos_y_datos_faltantes"):
             p_sup = doc.add_paragraph()
             p_sup.add_run("Supuestos y Datos Base / Faltantes: ").bold = True
@@ -181,7 +223,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for rc in brechas.get("recomendaciones_priorizadas") or []:
             doc.add_paragraph(f"Recomendación priorizada: {rc}", style="List Bullet")
 
-    doc.add_heading("5. Comparativa de Nubes Públicas y TDR / Licitación", level=1)
+    doc.add_heading("6. Comparativa de Nubes Públicas y TDR / Licitación", level=1)
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
         tbl_comp = doc.add_table(rows=1, cols=5)
@@ -198,7 +240,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_com = prop.get("analisis_competitivo_y_ventaja_comercial") or {}
     if comp_com:
-        doc.add_heading("6. Análisis Competitivo y Ventaja Comercial", level=1)
+        doc.add_heading("7. Análisis Competitivo y Ventaja Comercial", level=1)
         if comp_com.get("resumen_ventaja_comercial"):
             doc.add_paragraph(str(comp_com.get("resumen_ventaja_comercial")))
         rivales = comp_com.get("comparativa_vs_competencia") or []
@@ -225,7 +267,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p_rec.add_run("Recomendación Comercial Final: ").bold = True
             p_rec.add_run(str(comp_com.get("recomendacion_comercial_final")))
 
-    doc.add_heading("7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", level=1)
+    doc.add_heading("8. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", level=1)
     iso_items = prop.get("marco_normativo_iso") or []
     if iso_items:
         tbl_iso = doc.add_table(rows=1, cols=3)
@@ -254,7 +296,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     est_corp = prop.get("estandares_corporativos_entrega") or {}
     if est_corp:
-        doc.add_heading("8. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", level=1)
+        doc.add_heading("9. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", level=1)
         if est_corp.get("alineacion_normativa_y_sib"):
             p_sib = doc.add_paragraph()
             p_sib.add_run("Alineación Normativa y SIB Guatemala (ISO 27001, NIST, PCI-DSS): ").bold = True
@@ -274,7 +316,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
         raci_rows = est_corp.get("matriz_raci_por_fase") or []
         if raci_rows:
-            doc.add_heading("8.1 Matriz RACI por Fase", level=2)
+            doc.add_heading("9.1 Matriz RACI por Fase", level=2)
             tbl_raci = doc.add_table(rows=1, cols=4)
             tbl_raci.style = "Table Grid"
             for idx, h in enumerate([
@@ -291,8 +333,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 cells[2].text = str(rc.get("cliente_c_i", ""))
                 cells[3].text = str(rc.get("fabricante_s", ""))
 
-    doc.add_heading("9. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico", level=1)
-    doc.add_heading("9.1 Diagrama de Arquitectura", level=2)
+    doc.add_heading("10. Diagrama de Arquitectura, Flujo de Procesos y Dirección de Arte Técnico", level=1)
+    doc.add_heading("10.1 Diagrama de Arquitectura", level=2)
     mermaid_arq = prop.get("diagrama_mermaid") or ""
     png_arq = mermaid_a_png_bytes(mermaid_arq, "arquitectura")
     if png_arq:
@@ -301,7 +343,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         doc.add_paragraph("Diagrama Mermaid de Arquitectura (referencia):")
         doc.add_paragraph(mermaid_arq)
 
-    doc.add_heading("9.2 Diagrama de Flujo de Procesos y Procedimientos", level=2)
+    doc.add_heading("10.2 Diagrama de Flujo de Procesos y Procedimientos", level=2)
     mermaid_flujo = prop.get("diagrama_flujo_mermaid") or ""
     png_flujo = mermaid_a_png_bytes(mermaid_flujo, "flujo")
     if png_flujo:
@@ -312,7 +354,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     arte_sp = prop.get("arte_y_diagramas_specs") or {}
     if arte_sp:
-        doc.add_heading("9.3 Validación de Arte, Prompt Maestro Visual y Regla de Mejora", level=2)
+        doc.add_heading("10.3 Validación de Arte, Prompt Maestro Visual y Regla de Mejora", level=2)
         p_arte = doc.add_paragraph()
         p_arte.add_run("Autocrítica y Validación: ").bold = True
         p_arte.add_run(str(arte_sp.get("validacion_autocritica", "")))
@@ -323,7 +365,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     aud = prop.get("auditoria_y_ratificacion") or {}
     if aud:
-        doc.add_heading("10. Auditoría y Ratificación Costo-Beneficio", level=1)
+        doc.add_heading("11. Auditoría y Ratificación Costo-Beneficio", level=1)
         p_aud = doc.add_paragraph()
         p_aud.add_run("Estado de Auditoría: ").bold = True
         p_aud.add_run(str(aud.get("estado_auditoria", "")))
@@ -338,10 +380,10 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             doc.add_paragraph(f"Ajuste aplicado: {aj}", style="List Bullet")
 
-    doc.add_heading("11. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
+    doc.add_heading("12. Tablas Financieras: TCO Metodológico, Herramientas, Fases y TCO Global", level=1)
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
-        doc.add_heading("11.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
+        doc.add_heading("12.1 Tabla TCO (Metodología FinOps / TBM en Implementación)", level=2)
         tbl_tco_m = doc.add_table(rows=1, cols=5)
         tbl_tco_m.style = "Table Grid"
         for idx, h in enumerate([
@@ -362,7 +404,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     herramientas = prop.get("desglose_herramientas_y_soporte") or []
     if herramientas:
-        doc.add_heading("11.2 Consumo y Licenciamiento por Herramienta", level=2)
+        doc.add_heading("12.2 Consumo y Licenciamiento por Herramienta", level=2)
         tbl_h = doc.add_table(rows=1, cols=7)
         tbl_h.style = "Table Grid"
         for idx, h in enumerate([
@@ -387,7 +429,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     fases_inv = prop.get("inversion_por_fase_punta_a_punta") or []
     if fases_inv:
-        doc.add_heading("11.3 Inversión de Implementación por Fase (Metodología Punta a Punta)", level=2)
+        doc.add_heading("12.3 Inversión de Implementación por Fase (Metodología Punta a Punta)", level=2)
         tbl_fp = doc.add_table(rows=1, cols=5)
         tbl_fp.style = "Table Grid"
         for idx, h in enumerate([
@@ -501,11 +543,36 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
     story.append(Paragraph(f"<b>Clasificación:</b> {escape(prop.get('clasificacion_modulo_y_nivel_ia') or '')}", body))
 
-    story.append(Paragraph("2. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)", h1))
+    ing = prop.get("ingesta_documento_cliente") or {}
+    if ing:
+        story.append(Paragraph("2. Ingesta de Documento / RFP: Extracción, Faltantes, Mapeo y Cuestionario", h1))
+        for er in ing.get("tabla_resumen_extraccion") or []:
+            story.append(
+                Paragraph(
+                    f"• <b>{escape(str(er.get('categoria', '')))}:</b> {escape(str(er.get('dato_extraido', '')))} "
+                    f"(<i>{escape(str(er.get('observacion_o_fuente', '')))}</i>)",
+                    body,
+                )
+            )
+        for df in ing.get("datos_faltantes_en_el_levantamiento") or []:
+            story.append(Paragraph(f"• <b>Faltante / Supuesto:</b> {escape(str(df))}", body))
+        for mp in ing.get("mapeo_estricto_portafolio") or []:
+            story.append(
+                Paragraph(
+                    f"• <b>Mapeo ({escape(str(mp.get('marca_o_recurso_origen', '')))}):</b> "
+                    f"{escape(str(mp.get('solucion_portafolio_oficial', '')))} — "
+                    f"{escape(str(mp.get('justificacion_y_consideraciones', '')))}",
+                    body,
+                )
+            )
+        for idx_q, q in enumerate(ing.get("cuestionario_aclaracion_cliente") or [], start=1):
+            story.append(Paragraph(f"{idx_q}. {escape(str(q))}", body))
+
+    story.append(Paragraph("3. Arquitectura Técnica (IA, ML, Ciber, Backup/Nube, Migración y OT/IoT)", h1))
     story.append(Paragraph(escape(prop.get("arquitectura_tecnica_detallada") or ""), body))
     story.append(Paragraph(f"<b>Ciberseguridad:</b> {escape(prop.get('esquema_ciberseguridad_aplicado') or '')}", body))
 
-    story.append(Paragraph("3. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", h1))
+    story.append(Paragraph("4. Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM y SOPs)", h1))
     story.append(Paragraph(escape(prop.get("proceso_explicativo_implementacion") or ""), body))
     for pr in prop.get("procedimientos_operativos") or []:
         linea_p = (
@@ -518,7 +585,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     brechas = prop.get("auditoria_de_brechas") or {}
     if brechas:
-        story.append(Paragraph("4. Auditoría de Brechas ('Factores al Descubierto')", h1))
+        story.append(Paragraph("5. Auditoría de Brechas ('Factores al Descubierto')", h1))
         if brechas.get("supuestos_y_datos_faltantes"):
             story.append(
                 Paragraph(
@@ -533,7 +600,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_com = prop.get("analisis_competitivo_y_ventaja_comercial") or {}
     if comp_com:
-        story.append(Paragraph("5. Análisis Competitivo y Ventaja Comercial", h1))
+        story.append(Paragraph("6. Análisis Competitivo y Ventaja Comercial", h1))
         if comp_com.get("resumen_ventaja_comercial"):
             story.append(Paragraph(escape(str(comp_com.get("resumen_ventaja_comercial"))), body))
         for rv in comp_com.get("comparativa_vs_competencia") or []:
@@ -554,7 +621,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
             )
 
-    story.append(Paragraph("6. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", h1))
+    story.append(Paragraph("7. Marco Normativo ISO y Metodología Punta a Punta (5 Fases)", h1))
     for iso in prop.get("marco_normativo_iso") or []:
         linea_iso = (
             f"<b>{escape(str(iso.get('norma', '')))}:</b> {escape(str(iso.get('controles_tecnicos', '')))} — "
@@ -571,7 +638,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     est_corp = prop.get("estandares_corporativos_entrega") or {}
     if est_corp:
-        story.append(Paragraph("7. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", h1))
+        story.append(Paragraph("8. Estándares Corporativos de Entrega (Guatemala / Centroamérica)", h1))
         if est_corp.get("alineacion_normativa_y_sib"):
             story.append(
                 Paragraph(
@@ -612,21 +679,21 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     png_arq = mermaid_a_png_bytes(prop.get("diagrama_mermaid") or "", "arquitectura")
     if png_arq:
-        story.append(Paragraph("8. Diagrama de Arquitectura", h1))
+        story.append(Paragraph("9. Diagrama de Arquitectura", h1))
         story.append(Paragraph("Arquitectura de componentes, IA/ML, ciber, backup/nube, migración y OT/IoT", h2))
         story.append(RLImage(BytesIO(png_arq), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     png_flujo = mermaid_a_png_bytes(prop.get("diagrama_flujo_mermaid") or "", "flujo")
     if png_flujo:
-        story.append(Paragraph("9. Diagrama de Flujo de Procesos y Procedimientos", h1))
+        story.append(Paragraph("10. Diagrama de Flujo de Procesos y Procedimientos", h1))
         story.append(Paragraph("Flujo operativo, decisiones y controles", h2))
         story.append(RLImage(BytesIO(png_flujo), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     arte_sp = prop.get("arte_y_diagramas_specs") or {}
     if arte_sp:
-        story.append(Paragraph("10. Dirección de Arte Técnico, Prompt Maestro Visual y Regla de Mejora", h1))
+        story.append(Paragraph("11. Dirección de Arte Técnico, Prompt Maestro Visual y Regla de Mejora", h1))
         story.append(Paragraph(f"<b>Autocrítica y Validación:</b> {escape(str(arte_sp.get('validacion_autocritica', '')))}", body))
         story.append(
             Paragraph(
@@ -638,7 +705,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     aud = prop.get("auditoria_y_ratificacion") or {}
     if aud:
-        story.append(Paragraph("11. Auditoría y Ratificación Costo-Beneficio", h1))
+        story.append(Paragraph("12. Auditoría y Ratificación Costo-Beneficio", h1))
         story.append(Paragraph(f"<b>Estado:</b> {escape(str(aud.get('estado_auditoria', '')))}", body))
         story.append(Paragraph(f"<b>Evaluación Anti-Exageración:</b> {escape(str(aud.get('evaluacion_anti_exageracion', '')))}", body))
         story.append(Paragraph(f"<b>Ratificación de Implementación:</b> {escape(str(aud.get('ratificacion_esquema_implementacion', '')))}", body))
@@ -647,7 +714,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for aj in aud.get("ajustes_aplicados_a_la_lista") or []:
             story.append(Paragraph(f"• <b>Ajuste:</b> {escape(str(aj))}", body))
 
-    story.append(Paragraph("12. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
+    story.append(Paragraph("13. Tabla TCO Metodológica, Herramientas, Fases y TCO Global", h1))
     filas_tco = prop.get("tabla_tco_metodologia") or []
     if filas_tco:
         story.append(Paragraph("Tabla TCO (Metodología FinOps / TBM en Implementación)", h2))
