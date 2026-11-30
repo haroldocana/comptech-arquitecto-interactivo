@@ -36,14 +36,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 
 app = FastAPI(title=APP_NAME)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
 @app.on_event("startup")
@@ -60,8 +53,7 @@ def get_db():
 
 
 def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
-    path = TEMPLATES_DIR / filename
-    html = path.read_text(encoding="utf-8")
+    html = (TEMPLATES_DIR / filename).read_text(encoding="utf-8")
     merged = {"APP_NAME": APP_NAME}
     if context:
         merged.update(context)
@@ -74,34 +66,21 @@ def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
 async def realtime_tenant_guard(request: Request, call_next):
     rutas_publicas = ("/login", "/auth/", "/static", "/favicon.ico", "/health")
     ruta = request.url.path
-
     if ruta == "/" or not any(ruta.startswith(p) for p in rutas_publicas):
         db = SessionLocal()
         try:
             usuario_vivo = obtener_usuario_actual_en_vivo(request, db)
             if not usuario_vivo:
-                token = request.cookies.get(SESSION_COOKIE_NAME)
-                if token:
-                    if ruta.startswith("/api/"):
-                        return JSONResponse(
-                            status_code=403,
-                            content={"detail": "Servicio suspendido por falta de pago o usuario deshabilitado"},
-                        )
-                    return render_template(
-                        "login.html",
-                        {
-                            "MENSAJE_BLOQUEO": "Servicio suspendido por falta de pago o usuario deshabilitado",
-                            "TIPO_BLOQUEO": "suspendido",
-                        },
-                    )
-                if ruta.startswith("/api/"):
+                if request.cookies.get(SESSION_COOKIE_NAME):
+                    if ruta.startswith("/api/") or ruta.startswith("/export/"):
+                        return JSONResponse(status_code=403, content={"detail": "Servicio suspendido por falta de pago o usuario deshabilitado"})
+                    return render_template("login.html", {"MENSAJE_BLOQUEO": "Servicio suspendido por falta de pago o usuario deshabilitado", "TIPO_BLOQUEO": "suspendido"})
+                if ruta.startswith("/api/") or ruta.startswith("/export/"):
                     return JSONResponse(status_code=401, content={"detail": "Sesión no iniciada"})
                 return RedirectResponse(url="/login", status_code=302)
-
             request.state.usuario = usuario_vivo
         finally:
             db.close()
-
     return await call_next(request)
 
 
@@ -162,17 +141,14 @@ class ExportarDocumentoReq(BaseModel):
 
 
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
-    if not fecha_str:
-        return None
-    limpia = fecha_str.strip()
-    if not limpia:
+    if not fecha_str or not fecha_str.strip():
         return None
     for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"):
         try:
-            return datetime.strptime(limpia, fmt)
+            return datetime.strptime(fecha_str.strip(), fmt)
         except ValueError:
             continue
-    return datetime.fromisoformat(limpia)
+    return datetime.fromisoformat(fecha_str.strip())
 
 
 @app.get("/health")
@@ -188,24 +164,14 @@ async def vista_login():
 @app.get("/auth/google/login")
 async def google_login():
     state = crear_state_firmado("google")
-    url = construir_url_google_auth(state)
-    resp = RedirectResponse(url=url, status_code=302)
+    resp = RedirectResponse(url=construir_url_google_auth(state), status_code=302)
     resp.set_cookie(key=STATE_COOKIE_NAME, value=state, httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=600)
     return resp
 
 
 @app.get("/auth/google/callback")
-async def google_callback(
-    request: Request,
-    code: Optional[str] = None,
-    state: Optional[str] = None,
-    error: Optional[str] = None,
-    db: Session = Depends(get_db),
-):
-    if error or not code:
-        return render_template("login.html", {"MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa", "TIPO_BLOQUEO": "no_autorizado"})
-    cookie_state = request.cookies.get(STATE_COOKIE_NAME)
-    if not state or cookie_state != state:
+async def google_callback(request: Request, code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None, db: Session = Depends(get_db)):
+    if error or not code or not state or request.cookies.get(STATE_COOKIE_NAME) != state:
         return render_template("login.html", {"MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa", "TIPO_BLOQUEO": "no_autorizado"})
     verificar_state_firmado(state)
     perfil = await intercambiar_codigo_google(code)
@@ -215,32 +181,24 @@ async def google_callback(
         resp = render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
         resp.delete_cookie(SESSION_COOKIE_NAME)
         return resp
-    jwt_token = emitir_jwt(usuario)
     destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
-    resp.set_cookie(key=SESSION_COOKIE_NAME, value=jwt_token, httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=43200)
+    resp.set_cookie(key=SESSION_COOKIE_NAME, value=emitir_jwt(usuario), httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=43200)
     return resp
 
 
 @app.get("/auth/microsoft/login")
 async def microsoft_login():
     state = crear_state_firmado("microsoft")
-    url = construir_url_microsoft_auth(state)
-    resp = RedirectResponse(url=url, status_code=302)
+    resp = RedirectResponse(url=construir_url_microsoft_auth(state), status_code=302)
     resp.set_cookie(key=STATE_COOKIE_NAME, value=state, httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=600)
     return resp
 
 
 @app.get("/auth/microsoft/callback")
-async def microsoft_callback(
-    request: Request,
-    code: Optional[str] = None,
-    state: Optional[str] = None,
-    db: Session = Depends(get_db),
-):
-    cookie_state = request.cookies.get(STATE_COOKIE_NAME)
-    if not code or not state or cookie_state != state:
+async def microsoft_callback(request: Request, code: Optional[str] = None, state: Optional[str] = None, db: Session = Depends(get_db)):
+    if not code or not state or request.cookies.get(STATE_COOKIE_NAME) != state:
         return render_template("login.html", {"MENSAJE_BLOQUEO": "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa", "TIPO_BLOQUEO": "no_autorizado"})
     verificar_state_firmado(state)
     perfil = await intercambiar_codigo_microsoft(code)
@@ -248,11 +206,10 @@ async def microsoft_callback(
     if not permitido or not usuario:
         mensaje = "Servicio suspendido por falta de pago o usuario deshabilitado" if motivo == "suspendido" else "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa"
         return render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
-    jwt_token = emitir_jwt(usuario)
     destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
-    resp.set_cookie(key=SESSION_COOKIE_NAME, value=jwt_token, httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=43200)
+    resp.set_cookie(key=SESSION_COOKIE_NAME, value=emitir_jwt(usuario), httponly=True, samesite="lax", secure=COOKIE_SECURE, max_age=43200)
     return resp
 
 
@@ -289,57 +246,23 @@ async def api_me(usuario: dict = Depends(requerir_usuario)):
     return usuario
 
 
-@app.post("/api/consultoria/generar")
-async def api_generar_consultoria(req: SolicitudConsultoria, usuario: dict = Depends(requerir_usuario)):
-    try:
-        resultado = generar_propuesta_ia(req)
-        return {"tenant": usuario.get("empresa_nombre"), "generado_por": usuario.get("email"), "propuesta": resultado}
-    except RuntimeError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error al generar consultoría: {exc}") from exc
-
-
-@app.post("/export/docx")
-async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
-    meta = {"cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""), "pais_moneda": req.pais_moneda or "USD", "usuario_email": usuario.get("email", "")}
-    return Response(
-        content=generar_docx_bytes(req.propuesta, meta),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'},
-    )
-
-
-@app.post("/export/pdf")
-async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
-    meta = {"cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""), "pais_moneda": req.pais_moneda or "USD", "usuario_email": usuario.get("email", "")}
-    return Response(
-        content=generar_pdf_bytes(req.propuesta, meta),
-        media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'},
-    )
-
-
 @app.get("/api/super-admin/empresas")
 async def listar_empresas(_admin: dict = Depends(requerir_super_admin), db: Session = Depends(get_db)):
     empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
-    resultado = []
-    for emp in empresas:
-        activos = db.query(Usuario).filter(Usuario.empresa_id == emp.id, Usuario.is_active == True).count()
-        total_u = db.query(Usuario).filter(Usuario.empresa_id == emp.id).count()
-        admins = [u.email for u in db.query(Usuario).filter(Usuario.empresa_id == emp.id, Usuario.rol == "admin_cliente").all()]
-        resultado.append({
-            "id": emp.id,
-            "nombre_empresa": emp.nombre_empresa,
-            "dominio_corporativo": emp.dominio_corporativo,
-            "estado_pago": emp.estado_pago,
-            "max_usuarios": emp.max_usuarios,
-            "usuarios_activos": activos,
-            "usuarios_totales": total_u,
-            "admins": admins,
-            "fecha_vencimiento": emp.fecha_vencimiento.strftime("%Y-%m-%d") if emp.fecha_vencimiento else None,
-        })
-    return resultado
+    return [
+        {
+            "id": e.id,
+            "nombre_empresa": e.nombre_empresa,
+            "dominio_corporativo": e.dominio_corporativo,
+            "estado_pago": e.estado_pago,
+            "max_usuarios": e.max_usuarios,
+            "usuarios_activos": db.query(Usuario).filter(Usuario.empresa_id == e.id, Usuario.is_active == True).count(),
+            "usuarios_totales": db.query(Usuario).filter(Usuario.empresa_id == e.id).count(),
+            "admins": [u.email for u in db.query(Usuario).filter(Usuario.empresa_id == e.id, Usuario.rol == "admin_cliente").all()],
+            "fecha_vencimiento": e.fecha_vencimiento.strftime("%Y-%m-%d") if e.fecha_vencimiento else None,
+        }
+        for e in empresas
+    ]
 
 
 @app.post("/api/super-admin/empresas", status_code=201)
@@ -374,14 +297,12 @@ async def actualizar_empresa(empresa_id: int, payload: EmpresaActualizarIn, _adm
     if payload.estado_pago is not None:
         empresa.estado_pago = payload.estado_pago
     if payload.max_usuarios is not None:
-        if payload.max_usuarios < 1:
-            raise HTTPException(status_code=400, detail="max_usuarios debe ser al menos 1.")
         empresa.max_usuarios = payload.max_usuarios
     if payload.fecha_vencimiento is not None:
         empresa.fecha_vencimiento = parsear_fecha(payload.fecha_vencimiento)
     db.commit()
     db.refresh(empresa)
-    return {"id": empresa.id, "nombre_empresa": empresa.nombre_empresa, "dominio_corporativo": empresa.dominio_corporativo, "estado_pago": empresa.estado_pago, "max_usuarios": empresa.max_usuarios, "fecha_vencimiento": empresa.fecha_vencimiento.strftime("%Y-%m-%d") if empresa.fecha_vencimiento else None}
+    return {"id": empresa.id, "nombre_empresa": empresa.nombre_empresa, "estado_pago": empresa.estado_pago, "max_usuarios": empresa.max_usuarios}
 
 
 @app.delete("/api/super-admin/empresas/{empresa_id}")
@@ -397,12 +318,7 @@ async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_supe
 def resolver_empresa_objetivo(usuario: dict, db: Session, empresa_id_query: Optional[int] = None) -> Empresa:
     if usuario["rol"] == "super_admin":
         target_id = empresa_id_query or usuario.get("empresa_id")
-        if not target_id:
-            primera = db.query(Empresa).first()
-            if not primera:
-                raise HTTPException(status_code=404, detail="No hay empresas creadas aún.")
-            return primera
-        emp = db.query(Empresa).filter(Empresa.id == target_id).first()
+        emp = db.query(Empresa).filter(Empresa.id == target_id).first() if target_id else db.query(Empresa).first()
     else:
         emp = db.query(Empresa).filter(Empresa.id == usuario["empresa_id"]).first()
     if not emp:
@@ -427,13 +343,13 @@ async def crear_usuario_cliente(payload: UsuarioClienteCrearIn, empresa_id: Opti
     if not empresa.estado_pago:
         raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago.")
     if payload.rol not in ("consultor", "admin_cliente"):
-        raise HTTPException(status_code=400, detail="Rol inválido. Use consultor o admin_cliente.")
+        raise HTTPException(status_code=400, detail="Rol inválido.")
     email_limpio = payload.email.strip().lower()
     if db.query(Usuario).filter(Usuario.email == email_limpio).first():
-        raise HTTPException(status_code=400, detail="Ese correo ya está registrado en el sistema.")
+        raise HTTPException(status_code=400, detail="Ese correo ya está registrado.")
     activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
     if activos >= empresa.max_usuarios:
-        raise HTTPException(status_code=400, detail=f"Se alcanzó el límite de licencias ({activos} de {empresa.max_usuarios} usadas).")
+        raise HTTPException(status_code=400, detail=f"Se alcanzó el límite de licencias ({activos} de {empresa.max_usuarios}).")
     nuevo = Usuario(email=email_limpio, nombre=payload.nombre.strip(), rol=payload.rol, empresa_id=empresa.id, is_active=True)
     db.add(nuevo)
     db.commit()
@@ -449,12 +365,10 @@ async def actualizar_usuario_cliente(user_id: int, payload: UsuarioClienteActual
     if usuario["rol"] != "super_admin" and objetivo.empresa_id != usuario["empresa_id"]:
         raise HTTPException(status_code=403, detail="No puedes modificar usuarios de otra empresa.")
     empresa = db.query(Empresa).filter(Empresa.id == objetivo.empresa_id).first()
-    if not empresa:
-        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
-    if payload.is_active is True and not objetivo.is_active:
+    if payload.is_active is True and not objetivo.is_active and empresa:
         activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
         if activos >= empresa.max_usuarios:
-            raise HTTPException(status_code=400, detail=f"No hay cupos disponibles ({activos} de {empresa.max_usuarios} licencias usadas).")
+            raise HTTPException(status_code=400, detail=f"No hay cupos disponibles ({activos} de {empresa.max_usuarios}).")
     if payload.is_active is not None:
         objetivo.is_active = payload.is_active
     if payload.rol is not None and payload.rol in ("consultor", "admin_cliente"):
@@ -476,6 +390,29 @@ async def eliminar_usuario_cliente(user_id: int, usuario: dict = Depends(requeri
     db.delete(objetivo)
     db.commit()
     return {"eliminado": True, "id": user_id}
+
+
+@app.post("/api/consultoria/generar")
+async def api_generar_consultoria(req: SolicitudConsultoria, usuario: dict = Depends(requerir_usuario)):
+    try:
+        resultado = generar_propuesta_ia(req)
+        return {"tenant": usuario.get("empresa_nombre"), "generado_por": usuario.get("email"), "propuesta": resultado}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error al generar consultoría: {exc}") from exc
+
+
+@app.post("/export/docx")
+async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
+    meta = {"cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""), "pais_moneda": req.pais_moneda or "USD", "usuario_email": usuario.get("email", "")}
+    return Response(content=generar_docx_bytes(req.propuesta, meta), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document", headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'})
+
+
+@app.post("/export/pdf")
+async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
+    meta = {"cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""), "pais_moneda": req.pais_moneda or "USD", "usuario_email": usuario.get("email", "")}
+    return Response(content=generar_pdf_bytes(req.propuesta, meta), media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'})
 
 
 if __name__ == "__main__":
