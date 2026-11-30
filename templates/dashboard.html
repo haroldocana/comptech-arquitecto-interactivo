@@ -1,1 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>comptech-arquitecto-interactivo · Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <header class="bg-white border-b border-slate-200 px-6 py-3.5">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-700 text-white font-bold flex items-center justify-center">C</div>
+        <div>
+          <div class="text-sm font-bold">comptech-arquitecto-interactivo</div>
+          <div class="text-xs text-slate-500" id="sesionInfo">Verificando sesión...</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <a id="linkSuperAdmin" href="/super-admin" class="hidden px-3 py-1.5 rounded-xl bg-indigo-950 text-white font-semibold">Panel Super-Admin</a>
+        <a id="linkAdminCliente" href="/admin-cliente" class="hidden px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-950 font-semibold">Administrar Equipo</a>
+        <a href="/auth/logout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Cerrar sesión</a>
+      </div>
+    </div>
+  </header>
 
+  <main class="max-w-5xl mx-auto px-6 mt-8">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+      <span class="text-xs font-bold uppercase text-indigo-700">Sesión Activa</span>
+      <h1 class="text-xl font-bold" id="bienvenida">Bienvenido</h1>
+      <p class="text-xs text-slate-600" id="detalleTenant"></p>
+    </div>
+  </main>
+
+  <script>
+    async function iniciar() {
+      const r = await fetch("/api/me");
+      if (!r.ok) {
+        window.location.href = "/login";
+        return;
+      }
+      const u = await r.json();
+      document.getElementById("sesionInfo").textContent = `${u.email} · Rol: ${u.rol}`;
+      document.getElementById("bienvenida").textContent = `Hola, ${u.nombre}`;
+      document.getElementById("detalleTenant").textContent = `Aplicación: ${u.app} · Organización: ${u.empresa_nombre} · Estado de pago: ${u.estado_pago ? "Activo" : "Suspendido"}`;
+
+      if (u.rol === "super_admin") {
+        document.getElementById("linkSuperAdmin").classList.remove("hidden");
+        document.getElementById("linkAdminCliente").classList.remove("hidden");
+      } else if (u.rol === "admin_cliente") {
+        document.getElementById("linkAdminCliente").classList.remove("hidden");
+      }
+    }
+    iniciar();
+  </script>
+</body>
+</html>
