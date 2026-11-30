@@ -56,10 +56,32 @@ class ControlISOItem(BaseModel):
 
 
 class FaseEntrega(BaseModel):
-    fase: str
-    duracion_estimada: str
-    actividades_clave: str
-    criterio_salida: str
+    fase: str = Field(description="Fases 1 a 5 de la metodología Punta a Punta")
+    duracion_estimada: str = Field(description="Duración en semanas y días hábiles de referencia")
+    actividades_clave: str = Field(description="Actividades, responsables y procesos técnicos")
+    criterio_salida: str = Field(description="Entregables de cierre y criterio de aprobación")
+
+
+class InversionFasePuntaAPuntaItem(BaseModel):
+    fase_numero_y_nombre: str = Field(
+        description="FASE 1 a FASE 5 de la metodología Punta a Punta"
+    )
+    duracion_semanas: float = Field(default=1.0)
+    horas_ingenieria: float = Field(default=0.0)
+    responsables_y_entregables: str
+    costo_implementacion_fase_usd: float = Field(default=0.0)
+
+
+class FilaTCOMetodologiaItem(BaseModel):
+    pilar_tco: str = Field(
+        description="Ej. Implementación y Migración | Licenciamiento y Suscripciones | Consumo Cloud, Datos e IA/ML | Respaldo y DR | Soporte, MDR y Observabilidad | TCO Global"
+    )
+    metodologia_finops_en_implementacion: str = Field(
+        description="Cómo se aplica Inform, Modelar TCO, Optimize y Operate en este pilar durante la implementación"
+    )
+    formula_o_metrica: str
+    monto_horizonte_usd: float = Field(default=0.0)
+    control_anti_exageracion: str
 
 
 class ProcedimientoOperativoItem(BaseModel):
@@ -76,7 +98,7 @@ class HerramientaCostoItem(BaseModel):
         description="Debe pertenecer exclusivamente al catálogo oficial autorizado de comptech-arquitecto-interactivo"
     )
     modulo_y_nube: str = Field(
-        description="Indica el módulo, componente ML/IA/Ciber/Backup/Migración/VMware Cloud/BD/OT-IoT y nube (Google Cloud, AWS, Azure)"
+        description="Indica el módulo, métrica exacta de dimensionamiento (usuarios, VMs, TB, vCPU, etc.) y nube"
     )
     rol_y_proceso_implementacion: str
     costo_implementacion_usd: float = Field(default=0.0)
@@ -129,7 +151,7 @@ class AuditoriaBrechasDescubierto(BaseModel):
     )
     factores_al_descubierto: List[str] = Field(
         default_factory=list,
-        description="Brechas críticas según módulos elegidos dentro del catálogo oficial (incluyendo respaldo externo inmutable en Wasabi y Datadog DBM para bases de datos)"
+        description="Brechas críticas según módulos elegidos dentro del catálogo oficial"
     )
     recomendaciones_priorizadas: List[str] = Field(
         default_factory=list,
@@ -169,6 +191,9 @@ class ArteDiagramasSpecs(BaseModel):
 class PropuestaConsultoriaJSON(BaseModel):
     titulo_propuesta: str
     resumen_ejecutivo: str
+    tarifario_fase0_diagnostico: str = Field(
+        description="Aplica el tarifario oficial para Guatemala/Centroamérica según tamaño (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles) y regla de acreditación opcional hasta 50% al adjudicar implementación completa"
+    )
     clasificacion_modulo_y_nivel_ia: str
     arquitectura_tecnica_detallada: str
     proceso_explicativo_implementacion: str
@@ -179,6 +204,8 @@ class PropuestaConsultoriaJSON(BaseModel):
     auditoria_de_brechas: AuditoriaBrechasDescubierto
     marco_normativo_iso: List[ControlISOItem]
     flujo_procesos_y_entrega: List[FaseEntrega]
+    inversion_por_fase_punta_a_punta: List[InversionFasePuntaAPuntaItem]
+    tabla_tco_metodologia: List[FilaTCOMetodologiaItem]
     diagrama_mermaid: str = Field(
         description="Diagrama de arquitectura en Mermaid.js (flowchart LR o graph TD) con classDef semántico y sin ```"
     )
@@ -206,21 +233,14 @@ RESTRICCIÓN DE PORTAFOLIO (ESTRICTA):
 - EN EL ANÁLISIS COMPETITIVO ('analisis_competitivo_y_ventaja_comercial'): SÍ puedes y debes comparar la solución elegida del catálogo oficial frente a la competencia externa que el cliente mencione o evalúe en esa categoría, explicando ventajas, beneficios y por qué es mejor la opción recomendada.
 
 Genera la respuesta completa en español bajo estas reglas:
-1. Virtualización VMware en Nube Pública (Cloud-Native VMware):
-   - Aplica ÚNICAMENTE a clústeres VMware ejecutándose sobre infraestructura de nube pública; EXCLUYE escenarios on-premise o hardware local.
-   - Plataformas soportadas: Google Cloud VMware Engine (GCVE, clústeres dedicados desde 3 nodos físicos hiperconvergentes con vSphere, vSAN y NSX-T gestionados), VMware Cloud on AWS (VMC, clústeres bare-metal en AWS con integración nativa a servicios AWS) y Azure VMware Solution (AVS, nubes privadas VMware en Azure con baja latencia a servicios nativos de Microsoft).
-   - Respaldo obligatorio: máquinas virtuales proxy/backup de MSP360 dentro de la VPC/VNet conectada al clúster (GCVE/VMC/AVS) hacia buckets inmutables en Wasabi (Object Lock, retención mínima 90 días) para evitar encarecer nodos vSAN con almacenamiento adicional.
-   - Seguridad, perímetro y observabilidad del clúster: Fortinet (FortiGate VM) o Palo Alto (VM-Series) desde el Cloud Marketplace frente a NSX-T Edge (inspección Norte-Sur y VPN/SD-WAN), sensores de CrowdStrike Falcon en Guest OS + monitoreo continuo Blackpoint Cyber MDR, Datadog para métricas de vSphere/vSAN y logs junto a la nube, y Wiz para auditar la postura de seguridad de la cuenta cloud anfitriona.
-2. Bases de Datos Gestionadas y NoSQL (SQL, MongoDB y Firestore):
-   - Relacionales (SQL Server, PostgreSQL, MySQL): GCP (Cloud SQL / AlloyDB), AWS (Amazon RDS / Amazon Aurora), Azure (Azure SQL Database / Azure Database for PostgreSQL/MySQL), o SQL Server en VMs invitadas sobre GCVE / VMC / AVS cuando se requiera control total de OS o licenciamiento específico. Respaldo granular con MSP360 + Wasabi (Object Lock) para SQL en VMs/VMware Cloud, o snapshots nativos + exportación periódica de dumps hacia Wasabi para bases PaaS gestionadas.
-   - NoSQL: Cloud Firestore (Google Cloud: apps móviles/web en tiempo real, sincronización offline, backend ligero para Agentes Autónomos o telemetría IoT; dimensionado por lecturas, escrituras, eliminaciones diarias, GB y transferencia) y MongoDB (MongoDB Atlas en GCP/AWS/Azure o clúster gestionado: catálogos complejos, datos no estructurados de telemetría de agua/energía/eventos CCTV, microservicios de alto rendimiento; dimensionado por tier vCPU/RAM/IOPS, GB y nodos de réplica HA).
-   - Observabilidad y seguridad de BD: Datadog Database Monitoring (DBM) para consultas lentas, bloqueos y recursos en SQL y MongoDB; Wiz (DSPM) sin agentes para bases expuestas, falta de cifrado o datos sensibles/PII en GCP/AWS/Azure; GitLab CI/CD para migraciones de esquemas y control de versiones de scripts SQL/NoSQL.
-   - Factores al descubierto en 'auditoria_de_brechas': alerta siempre si las bases dependen solo de snapshots en la misma cuenta cloud sin copia externa inmutable en Wasabi o si carecen de Datadog DBM.
-3. Nubes Públicas (Google Cloud, AWS, Azure): inclúyelas en 'tdr_y_comparativa_licitacion' (Fortinet y Palo Alto solo vía Cloud Marketplace).
-4. Respaldo, Migración y Telemetría/Agentes: MSP360 + Wasabi (3-2-1-1-0, retención mínima 90 días, 0 egress/API), migración bidireccional Microsoft 365 <-> Google Workspace, y Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
-5. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs'.
-6. Costos por cada herramienta del catálogo oficial y totales globales + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
-7. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
+1. Metodología TCO de Mercado en el Proceso de Implementación:
+   - Aplica el marco TCO holístico + FinOps (Inform -> Modelar TCO -> Optimize -> Operate) y TBM dentro de 'proceso_explicativo_implementacion' y en 'tabla_tco_metodologia'.
+   - Asegura que 'tabla_tco_metodologia' desglose los pilares del horizonte (implementación, consumo/licenciamiento, soporte/seguridad/respaldo y TCO global) con su metodología de aplicación durante la implementación, fórmula/métrica, monto en USD y control anti-exageración.
+2. Tarifario Oficial de Consultoría (Fase 0 - Guatemala / Centroamérica):
+   - Completa 'tarifario_fase0_diagnostico' indicando el tramo correspondiente al cliente (PyME $1,200-$1,800 en 5 días hábiles; Mediana $2,200-$3,200 en 8 días hábiles; Corporativo $3,800-$5,500 en 12 días hábiles) y la acreditación opcional hasta el 50% al adjudicar la implementación completa.
+3. Metodología Punta a Punta (5 Fases), VMware Cloud-Native (GCVE, VMC, AVS), Bases de Datos (SQL, MongoDB, Firestore), Migración, Respaldo (MSP360 + Wasabi) y Telemetría/Agentes Autónomos.
+4. Dos diagramas Mermaid válidos con classDef semántico (azul, ámbar, verde, coral, índigo), nodos breves (3-5 palabras), bucles punteados sin cruces innecesarios + 'arte_y_diagramas_specs' + 'auditoria_y_ratificacion' anti-exageración eligiendo siempre la mejor opción costo-beneficio y explicando por qué.
+5. Marco normativo ISO obligatorio: ISO/IEC 27001, 27017, 27018, 42001, 23894, 25010, 9001 e ISO 22301.
 """
 
 
@@ -241,21 +261,19 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart TD\n"
-                '  IN["Alcance y Supuestos Base"]:::azul --> DIM["Dimensionamiento y Costos"]:::azul\n'
-                '  DIM --> BRE{"¿Brechas Detectadas?"}:::ambar\n'
-                '  BRE -->|"Sí"| MIT["MSP360 Wasabi y Controles"]:::coral\n'
-                '  BRE -->|"No"| AUD["Auditoría Costo-Beneficio"]:::verde\n'
-                '  MIT --> AUD\n'
-                "  AUD -.-> DIM"
+                '  F1["Fase 1: Diseño y Base"]:::azul --> F2["Fase 2: Ciber y SecOps"]:::ambar\n'
+                '  F2 --> F3["Fase 3: Nube BD y Wasabi"]:::indigos\n'
+                '  F3 --> F4["Fase 4: Migración y Agentes"]:::azul\n'
+                '  F4 --> F5["Fase 5: DRP y Monday.com"]:::verde\n'
+                "  F5 -.-> F1"
             )
         else:
             txt = (
                 "flowchart LR\n"
-                '  VMC["GCVE VMC AVS y Nube"]:::ambar --> FW["Fortinet o Palo Alto MP"]:::azul\n'
-                '  FW --> DB["SQL MongoDB y Firestore"]:::indigos\n'
-                '  DB --> BKP["MSP360 y Wasabi ObjectLock"]:::verde\n'
-                '  FW --> OBS["Datadog DBM Wiz y Blackpoint"]:::azul\n'
-                "  OBS -.-> VMC"
+                '  EDGE["M365 GW y Telemetría"]:::ambar --> SEC["CrowdStrike Wiz y SecOps"]:::azul\n'
+                '  SEC --> IA["Agentes IA y ML"]:::indigos\n'
+                '  IA --> BKP["MSP360 y Wasabi 90d"]:::verde\n'
+                "  SEC -.-> EDGE"
             )
     if "classDef azul" not in txt:
         txt += (
@@ -292,6 +310,15 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
         total_cons_horizonte += cons_m * meses
         total_sop_horizonte += sop_m * meses
 
+    fases_inv = data.get("inversion_por_fase_punta_a_punta") or []
+    total_fases = 0.0
+    for f in fases_inv:
+        costo_f = round(float(f.get("costo_implementacion_fase_usd") or 0.0), 2)
+        f["costo_implementacion_fase_usd"] = costo_f
+        f["duracion_semanas"] = round(float(f.get("duracion_semanas") or 0.0), 1)
+        f["horas_ingenieria"] = round(float(f.get("horas_ingenieria") or 0.0), 1)
+        total_fases += costo_f
+
     rubros = data.get("rubros_financieros") or []
     total_rubros = 0.0
     for item in rubros:
@@ -305,21 +332,43 @@ def _recalcular_finanzas(data: dict, horizonte_meses: int = 12) -> dict:
 
     if herramientas:
         tco_calculado = round(total_impl + total_cons_horizonte + total_sop_horizonte, 2)
+        notas = data.get("notas_validacion_financiera", "")
+        if total_fases > 0 and abs(total_impl - total_fases) > 0.01:
+            notas = (
+                f"{notas} Nota Punta a Punta: suma de fases (${total_fases:,.2f} USD) "
+                f"vs. implementación por herramienta (${total_impl:,.2f} USD)."
+            ).strip()
         if abs(tco_calculado - total_rubros) > 0.01 and total_rubros > 0:
-            data["notas_validacion_financiera"] = (
-                f"{data.get('notas_validacion_financiera', '')} "
-                f"Auditoría global ({meses} meses): Implementación ${total_impl:,.2f} + "
+            notas = (
+                f"{notas} Auditoría global ({meses} meses): Implementación ${total_impl:,.2f} + "
                 f"Consumo ${total_cons_horizonte:,.2f} + Soporte ${total_sop_horizonte:,.2f} = ${tco_calculado:,.2f} USD."
             ).strip()
+        data["notas_validacion_financiera"] = notas
         data["total_implementacion_usd"] = round(total_impl, 2)
         data["total_consumo_horizonte_usd"] = round(total_cons_horizonte, 2)
         data["total_soporte_horizonte_usd"] = round(total_sop_horizonte, 2)
         data["tco_total_usd"] = tco_calculado
     else:
-        data["total_implementacion_usd"] = 0.0
+        data["total_implementacion_usd"] = round(total_fases, 2)
         data["total_consumo_horizonte_usd"] = 0.0
         data["total_soporte_horizonte_usd"] = 0.0
-        data["tco_total_usd"] = round(total_rubros, 2)
+        data["tco_total_usd"] = round(total_fases + total_rubros, 2)
+
+    tco_final = data["tco_total_usd"]
+    filas_tco = data.get("tabla_tco_metodologia") or []
+    if filas_tco:
+        for ft in filas_tco:
+            pilar = str(ft.get("pilar_tco") or "").lower()
+            if "tco" in pilar or "global" in pilar:
+                ft["monto_horizonte_usd"] = tco_final
+            elif "implement" in pilar:
+                ft["monto_horizonte_usd"] = round(float(ft.get("monto_horizonte_usd") or data["total_implementacion_usd"]), 2)
+            elif "consumo" in pilar:
+                ft["monto_horizonte_usd"] = round(float(ft.get("monto_horizonte_usd") or data["total_consumo_horizonte_usd"]), 2)
+            elif "soporte" in pilar:
+                ft["monto_horizonte_usd"] = round(float(ft.get("monto_horizonte_usd") or data["total_soporte_horizonte_usd"]), 2)
+            else:
+                ft["monto_horizonte_usd"] = round(float(ft.get("monto_horizonte_usd") or 0.0), 2)
 
     return data
 
