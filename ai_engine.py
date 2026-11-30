@@ -8,12 +8,13 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-PRIMARY_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+PRIMARY_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
 FALLBACK_MODELS = list(
     dict.fromkeys([
         PRIMARY_MODEL,
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+        "gemini-3.6-flash",
     ])
 )
 
