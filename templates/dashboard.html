@@ -7,7 +7,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>body { font-family: 'Inter', sans-serif; }</style>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
+    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+  </style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 pb-14">
   <header class="bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-20">
@@ -30,8 +33,7 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-6 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Formulario de Ingeniería -->
-    <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4 text-xs h-fit">
+    <section class="lg:col-span-5 panel shadow-sm space-y-4 text-xs h-fit">
       <div>
         <span class="text-[11px] font-bold uppercase text-indigo-700">Configuración de Consultoría</span>
         <h2 class="text-base font-bold mt-0.5">Módulos Técnicos y Alcance</h2>
@@ -109,18 +111,17 @@
       <div id="estadoError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-900 p-3"></div>
     </section>
 
-    <!-- Vista Previa Editable + Diagrama + Costos -->
     <section class="lg:col-span-7 space-y-6 text-xs">
-      <div id="vacioBox" class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-sm">
+      <div id="vacioBox" class="panel text-center text-slate-500 shadow-sm p-10">
         Completa el formulario y haz clic en <b>Generar Propuesta Estructurada</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
-      <div id="cargandoBox" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center font-semibold text-indigo-900 shadow-sm">
+      <div id="cargandoBox" class="hidden panel text-center font-semibold text-indigo-900 shadow-sm p-10">
         Generando arquitectura, marco ISO, TDR y modelo financiero con Gemini...
       </div>
 
       <div id="resultadoBox" class="hidden space-y-5">
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+        <div class="panel shadow-sm space-y-3">
           <div class="text-[11px] font-bold uppercase text-indigo-700">Editable antes de exportar</div>
           <div>
             <label class="block font-semibold mb-1">Título de la Propuesta</label>
@@ -140,12 +141,12 @@
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+        <div class="panel shadow-sm space-y-2">
           <h3 class="text-sm font-bold">Diagrama de Arquitectura (Mermaid.js)</h3>
           <div id="mermaidContainer" class="overflow-x-auto border border-slate-200 rounded-xl p-4 bg-slate-50"></div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+        <div class="panel shadow-sm space-y-3">
           <h3 class="text-sm font-bold">Matriz Comparativa y TDR Técnico</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse">
@@ -157,13 +158,13 @@
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+        <div class="panel shadow-sm space-y-3">
           <h3 class="text-sm font-bold">Marco Normativo ISO y Flujo de Entrega</h3>
           <div id="listaIso" class="space-y-2"></div>
           <div id="listaFases" class="space-y-2 pt-2 border-t"></div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+        <div class="panel shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold">Informe Financiero y TCO (Editable)</h3>
             <span id="lblTcoTotal" class="px-3 py-1 rounded-full bg-indigo-950 text-white font-bold">$0.00 USD</span>
