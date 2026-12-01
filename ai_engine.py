@@ -13,7 +13,6 @@ FALLBACK_MODELS = list(
     dict.fromkeys([
         PRIMARY_MODEL,
         "gemini-2.5-flash",
-        "gemini-2.5-pro",
     ])
 )
 
@@ -373,7 +372,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
     )
     ultimo_error = None
     for modelo in FALLBACK_MODELS:
-        for intento in range(2):
+        for intento in range(3):
             try:
                 resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
                 if not resp or not resp.text:
@@ -386,7 +385,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
                 ultimo_error = exc
                 msg = str(exc)
                 if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(2.0 * (intento + 1))
+                    time.sleep(2.0 * (2 ** intento))
                     continue
                 break
     raise RuntimeError(f"Error generando propuesta con Gemini API ({PRIMARY_MODEL}): {ultimo_error}")
