@@ -209,11 +209,18 @@
 
         <div class="form-group">
           <label class="field-label" for="forma_conexion_identidad">Forma de Conexión e Identidad (Red & Suites)</label>
-          <select id="forma_conexion_identidad">
-            <option value="Federación Cloud Identity / Entra ID + APIs/MCP sin túnel VPN">Federación Identidad + APIs/MCP sin túnel VPN</option>
+          <select id="forma_conexion_identidad" onchange="toggleConexionPersonalizada()">
+            <option value="Federación SAML 2.0 / OIDC + Workload Identity (Entra ID / Google Workspace) vía APIs/MCP sin VPN">Federación SAML/OIDC + Workload Identity (APIs/MCP sin VPN)</option>
             <option value="VPN IPsec HA On-Premise + Google Workspace">VPN IPsec HA On-Premise + Google Workspace</option>
-            <option value="Cloud Interconnect / Direct Connect + Microsoft 365">Cloud Interconnect / Direct Connect + Microsoft 365</option>
+            <option value="VPN IPsec HA On-Premise + Microsoft 365 / Entra ID">VPN IPsec HA On-Premise + Microsoft 365 / Entra ID</option>
+            <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Microsoft 365">Enlace Dedicado Privado + Microsoft 365</option>
+            <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Google Workspace">Enlace Dedicado Privado + Google Workspace</option>
+            <option value="Conectividad Privada (Private Service Connect / VPC Peering) + Identidad Nativa Cloud">Conectividad Privada + Identidad Nativa Cloud</option>
+            <option value="Esquema Híbrido / Multi-Nube (GCP, AWS, Azure) con Federación de Identidad">Esquema Híbrido / Multi-Nube con Federación de Identidad</option>
+            <option value="100% Cloud / SaaS sin infraestructura ni VPN On-Premise">100% Cloud / SaaS sin VPN On-Premise</option>
+            <option value="PERSONALIZADA">Otra federación o conectividad (especificar)</option>
           </select>
+          <input id="forma_conexion_personalizada" type="text" placeholder="Ej. Active Directory / ADFS + SAML + SD-WAN / VPN HA..." class="hidden" style="margin-top:6px;" />
         </div>
 
         <div class="form-group">
@@ -528,6 +535,28 @@
       } catch (e) {}
     }
 
+    function toggleConexionPersonalizada() {
+      var sel = document.getElementById("forma_conexion_identidad");
+      var inp = document.getElementById("forma_conexion_personalizada");
+      if (!sel || !inp) return;
+      if (sel.value === "PERSONALIZADA") {
+        inp.classList.remove("hidden");
+        inp.focus();
+      } else {
+        inp.classList.add("hidden");
+      }
+    }
+
+    function obtenerConexionSeleccionada() {
+      var sel = document.getElementById("forma_conexion_identidad");
+      var inp = document.getElementById("forma_conexion_personalizada");
+      if (!sel) return "";
+      if (sel.value === "PERSONALIZADA") {
+        return (inp && inp.value.trim()) || "Federación / Conectividad personalizada";
+      }
+      return sel.value;
+    }
+
     function agregarAgente(init) {
       var opts = init || {};
       contadorAgentes += 1;
@@ -726,7 +755,9 @@
         .map(function (m) { return m.trim(); })
         .filter(Boolean);
 
+      var conexionActiva = obtenerConexionSeleccionada();
       var fundResumen = [
+        "Conexión/Identidad: " + conexionActiva,
         document.getElementById("fund_org").value.trim(),
         document.getElementById("fund_datos").value.trim(),
         document.getElementById("fund_iam").value.trim()
@@ -736,7 +767,8 @@
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
         modulo_principal: document.getElementById("modulo_principal").value,
-        forma_conexion_identidad: document.getElementById("forma_conexion_identidad").value,
+        forma_conexion_identidad: conexionActiva,
+        metodo_conexion: conexionActiva,
         modulos_adicionales: adicionales,
         inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
