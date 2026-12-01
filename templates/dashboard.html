@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Estudio de Consultoría IA</title>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <title>comptech-arquitecto-interactivo · Consultoría Integral IA, Cloud & PMO</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -55,7 +55,15 @@
     .btn-emerald { background: #047857; color: #fff; }
     .btn-emerald:hover { background: #065f46; }
     .btn-slate { background: #0f172a; color: #fff; }
-    .btn-sm-add { background: #4338ca; color: #fff; border: 0; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .btn-add-agent {
+      background: #312e81; color: #fff; border: 0; border-radius: 999px;
+      padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .btn-add-agent:hover { background: #1e1b4b; }
+    .btn-remove {
+      background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+      border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
     .btn-primary-lg {
       width: 100%; padding: 11px 16px; border-radius: 12px;
       background: #4338ca; color: #fff; font-weight: 700; font-size: 13px;
@@ -69,7 +77,7 @@
       margin: 24px auto 0;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(340px, 5fr) minmax(380px, 7fr);
+      grid-template-columns: minmax(320px, 5fr) minmax(380px, 7fr);
       gap: 24px;
       align-items: start;
     }
@@ -88,10 +96,10 @@
     h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
     label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; }
     input[type="text"], input[type="number"], select, textarea {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-      padding: 7px 10px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 8px 12px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
     }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
@@ -105,11 +113,11 @@
       color: #1e1b4b; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
     }
     .sub-box {
-      border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px;
-      background: #f8faff; margin-bottom: 12px;
+      border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc;
+      padding: 12px; margin-bottom: 12px;
     }
-    .agente-card {
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    .agent-card {
+      border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff;
       padding: 10px; margin-top: 8px;
     }
     .error-box {
@@ -124,7 +132,6 @@
     }
     .callout-indigo { border-color: #c7d2fe; background: #f8faff; }
     .callout-emerald { border-color: #a7f3d0; background: #f3fdf9; }
-    .callout-amber { border-color: #fde68a; background: #fffbeb; }
     .white-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-top: 8px; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
     .badge-indigo { background: #1e1b4b; }
@@ -170,11 +177,10 @@
   </header>
 
   <main class="main-grid">
-    <!-- PANEL IZQUIERDO -->
     <section class="panel">
       <div class="form-group">
-        <span class="kicker">Levantamiento Técnico y Alcance</span>
-        <h2>Configuración de Consultoría Multi-Capa</h2>
+        <span class="kicker">Configuración de Consultoría</span>
+        <h2>Módulos Técnicos, ML y Alcance</h2>
       </div>
 
       <form id="formConsultoria">
@@ -191,7 +197,7 @@
 
         <div class="form-group">
           <label class="field-label" for="modulo_principal">Módulo Principal</label>
-          <select id="modulo_principal" onchange="actualizarVisibilidadModulos()">
+          <select id="modulo_principal">
             <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
             <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
             <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
@@ -202,18 +208,16 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="metodo_conexion">Forma de Conexión e Identidad (Red & Suites)</label>
-          <select id="metodo_conexion">
+          <label class="field-label" for="forma_conexion_identidad">Forma de Conexión e Identidad (Red & Suites)</label>
+          <select id="forma_conexion_identidad">
+            <option value="Federación Cloud Identity / Entra ID + APIs/MCP sin túnel VPN">Federación Identidad + APIs/MCP sin túnel VPN</option>
             <option value="VPN IPsec HA On-Premise + Google Workspace">VPN IPsec HA On-Premise + Google Workspace</option>
-            <option value="VPN IPsec HA On-Premise + Microsoft 365 / Entra ID">VPN IPsec HA On-Premise + Microsoft 365 / Entra ID</option>
-            <option value="Enlace Dedicado a Nube (Cloud Interconnect / Direct Connect) + Workspace/M365">Enlace Dedicado a Nube (Interconnect) + Suites</option>
-            <option value="Cloud-Native vía Google Workspace (APIs/MCP sin VPN)">Solo Google Workspace (Cloud-Native)</option>
-            <option value="Cloud-Native vía Microsoft 365 (Graph API sin VPN)">Solo Microsoft 365 (Cloud-Native)</option>
+            <option value="Cloud Interconnect / Direct Connect + Microsoft 365">Cloud Interconnect / Direct Connect + Microsoft 365</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML</label>
+          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML (Módulo 1)</label>
           <select id="nivel_agente_ia">
             <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code (Gemini Enterprise)</option>
             <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
@@ -225,15 +229,15 @@
           <label class="field-label">Complementos del Alcance (Acoplar Módulos)</label>
           <div class="checks-2" id="modulosAdicionalesBox">
             <label class="check-card">
-              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" checked class="mod-extra" onchange="actualizarVisibilidadModulos()" />
+              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" />
               <span>Nube, Fundación y Migración</span>
             </label>
             <label class="check-card">
-              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" onchange="actualizarVisibilidadModulos()" />
+              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" />
               <span>Datos e IA / Analítica</span>
             </label>
             <label class="check-card">
-              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" onchange="actualizarVisibilidadModulos()" />
+              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" />
               <span>Automatización y Monitoreo</span>
             </label>
             <label class="check-card">
@@ -248,44 +252,38 @@
           <span>Inyectar Ciberseguridad, IAM Zero-Trust y Observabilidad</span>
         </label>
 
-        <!-- CONSTRUCTOR DINÁMICO DE AGENTES IA -->
-        <div id="bloqueBuilderAgentes" class="sub-box">
+        <div class="sub-box">
           <div class="flex-between" style="margin-bottom:4px;">
-            <span class="font-bold" style="color:#1e1b4b;">🤖 Ingeniería de Agentes IA (Por Automatización)</span>
-            <button type="button" onclick="agregarAgente()" class="btn-sm-add">+ Agregar Agente</button>
+            <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
+            <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add-agent">+ Agregar Agente</button>
           </div>
-          <div style="font-size:11px; color:#475569;">Especifica cada agente según su arquetipo, disparador, sistemas y nivel HITL:</div>
-          <div id="listaAgentesBuilder"></div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">
+            Especifica cada agente según su arquetipo, disparador, sistemas y nivel HITL:
+          </div>
+          <div id="listaAgentesIA"></div>
         </div>
 
-        <!-- LEVANTAMIENTO FUNDACIÓN CLOUD, MIGRACIÓN Y DATOS -->
-        <div id="bloqueFundacionMigracion" class="sub-box">
-          <div class="font-bold" style="color:#1e1b4b; margin-bottom:6px;">🏗️ Datos de Fundación Cloud, Migración y Permisos</div>
-          <div class="row-2" style="margin-bottom:6px;">
+        <div class="sub-box">
+          <div class="font-bold" style="margin-bottom:8px;">Datos de Fundación Cloud, Migración y Permisos</div>
+          <div class="row-2" style="margin-bottom:8px;">
             <div>
-              <label class="field-label" style="font-size:11px;">
-                <input type="checkbox" class="dato-confirmado" data-nombre="Estructura Organización y Proyectos Dev/QA/Prod" checked> Org y Proyectos
-              </label>
-              <input type="text" id="dat_org" value="Organización nueva + Carpetas + Proyectos Dev/QA/Prod" />
+              <label class="field-label" for="fund_org">Org y Proyectos</label>
+              <input id="fund_org" type="text" value="Organización nueva · Carpetas dev/qa/prod" />
             </div>
             <div>
-              <label class="field-label" style="font-size:11px;">
-                <input type="checkbox" class="dato-confirmado" data-nombre="Volumetría de datos y servidores a migrar" checked> Datos / Migración
-              </label>
-              <input type="text" id="dat_mig" value="2.5 TB DB/Archivos + Respaldo MSP360/Wasabi WORM" />
+              <label class="field-label" for="fund_datos">Datos / Migración</label>
+              <input id="fund_datos" type="text" value="2.5 TB DB/Archivos · Respaldo MSP360 + Wasabi" />
             </div>
           </div>
           <div>
-            <label class="field-label" style="font-size:11px;">
-              <input type="checkbox" class="dato-confirmado" data-nombre="Políticas IAM, Roles y Controles de Seguridad" checked> Usuarios, Permisos IAM y Políticas
-            </label>
-            <input type="text" id="dat_iam" value="SSO federado, Service Accounts mínimo privilegio, Wiz/SecOps y KMS" />
+            <label class="field-label" for="fund_iam">Usuarios, Permisos IAM y Políticas</label>
+            <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS/CMEK, Wiz/SecOps" />
           </div>
         </div>
 
         <div class="form-group">
           <label class="field-label" for="marcas_competencia">Marcas de Competencia a Contrastar (Opcional · Plus Comercial)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Veeam, Palo Alto, SentinelOne, Splunk, Okta" />
+          <input id="marcas_competencia" type="text" placeholder="Ej. Copilot, Claude, Palo Alto, SentinelOne, Splunk" />
         </div>
 
         <div class="row-2">
@@ -300,13 +298,13 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="documento_levantamiento_o_rfp">Extracto de Levantamiento / RFP Adicional</label>
-          <textarea id="documento_levantamiento_o_rfp" rows="2" placeholder="Pega requerimientos adicionales o restricciones específicas..."></textarea>
+          <label class="field-label" for="documento_levantamiento_o_rfp">Extracto de Levantamiento / RFP (Word / PDF / Excel)</label>
+          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico, requerimientos o RFP del cliente..."></textarea>
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="contexto_cliente">Objetivo General del Proyecto</label>
-          <textarea id="contexto_cliente" rows="3" required>Implementar agentes de IA y fundación cloud segura desde cero (Organización, Proyectos, Usuarios, IAM y conectividad VPN/Workspace), optimizando inventario, demanda y atención con gobierno ISO, ciberseguridad y comparativa de las 3 nubes.</textarea>
+          <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
+          <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda, atención en tienda y logística, integrando APIs y servidores MCP con gobierno de datos, cumplimiento ISO, ciberseguridad y comparativa de las 3 nubes públicas.</textarea>
         </div>
 
         <button id="btnGenerar" type="submit" class="btn-primary-lg">
@@ -317,19 +315,18 @@
       <div id="estadoError" class="error-box hidden"></div>
     </section>
 
-    <!-- PANEL DERECHO -->
     <section>
       <div id="vacioBox" class="panel empty-box">
-        Configura los agentes IA, la fundación Cloud/IAM/conectividad y los módulos del alcance, luego haz clic en <b>Generar Propuesta Estructurada</b> para revisar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+        Completa el formulario y haz clic en <b>Generar Propuesta Estructurada</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Diseñando agentes IA, fundación Cloud (Organización, Proyectos, IAM, Conectividad), diagramas, riesgos, alcance y modelo financiero con Gemini...
+        Generando informe completo de consultoría (arquitectura IA/ML, agentes, modelo BOOST/HITL, brechas, comparativa de nubes, análisis competitivo, procedimientos, TCO FinOps/TBM, costos y diagramas)...
       </div>
 
       <div id="resultadoBox" class="hidden">
         <div class="panel">
-          <div class="kicker form-group">Editable antes de exportar</div>
+          <div class="kicker form-group">Informe de Consultoría · Editable antes de exportar</div>
           <div class="form-group">
             <label class="field-label" for="edit_titulo">Título de la Propuesta</label>
             <input id="edit_titulo" type="text" class="font-bold" />
@@ -339,40 +336,20 @@
             <textarea id="edit_resumen" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_arquitectura">Arquitectura Técnica Detallada</label>
-            <textarea id="edit_arquitectura" rows="4"></textarea>
+            <label class="field-label" for="edit_tarifario">Tarifario Oficial Fase 0 (Diagnóstico y Arquitectura)</label>
+            <textarea id="edit_tarifario" rows="2"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_implementacion">Proceso Explicativo de Implementación</label>
+            <label class="field-label" for="edit_arquitectura">Arquitectura Técnica Detallada (IA, ML, Ciber, Nube, Datos y OT/Agentes)</label>
+            <textarea id="edit_arquitectura" rows="5"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="edit_implementacion">Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM)</label>
             <textarea id="edit_implementacion" rows="4"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_seguridad">Esquema de Ciberseguridad</label>
+            <label class="field-label" for="edit_seguridad">Esquema de Ciberseguridad y Respaldo Inmutable</label>
             <textarea id="edit_seguridad" rows="3"></textarea>
-          </div>
-        </div>
-
-        <!-- NUEVO: DISEÑO DE AGENTES IA Y AUTOMATIZACIÓN -->
-        <div class="panel callout-indigo">
-          <h3>1. Propósito de los Agentes IA, Automatización de Procesos y Consumo</h3>
-          <div id="listaAgentesGenerados"></div>
-        </div>
-
-        <!-- NUEVO: FUNDACIÓN CLOUD, ORGANIZACIÓN, PROYECTOS, IAM Y CONECTIVIDAD -->
-        <div class="panel">
-          <h3>2. Fundación Cloud: Organización, Proyectos, Usuarios, IAM, Seguridad y Conexión</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Dominio</th>
-                  <th>Configuración Técnica</th>
-                  <th>Políticas de Seguridad e IAM</th>
-                  <th class="text-right">Tiempo</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyFundacion"></tbody>
-            </table>
           </div>
         </div>
 
@@ -383,11 +360,20 @@
           <p id="boost_conectores"></p>
         </div>
 
+        <div id="bloqueBrechas" class="panel">
+          <h3>Auditoría de Brechas ("Factores al Descubierto")</h3>
+          <p id="brechas_supuestos"></p>
+          <div class="font-semibold" style="margin-top:8px;">Brechas Detectadas:</div>
+          <ul id="brechas_lista" class="clean-list"></ul>
+          <div class="font-semibold" style="margin-top:8px;">Recomendaciones Priorizadas:</div>
+          <ul id="brechas_recs" class="clean-list"></ul>
+        </div>
+
         <div class="panel">
           <h3>Diagramas Técnicos y Operativos (Mermaid.js)</h3>
           <div class="font-semibold">1. Diagrama de Arquitectura</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
-          <div class="font-semibold">2. Diagrama de Flujo de Procesos y Automatización</div>
+          <div class="font-semibold">2. Diagrama de Flujo de Procesos y Procedimientos</div>
           <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
 
           <div id="bloqueArteDiagramas" class="white-box">
@@ -398,46 +384,6 @@
               <textarea id="edit_prompt_imagen" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
             </div>
             <p id="arte_regla" class="font-semibold"></p>
-          </div>
-        </div>
-
-        <!-- NUEVO: GESTIÓN DE PROYECTO (ALCANCE, TÉRMINOS, SUGERENCIAS Y RIESGOS) -->
-        <div class="panel callout-amber">
-          <h3>Gestión de Proyecto (PMO): Alcance, Términos, Sugerencias y Riesgos</h3>
-          <div class="white-box" style="margin-bottom:8px;">
-            <div class="font-bold">💡 Sugerencias Estratégicas del Consultor:</div>
-            <ul id="pm_sugerencias" class="clean-list"></ul>
-          </div>
-          <div class="row-2">
-            <div class="white-box">
-              <div class="font-bold" style="color:#065f46;">✅ Incluye en Alcance</div>
-              <ul id="pm_incluye" class="clean-list"></ul>
-            </div>
-            <div class="white-box">
-              <div class="font-bold" style="color:#991b1b;">⛔ Exclusiones Explícitas</div>
-              <ul id="pm_excluye" class="clean-list"></ul>
-            </div>
-          </div>
-          <div class="white-box" style="margin-bottom:8px;">
-            <div class="font-bold">📜 Términos de Despliegue y Paso a Producción:</div>
-            <p id="pm_terminos" style="margin:4px 0 0;"></p>
-          </div>
-          <div class="white-box" style="margin-bottom:10px;">
-            <div class="font-bold">📋 Datos Faltantes y Supuestos Aplicados:</div>
-            <ul id="pm_supuestos" class="clean-list"></ul>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID / Categoría</th>
-                  <th>Riesgo Identificado</th>
-                  <th>Nivel</th>
-                  <th>Plan de Mitigación</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyRiesgos"></tbody>
-            </table>
           </div>
         </div>
 
@@ -457,7 +403,7 @@
 
         <div id="bloqueCompetencia" class="panel callout-emerald">
           <div class="flex-between">
-            <h3>Análisis Competitivo y Ventaja Comercial (Plus)</h3>
+            <h3>Análisis Competitivo y Ventaja Comercial</h3>
             <span class="badge badge-emerald">Argumento Comercial</span>
           </div>
           <p id="comp_resumen" class="font-semibold"></p>
@@ -502,8 +448,9 @@
         </div>
 
         <div class="panel">
-          <h3>Marco Normativo ISO y Flujo de Entrega</h3>
+          <h3>Marco Normativo ISO, Estándares Corporativos y 5 Fases</h3>
           <div id="listaIso"></div>
+          <div id="bloqueEstandares" class="white-box" style="margin-top:10px;"></div>
           <div id="listaFases" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;"></div>
         </div>
 
@@ -571,112 +518,95 @@
   </main>
 
   <script>
-    mermaid.initialize({ startOnLoad: false, theme: "default" });
-    let propuestaActual = null;
+    var agentesConfig = [];
+    var propuestaActual = null;
+    var contadorAgentes = 0;
 
-    let agentesConfig = [
-      {
-        nombre: "Agente Optimizador de Inventario y Compras",
-        arquetipo: "Agente Transaccional (Tool-Use / MCP Lectura-Escritura)",
-        disparador: "Evento diario o alerta de stock mínimo en ERP",
-        sistemas: "Consulta ventas históricas, evalúa proveedores y sugiere orden de compra",
-        autonomia: "Human-in-the-loop (Aprobación de gerencia antes de emitir orden)",
-        ejecuciones_dia: 1500
-      },
-      {
-        nombre: "Asistente Operativo Tienda y Logística",
-        arquetipo: "Copiloto Conversacional + RAG Documental",
-        disparador: "Consulta en chat de Google Workspace / Microsoft 365",
-        sistemas: "Consulta manuales operativos, guías de despacho y políticas internas",
-        autonomia: "Autónomo con guardrails DLP",
-        ejecuciones_dia: 5000
-      }
-    ];
-
-    function renderAgentesBuilder() {
-      document.getElementById("listaAgentesBuilder").innerHTML = agentesConfig.map((ag, idx) => `
-        <div class="agente-card">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <input type="text" value="${ag.nombre}" onchange="agentesConfig[${idx}].nombre=this.value" class="font-bold" style="width:85%;" />
-            ${agentesConfig.length > 1 ? `<button type="button" onclick="agentesConfig.splice(${idx},1);renderAgentesBuilder()" style="color:#dc2626;border:0;background:none;font-weight:700;cursor:pointer;">✕</button>` : ""}
-          </div>
-          <div style="margin-bottom:6px;">
-            <select onchange="agentesConfig[${idx}].arquetipo=this.value" style="font-size:11px;">
-              <option value="Copiloto Conversacional + RAG Documental" ${ag.arquetipo.includes("RAG") ? "selected" : ""}>Copiloto Conversacional + RAG (Consulta Docs)</option>
-              <option value="Agente Transaccional (Tool-Use / MCP Lectura-Escritura)" ${ag.arquetipo.includes("Transaccional") ? "selected" : ""}>Agente Transaccional (Ejecuta acciones API/MCP)</option>
-              <option value="Agente Procesamiento Documental / OCR y Validación" ${ag.arquetipo.includes("Documental") ? "selected" : ""}>Agente Procesamiento Documental / Facturas</option>
-              <option value="Orquestador Multi-Agente (Workflow Multi-Paso)" ${ag.arquetipo.includes("Orquestador") ? "selected" : ""}>Orquestador Multi-Agente (Flujo Complejo)</option>
-              <option value="Agente Autónomo Reactivo por Eventos / Telemetría" ${ag.arquetipo.includes("Reactivo") ? "selected" : ""}>Agente Reactivo por Eventos / Telemetría</option>
-            </select>
-          </div>
-          <div class="row-2" style="margin-bottom:6px;">
-            <input type="text" value="${ag.disparador}" onchange="agentesConfig[${idx}].disparador=this.value" placeholder="Disparador (Trigger)" style="font-size:11px;" />
-            <input type="number" value="${ag.ejecuciones_dia}" onchange="agentesConfig[${idx}].ejecuciones_dia=+this.value||0" placeholder="Ejecuciones/día" style="font-size:11px;" />
-          </div>
-          <div style="margin-bottom:6px;">
-            <input type="text" value="${ag.sistemas}" onchange="agentesConfig[${idx}].sistemas=this.value" placeholder="Sistemas y acciones" style="font-size:11px;" />
-          </div>
-          <div>
-            <input type="text" value="${ag.autonomia}" onchange="agentesConfig[${idx}].autonomia=this.value" placeholder="Autonomía HITL" style="font-size:11px;" />
-          </div>
-        </div>
-      `).join("");
+    if (typeof mermaid !== "undefined") {
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: "default" });
+      } catch (e) {}
     }
 
-    function agregarAgente() {
-      agentesConfig.push({
-        nombre: `Agente Especializado #${agentesConfig.length + 1}`,
-        arquetipo: "Agente Transaccional (Tool-Use / MCP Lectura-Escritura)",
-        disparador: "Solicitud en portal o correo entrante",
-        sistemas: "Conecta API/MCP y actualiza registro",
-        autonomia: "Human-in-the-loop antes de confirmar",
-        ejecuciones_dia: 1000
+    function agregarAgente(init) {
+      var opts = init || {};
+      contadorAgentes += 1;
+      var id = "ag_" + contadorAgentes;
+      var cont = document.getElementById("listaAgentesIA");
+      if (!cont) return;
+
+      var item = {
+        id: id,
+        nombre_arquetipo: opts.nombre_arquetipo || "Agente Auditoría / Operaciones",
+        disparador: opts.disparador || "Webhook / Evento / Umbral",
+        sistemas_conectores: opts.sistemas_conectores || "ERP / Drive / MCP / APIs",
+        nivel_hitl: opts.nivel_hitl || "HITL >5% desvío",
+        ejecuciones_mes: parseInt(opts.ejecuciones_mes, 10) || 500
+      };
+      agentesConfig.push(item);
+
+      var div = document.createElement("div");
+      div.className = "agent-card";
+      div.id = id;
+      div.innerHTML =
+        '<div class="flex-between" style="margin-bottom:6px;">' +
+          '<span class="font-bold">Agente #' + contadorAgentes + '</span>' +
+          '<button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button>' +
+        '</div>' +
+        '<div class="row-2" style="margin-bottom:6px;">' +
+          '<div>' +
+            '<label class="field-label">Nombre / Arquetipo</label>' +
+            '<input type="text" class="ag-nombre" value="' + String(item.nombre_arquetipo).replace(/"/g, "&quot;") + '" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">Disparador</label>' +
+            '<input type="text" class="ag-disparador" value="' + String(item.disparador).replace(/"/g, "&quot;") + '" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="row-2" style="margin-bottom:0;">' +
+          '<div>' +
+            '<label class="field-label">Sistemas / Conectores</label>' +
+            '<input type="text" class="ag-sistemas" value="' + String(item.sistemas_conectores).replace(/"/g, "&quot;") + '" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">Nivel HITL y Ejec./Mes</label>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<input type="text" class="ag-hitl" value="' + String(item.nivel_hitl).replace(/"/g, "&quot;") + '" />' +
+              '<input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" />' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      cont.appendChild(div);
+    }
+
+    function quitarAgente(id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+      agentesConfig = agentesConfig.filter(function (a) { return a.id !== id; });
+    }
+
+    function obtenerAgentesFormulario() {
+      return Array.from(document.querySelectorAll(".agent-card")).map(function (card) {
+        return {
+          nombre_arquetipo: (card.querySelector(".ag-nombre") && card.querySelector(".ag-nombre").value.trim()) || "Agente IA",
+          disparador: (card.querySelector(".ag-disparador") && card.querySelector(".ag-disparador").value.trim()) || "Evento",
+          sistemas_conectores: (card.querySelector(".ag-sistemas") && card.querySelector(".ag-sistemas").value.trim()) || "APIs / MCP",
+          nivel_hitl: (card.querySelector(".ag-hitl") && card.querySelector(".ag-hitl").value.trim()) || "HITL",
+          ejecuciones_mes: parseInt(card.querySelector(".ag-ejec") && card.querySelector(".ag-ejec").value, 10) || 500
+        };
       });
-      renderAgentesBuilder();
-    }
-
-    function actualizarVisibilidadModulos() {
-      const modPrinc = document.getElementById("modulo_principal").value;
-      const extras = Array.from(document.querySelectorAll(".mod-extra:checked")).map(e => e.value);
-      const todos = [modPrinc, ...extras].join(" ");
-      document.getElementById("bloqueBuilderAgentes").classList.toggle("hidden", !todos.includes("Módulo 1"));
-    }
-
-    function compilarLevantamientoCompleto() {
-      const pendientes = Array.from(document.querySelectorAll(".dato-confirmado:not(:checked)"))
-        .map(chk => chk.getAttribute("data-nombre"));
-
-      let txt = `[FUNDACIÓN CLOUD, MIGRACIÓN Y PERMISOS]\n`;
-      txt += `- Organización y Proyectos: ${document.getElementById("dat_org").value}\n`;
-      txt += `- Datos / Migración: ${document.getElementById("dat_mig").value}\n`;
-      txt += `- Usuarios, Permisos IAM y Seguridad: ${document.getElementById("dat_iam").value}\n`;
-
-      if (!document.getElementById("bloqueBuilderAgentes").classList.contains("hidden")) {
-        txt += `\n[ESPECIFICACIÓN DE AGENTES IA A CONSTRUIR]\n`;
-        agentesConfig.forEach((a, i) => {
-          txt += `${i + 1}. ${a.nombre} | Tipo: ${a.arquetipo} | Disparador: ${a.disparador} | Sistemas: ${a.sistemas} | Autonomía: ${a.autonomia} | Volumen: ${a.ejecuciones_dia} ejec/día\n`;
-        });
-      }
-
-      if (pendientes.length > 0) {
-        txt += `\n[DATOS MARCADOS COMO PENDIENTES DE CONFIRMAR (USAR SUPUESTOS CONSERVADORES)]\n- ${pendientes.join("\n- ")}\n`;
-      }
-
-      const extra = document.getElementById("documento_levantamiento_o_rfp").value.trim();
-      if (extra) txt += `\n[REQUERIMIENTOS ADICIONALES]\n${extra}`;
-      return txt;
     }
 
     function fmtUsd(v) {
-      return `$${(Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return "$" + (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     async function cargarSesion() {
       try {
-        const r = await fetch("/api/me");
+        var r = await fetch("/api/me");
         if (!r.ok) { window.location.href = "/login"; return; }
-        const u = await r.json();
-        document.getElementById("sesionInfo").textContent = `${u.email} · ${u.empresa_nombre} · Rol: ${u.rol}`;
+        var u = await r.json();
+        document.getElementById("sesionInfo").textContent = u.email + " · " + u.empresa_nombre + " · Rol: " + u.rol;
         if (u.rol === "super_admin") {
           document.getElementById("linkSuperAdmin").classList.remove("hidden");
           document.getElementById("linkAdminCliente").classList.remove("hidden");
@@ -690,55 +620,64 @@
 
     function recalcularTablasFinancieras() {
       if (!propuestaActual) return;
-      const meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || propuestaActual.horizonte_meses || 12);
+      var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || propuestaActual.horizonte_meses || 12);
       propuestaActual.horizonte_meses = meses;
 
-      const herramientas = propuestaActual.desglose_herramientas_y_soporte || [];
-      let totalImpl = 0, totalConsM = 0, totalSopM = 0, totalConsH = 0, totalSopH = 0;
+      var herramientas = propuestaActual.desglose_herramientas_y_soporte || [];
+      var totalImpl = 0, totalConsM = 0, totalSopM = 0, totalConsH = 0, totalSopH = 0;
 
-      document.getElementById("tbodyHerramientas").innerHTML = herramientas.map((h, idx) => {
-        const impl = parseFloat(h.costo_implementacion_usd) || 0;
-        const consM = parseFloat(h.costo_consumo_mensual_usd) || 0;
-        const sopM = parseFloat(h.costo_soporte_mensual_usd) || 0;
-        const subH = Number((impl + (consM + sopM) * meses).toFixed(2));
+      var tbodyH = document.getElementById("tbodyHerramientas");
+      tbodyH.innerHTML = herramientas.map(function (h, idx) {
+        var impl = parseFloat(h.costo_implementacion_usd) || 0;
+        var consM = parseFloat(h.costo_consumo_mensual_usd) || 0;
+        var sopM = parseFloat(h.costo_soporte_mensual_usd) || 0;
+        var subH = Number((impl + (consM + sopM) * meses).toFixed(2));
         h.subtotal_horizonte_usd = subH;
-        totalImpl += impl; totalConsM += consM; totalSopM += sopM;
-        totalConsH += consM * meses; totalSopH += sopM * meses;
-        return `
-          <tr>
-            <td class="font-semibold">${h.herramienta_o_servicio || ""}</td>
-            <td>${h.modulo_y_nube || ""}</td>
-            <td class="text-right"><input type="number" step="10" value="${impl}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
-            <td class="text-right"><input type="number" step="5" value="${consM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
-            <td class="text-right"><input type="number" step="5" value="${sopM}" onchange="propuestaActual.desglose_herramientas_y_soporte[${idx}].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
-            <td class="text-right font-bold">${fmtUsd(subH)}</td>
-          </tr>
-        `;
+        totalImpl += impl;
+        totalConsM += consM;
+        totalSopM += sopM;
+        totalConsH += consM * meses;
+        totalSopH += sopM * meses;
+        return (
+          '<tr>' +
+            '<td class="font-semibold">' + (h.herramienta_o_servicio || "") + '</td>' +
+            '<td>' + (h.modulo_y_nube || "") + '</td>' +
+            '<td class="text-right"><input type="number" step="10" value="' + impl + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
+            '<td class="text-right"><input type="number" step="5" value="' + consM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
+            '<td class="text-right"><input type="number" step="5" value="' + sopM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
+            '<td class="text-right font-bold">' + fmtUsd(subH) + '</td>' +
+          '</tr>'
+        );
       }).join("");
 
-      const rubros = propuestaActual.rubros_financieros || [];
-      let totalRubros = 0;
-      document.getElementById("tbodyFinanzas").innerHTML = rubros.map((item, idx) => {
-        const cant = parseFloat(item.cantidad_o_horas) || 0;
-        const unit = parseFloat(item.costo_unitario_usd) || 0;
-        const sub = Number((cant * unit).toFixed(2));
+      var rubros = propuestaActual.rubros_financieros || [];
+      var totalRubros = 0;
+      var tbody = document.getElementById("tbodyFinanzas");
+      tbody.innerHTML = rubros.map(function (item, idx) {
+        var cant = parseFloat(item.cantidad_o_horas) || 0;
+        var unit = parseFloat(item.costo_unitario_usd) || 0;
+        var sub = Number((cant * unit).toFixed(2));
         item.subtotal_usd = sub;
         totalRubros += sub;
-        return `
-          <tr>
-            <td class="font-semibold">${item.rubro || ""}</td>
-            <td><input type="text" value="${(item.concepto || "").replace(/"/g, "&quot;")}" onchange="propuestaActual.rubros_financieros[${idx}].concepto=this.value" /></td>
-            <td><input type="number" step="0.5" value="${cant}" onchange="propuestaActual.rubros_financieros[${idx}].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>
-            <td><input type="number" step="0.01" value="${unit}" onchange="propuestaActual.rubros_financieros[${idx}].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="input-md" /></td>
-            <td class="text-right font-bold">${fmtUsd(sub)}</td>
-          </tr>
-        `;
+        return (
+          '<tr>' +
+            '<td class="font-semibold">' + (item.rubro || "") + '</td>' +
+            '<td><input type="text" value="' + String(item.concepto || "").replace(/"/g, "&quot;") + '" onchange="propuestaActual.rubros_financieros[' + idx + '].concepto=this.value" /></td>' +
+            '<td><input type="number" step="0.5" value="' + cant + '" onchange="propuestaActual.rubros_financieros[' + idx + '].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
+            '<td><input type="number" step="0.01" value="' + unit + '" onchange="propuestaActual.rubros_financieros[' + idx + '].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="input-md" /></td>' +
+            '<td class="text-right font-bold">' + fmtUsd(sub) + '</td>' +
+          '</tr>'
+        );
       }).join("");
 
-      const tcoBase = herramientas.length > 0 ? Number((totalImpl + totalConsH + totalSopH).toFixed(2)) : Number(totalRubros.toFixed(2));
-      const consBlindadoM = Number((totalConsM * 1.15).toFixed(2));
-      const consBlindadoH = Number((totalConsH * 1.15).toFixed(2));
-      const tcoBlindado = herramientas.length > 0 ? Number((totalImpl + consBlindadoH + totalSopH).toFixed(2)) : tcoBase;
+      var tcoBase = herramientas.length > 0
+        ? Number((totalImpl + totalConsH + totalSopH).toFixed(2))
+        : Number(totalRubros.toFixed(2));
+      var consBlindadoM = Number((totalConsM * 1.15).toFixed(2));
+      var consBlindadoH = Number((totalConsH * 1.15).toFixed(2));
+      var tcoBlindado = herramientas.length > 0
+        ? Number((totalImpl + consBlindadoH + totalSopH).toFixed(2))
+        : tcoBase;
 
       propuestaActual.total_implementacion_usd = Number(totalImpl.toFixed(2));
       propuestaActual.consumo_base_mensual_usd = Number(totalConsM.toFixed(2));
@@ -749,26 +688,31 @@
       propuestaActual.tco_total_usd = tcoBase;
       propuestaActual.tco_blindado_total_usd = tcoBlindado;
 
-      document.getElementById("lblTotalImpl").textContent = `${fmtUsd(propuestaActual.total_implementacion_usd)} USD`;
-      document.getElementById("lblConsumoBaseMes").textContent = `${fmtUsd(propuestaActual.consumo_base_mensual_usd)} USD`;
-      document.getElementById("lblConsumoBlindadoMes").textContent = `${fmtUsd(propuestaActual.consumo_blindado_mensual_usd)} USD`;
-      document.getElementById("lblTotalSop").textContent = `${fmtUsd(propuestaActual.total_soporte_horizonte_usd)} USD`;
-      document.getElementById("lblTcoTotal").textContent = `${fmtUsd(tcoBase)} USD`;
-      document.getElementById("lblTcoBlindado").textContent = `Blindado: ${fmtUsd(tcoBlindado)} USD`;
+      document.getElementById("lblTotalImpl").textContent = fmtUsd(propuestaActual.total_implementacion_usd) + " USD";
+      document.getElementById("lblConsumoBaseMes").textContent = fmtUsd(propuestaActual.consumo_base_mensual_usd) + " USD";
+      document.getElementById("lblConsumoBlindadoMes").textContent = fmtUsd(propuestaActual.consumo_blindado_mensual_usd) + " USD";
+      document.getElementById("lblTotalSop").textContent = fmtUsd(propuestaActual.total_soporte_horizonte_usd) + " USD";
+      document.getElementById("lblTcoTotal").textContent = fmtUsd(tcoBase) + " USD";
+      document.getElementById("lblTcoBlindado").textContent = "Blindado: " + fmtUsd(tcoBlindado) + " USD";
     }
 
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
-      const cont = document.getElementById(contenedorId);
+      var cont = document.getElementById(contenedorId);
+      if (!cont) return;
       cont.innerHTML = "";
+      if (typeof mermaid === "undefined" || !codigo) {
+        cont.innerHTML = '<pre style="white-space:pre-wrap;">' + (codigo || "") + "</pre>";
+        return;
+      }
       try {
-        const { svg } = await mermaid.render(`${prefijo}_${Date.now()}_${Math.floor(Math.random() * 1000)}`, codigo);
-        cont.innerHTML = svg;
+        var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), codigo);
+        cont.innerHTML = res.svg || "";
       } catch (e) {
-        cont.innerHTML = `<pre style="color:#991b1b;white-space:pre-wrap;">${codigo}</pre>`;
+        cont.innerHTML = '<pre style="color:#991b1b;white-space:pre-wrap;">' + codigo + "</pre>";
       }
     }
 
-    document.getElementById("formConsultoria").addEventListener("submit", async (ev) => {
+    document.getElementById("formConsultoria").addEventListener("submit", async function (ev) {
       ev.preventDefault();
       document.getElementById("estadoError").classList.add("hidden");
       document.getElementById("vacioBox").classList.add("hidden");
@@ -776,148 +720,142 @@
       document.getElementById("cargandoBox").classList.remove("hidden");
       document.getElementById("btnGenerar").disabled = true;
 
-      const adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(el => el.value);
-      const marcas = document.getElementById("marcas_competencia").value.split(",").map(m => m.trim()).filter(Boolean);
+      var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
+      var marcas = document.getElementById("marcas_competencia").value
+        .split(",")
+        .map(function (m) { return m.trim(); })
+        .filter(Boolean);
 
-      const payload = {
+      var fundResumen = [
+        document.getElementById("fund_org").value.trim(),
+        document.getElementById("fund_datos").value.trim(),
+        document.getElementById("fund_iam").value.trim()
+      ].filter(Boolean).join(" | ");
+
+      var payload = {
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
         modulo_principal: document.getElementById("modulo_principal").value,
+        forma_conexion_identidad: document.getElementById("forma_conexion_identidad").value,
         modulos_adicionales: adicionales,
         inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
-        metodo_conexion: document.getElementById("metodo_conexion").value,
+        agentes_ia: obtenerAgentesFormulario(),
+        fundacion_cloud_y_permisos: fundResumen,
         marcas_competencia: marcas,
-        documento_levantamiento_o_rfp: compilarLevantamientoCompleto(),
+        documento_levantamiento_o_rfp: document.getElementById("documento_levantamiento_o_rfp").value.trim(),
         usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
         horizonte_meses: parseInt(document.getElementById("horizonte_meses").value, 10) || 12,
-        contexto_cliente: document.getElementById("contexto_cliente").value.trim(),
+        contexto_cliente: document.getElementById("contexto_cliente").value.trim()
       };
 
       try {
-        const r = await fetch("/api/consultoria/generar", {
+        var r = await fetch("/api/consultoria/generar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(payload)
         });
-        const data = await r.json();
+        var data = await r.json();
         if (!r.ok) throw new Error(data.detail || "Error al generar propuesta.");
 
-        propuestaActual = data.propuesta;
+        propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
 
         document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
         document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
+        document.getElementById("edit_tarifario").value = propuestaActual.tarifario_fase0_diagnostico || "";
         document.getElementById("edit_arquitectura").value = propuestaActual.arquitectura_tecnica_detallada || "";
         document.getElementById("edit_implementacion").value = propuestaActual.proceso_explicativo_implementacion || "";
         document.getElementById("edit_seguridad").value = propuestaActual.esquema_ciberseguridad_aplicado || "";
 
-        // 1. Renderizar Agentes IA
-        document.getElementById("listaAgentesGenerados").innerHTML = (propuestaActual.diseno_agentes_ia || []).map(ag => `
-          <div class="white-box">
-            <div class="flex-between" style="margin-bottom:4px;">
-              <span class="font-bold" style="color:#1e1b4b;">🤖 ${ag.nombre_agente}</span>
-              <span class="badge badge-indigo">Riesgo ${ag.nivel_riesgo} · ${ag.consumo_mensual_estimado}</span>
-            </div>
-            <div><b>Propósito:</b> ${ag.proposito_negocio}</div>
-            <div style="margin-top:4px;"><b>Automatización del Proceso:</b> ${ag.arquetipo_y_flujo_automatizacion}</div>
-            <div style="margin-top:4px; color:#4338ca; font-size:11px;"><b>Stack & Conectores:</b> ${ag.stack_y_conectores}</div>
-          </div>
-        `).join("");
+        var boost = propuestaActual.modelo_ejecucion_boost || {};
+        document.getElementById("boost_comercial").innerHTML = "<b>Esquema Comercial / Marketplace:</b> " + (boost.esquema_comercial_y_marketplace || "");
+        document.getElementById("boost_hitl").innerHTML = "<b>Flujo Agéntico y HITL:</b> " + (boost.dimensionamiento_agentico_y_hitl || "");
+        document.getElementById("boost_conectores").innerHTML = "<b>Identidad y Conectores:</b> " + (boost.integraciones_identidad_y_conectores || "");
 
-        // 2. Renderizar Fundación Cloud
-        document.getElementById("tbodyFundacion").innerHTML = (propuestaActual.fundacion_cloud_y_conectividad || []).map(f => `
-          <tr>
-            <td class="font-bold">${f.dominio}</td>
-            <td>${f.configuracion_tecnica}</td>
-            <td>${f.politicas_seguridad_y_permisos}</td>
-            <td class="text-right font-bold">${f.dias_implementacion} días</td>
-          </tr>
-        `).join("");
-
-        const boost = propuestaActual.modelo_ejecucion_boost || {};
-        document.getElementById("boost_comercial").innerHTML = `<b>Esquema Comercial / Marketplace:</b> ${boost.esquema_comercial_y_marketplace || ""}`;
-        document.getElementById("boost_hitl").innerHTML = `<b>Flujo Agéntico y HITL:</b> ${boost.dimensionamiento_agentico_y_hitl || ""}`;
-        document.getElementById("boost_conectores").innerHTML = `<b>Identidad y Conectores:</b> ${boost.integraciones_identidad_y_conectores || ""}`;
+        var brechas = propuestaActual.auditoria_de_brechas || {};
+        document.getElementById("brechas_supuestos").innerHTML = "<b>Supuestos / Datos Base:</b> " + (brechas.supuestos_y_datos_faltantes || "");
+        document.getElementById("brechas_lista").innerHTML = (brechas.factores_al_descubierto || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
+        document.getElementById("brechas_recs").innerHTML = (brechas.recomendaciones_priorizadas || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
 
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
 
-        const arte = propuestaActual.arte_y_diagramas_specs || {};
-        document.getElementById("arte_validacion").innerHTML = `<b>Autocrítica y Validación:</b> ${arte.validacion_autocritica || ""}`;
+        var arte = propuestaActual.arte_y_diagramas_specs || {};
+        document.getElementById("arte_validacion").innerHTML = "<b>Autocrítica y Validación:</b> " + (arte.validacion_autocritica || "");
         document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
-        document.getElementById("arte_regla").textContent = arte.regla_mejora_sugerida ? `Regla de Mejora Sugerida: ${arte.regla_mejora_sugerida}` : "";
+        document.getElementById("arte_regla").textContent = arte.regla_mejora_sugerida
+          ? "Regla de Mejora Sugerida: " + arte.regla_mejora_sugerida
+          : "";
 
-        // 3. Renderizar Gestión PM (Alcance, Riesgos, Sugerencias)
-        const pm = propuestaActual.gestion_alcance_pm || {};
-        document.getElementById("pm_sugerencias").innerHTML = (pm.sugerencias_consultor || []).map(s => `<li>${s}</li>`).join("");
-        document.getElementById("pm_incluye").innerHTML = (pm.incluye_alcance || []).map(i => `<li>${i}</li>`).join("");
-        document.getElementById("pm_excluye").innerHTML = (pm.excluye_alcance || []).map(e => `<li>${e}</li>`).join("");
-        document.getElementById("pm_terminos").textContent = pm.terminos_despliegue || "";
-        document.getElementById("pm_supuestos").innerHTML = (pm.datos_faltantes_y_supuestos || []).map(d => `<li>${d}</li>`).join("");
-
-        document.getElementById("tbodyRiesgos").innerHTML = (propuestaActual.matriz_riesgos_pm || []).map(rk => `
-          <tr>
-            <td class="font-bold">${rk.codigo} · ${rk.categoria}</td>
-            <td>${rk.riesgo}</td>
-            <td class="font-semibold">${rk.nivel}</td>
-            <td>${rk.mitigacion}</td>
-          </tr>
-        `).join("");
-
-        const aud = propuestaActual.auditoria_y_ratificacion || {};
+        var aud = propuestaActual.auditoria_y_ratificacion || {};
         document.getElementById("aud_estado").textContent = aud.estado_auditoria || "Auditada";
-        document.getElementById("aud_anti_exageracion").innerHTML = `<b>Control Anti-Exageración:</b> ${aud.evaluacion_anti_exageracion || ""}`;
-        document.getElementById("aud_implementacion").innerHTML = `<b>Ratificación de Implementación:</b> ${aud.ratificacion_esquema_implementacion || ""}`;
+        document.getElementById("aud_anti_exageracion").innerHTML = "<b>Control Anti-Exageración:</b> " + (aud.evaluacion_anti_exageracion || "");
+        document.getElementById("aud_implementacion").innerHTML = "<b>Ratificación de Implementación:</b> " + (aud.ratificacion_esquema_implementacion || "");
         document.getElementById("aud_opcion").textContent = aud.opcion_elegida_mejor_costo_beneficio || "";
-        document.getElementById("aud_por_que").innerHTML = `<b>Por qué se elige:</b> ${aud.por_que_se_elige || ""}`;
-        document.getElementById("aud_ajustes").innerHTML = (aud.ajustes_aplicados_a_la_lista || []).map(a => `<li>${a}</li>`).join("");
+        document.getElementById("aud_por_que").innerHTML = "<b>Por qué se elige:</b> " + (aud.por_que_se_elige || "");
+        document.getElementById("aud_ajustes").innerHTML = (aud.ajustes_aplicados_a_la_lista || []).map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
-        const comp = propuestaActual.analisis_competitivo_y_ventaja_comercial || {};
+        var comp = propuestaActual.analisis_competitivo_y_ventaja_comercial || {};
         document.getElementById("comp_resumen").textContent = comp.resumen_ventaja_comercial || "";
-        document.getElementById("tbodyCompetencia").innerHTML = (comp.comparativa_vs_competencia || []).map(rv => `
-          <tr>
-            <td class="font-bold">${rv.marca_competencia || ""}</td>
-            <td>${rv.enfoque_y_fortalezas || ""}</td>
-            <td>${rv.limitaciones_o_riesgos_frente_a_propuesta || ""}</td>
-            <td class="font-semibold">${rv.por_que_es_mejor_la_opcion_comptech || ""}</td>
-          </tr>
-        `).join("");
-        document.getElementById("comp_beneficios").innerHTML = (comp.beneficios_clave_para_el_cliente || []).map(b => `<li>${b}</li>`).join("");
-        document.getElementById("comp_recomendacion").textContent = comp.recomendacion_comercial_final ? `Recomendación Comercial Final: ${comp.recomendacion_comercial_final}` : "";
+        document.getElementById("tbodyCompetencia").innerHTML = (comp.comparativa_vs_competencia || []).map(function (rv) {
+          return (
+            '<tr>' +
+              '<td class="font-bold">' + (rv.marca_competencia || "") + '</td>' +
+              '<td>' + (rv.enfoque_y_fortalezas || "") + '</td>' +
+              '<td>' + (rv.limitaciones_o_riesgos_frente_a_propuesta || "") + '</td>' +
+              '<td class="font-semibold">' + (rv.por_que_es_mejor_la_opcion_comptech || "") + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+        document.getElementById("comp_beneficios").innerHTML = (comp.beneficios_clave_para_el_cliente || []).map(function (b) { return "<li>" + b + "</li>"; }).join("");
+        document.getElementById("comp_recomendacion").textContent = comp.recomendacion_comercial_final
+          ? "Recomendación Comercial Final: " + comp.recomendacion_comercial_final
+          : "";
 
-        document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(p => `
-          <div class="list-item">
-            <div class="font-bold">${p.codigo_procedimiento || ""} · ${p.nombre_procedimiento || ""} <span>(${p.modulo_o_herramienta_asociada || ""})</span></div>
-            <div style="color:#64748b;margin-top:2px;"><b>Responsable:</b> ${p.rol_responsable || ""} · <b>Evidencia:</b> ${p.frecuencia_y_evidencia || ""}</div>
-            <div style="margin-top:4px;">${p.pasos_y_controles || ""}</div>
-          </div>
-        `).join("");
+        document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(function (p) {
+          return (
+            '<div class="list-item">' +
+              '<div class="font-bold">' + (p.codigo_procedimiento || "") + ' · ' + (p.nombre_procedimiento || "") + ' <span>(' + (p.modulo_o_herramienta_asociada || "") + ')</span></div>' +
+              '<div style="color:#64748b;margin-top:2px;"><b>Responsable:</b> ' + (p.rol_responsable || "") + ' · <b>Evidencia:</b> ' + (p.frecuencia_y_evidencia || "") + '</div>' +
+              '<div style="margin-top:4px;">' + (p.pasos_y_controles || "") + '</div>' +
+            '</div>'
+          );
+        }).join("");
 
-        document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(c => `
-          <tr>
-            <td class="font-bold">${c.opcion_o_proveedor || ""}</td>
-            <td>${c.capacidades_clave || ""}</td>
-            <td>${c.cumplimiento_seguridad_iso || ""}</td>
-            <td>${c.modelo_costos_sla || ""}</td>
-            <td class="font-semibold">${c.recomendacion || ""}</td>
-          </tr>
-        `).join("");
+        document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
+          return (
+            '<tr>' +
+              '<td class="font-bold">' + (c.opcion_o_proveedor || "") + '</td>' +
+              '<td>' + (c.capacidades_clave || "") + '</td>' +
+              '<td>' + (c.cumplimiento_seguridad_iso || "") + '</td>' +
+              '<td>' + (c.modelo_costos_sla || "") + '</td>' +
+              '<td class="font-semibold">' + (c.recomendacion || "") + '</td>' +
+            '</tr>'
+          );
+        }).join("");
 
-        document.getElementById("listaIso").innerHTML = (propuestaActual.marco_normativo_iso || []).map(i => `
-          <div class="list-item"><b>${i.norma}</b>: ${i.controles_tecnicos} <span style="color:#64748b;">(${i.entregables_documentales})</span></div>
-        `).join("");
+        document.getElementById("listaIso").innerHTML = (propuestaActual.marco_normativo_iso || []).map(function (i) {
+          return '<div class="list-item"><b>' + i.norma + '</b>: ' + i.controles_tecnicos + ' <span style="color:#64748b;">(' + i.entregables_documentales + ')</span></div>';
+        }).join("");
 
-        document.getElementById("listaFases").innerHTML = (propuestaActual.flujo_procesos_y_entrega || []).map(f => `
-          <div class="list-item"><b>${f.fase}</b> (${f.duracion_estimada}) — ${f.actividades_clave} <i>[Salida: ${f.criterio_salida}]</i></div>
-        `).join("");
+        var est = propuestaActual.estandares_corporativos_entrega || {};
+        document.getElementById("bloqueEstandares").innerHTML =
+          '<div><b>Alineación Normativa y SIB Guatemala:</b> ' + (est.alineacion_normativa_y_sib || "") + '</div>' +
+          '<div style="margin-top:4px;"><b>Capacitación y Gestión del Cambio:</b> ' + (est.gestion_cambio_y_capacitacion || "") + '</div>' +
+          '<div style="margin-top:4px;"><b>Hypercare Post-Implementación:</b> ' + (est.hypercare_post_implementacion || "") + '</div>' +
+          '<div style="margin-top:4px;"><b>Paquete de Entrega:</b> ' + (est.paquete_de_entrega || "") + '</div>';
+
+        document.getElementById("listaFases").innerHTML = (propuestaActual.flujo_procesos_y_entrega || []).map(function (f) {
+          return '<div class="list-item"><b>' + f.fase + '</b> (' + f.duracion_estimada + ') — ' + f.actividades_clave + ' <i>[Salida: ' + f.criterio_salida + ']</i></div>';
+        }).join("");
 
         recalcularTablasFinancieras();
         document.getElementById("resultadoBox").classList.remove("hidden");
         document.getElementById("btnDescDocx").classList.remove("hidden");
         document.getElementById("btnDescPdf").classList.remove("hidden");
       } catch (err) {
-        const box = document.getElementById("estadoError");
+        var box = document.getElementById("estadoError");
         box.textContent = err.message;
         box.classList.remove("hidden");
         document.getElementById("vacioBox").classList.remove("hidden");
@@ -930,50 +868,55 @@
     function sincronizarEdiciones() {
       if (!propuestaActual) return null;
       recalcularTablasFinancieras();
-      const artePrev = propuestaActual.arte_y_diagramas_specs || {};
-      return {
-        ...propuestaActual,
+      var artePrev = propuestaActual.arte_y_diagramas_specs || {};
+      return Object.assign({}, propuestaActual, {
         titulo_propuesta: document.getElementById("edit_titulo").value,
         resumen_ejecutivo: document.getElementById("edit_resumen").value,
+        tarifario_fase0_diagnostico: document.getElementById("edit_tarifario").value,
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
         proceso_explicativo_implementacion: document.getElementById("edit_implementacion").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
-        arte_y_diagramas_specs: {
-          ...artePrev,
-          prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value,
-        },
-      };
+        arte_y_diagramas_specs: Object.assign({}, artePrev, {
+          prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value
+        })
+      });
     }
 
     async function descargarArchivo(endpoint, nombreArchivo) {
-      const editada = sincronizarEdiciones();
+      var editada = sincronizarEdiciones();
       if (!editada) return;
-      const meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
-      const r = await fetch(endpoint, {
+      var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
+      var r = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           propuesta: editada,
           cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
           pais_moneda: document.getElementById("pais_moneda").value.trim(),
-          horizonte_meses: meses,
-        }),
+          horizonte_meses: meses
+        })
       });
       if (!r.ok) {
-        const err = await r.json().catch(() => ({}));
+        var err = await r.json().catch(function () { return {}; });
         alert(err.detail || "Error al exportar documento.");
         return;
       }
-      const blob = await r.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      var blob = await r.blob();
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
       a.href = url;
       a.download = nombreArchivo;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
-    renderAgentesBuilder();
+    agregarAgente({
+      nombre_arquetipo: "Agente Auditoría / Operaciones",
+      disparador: "Webhook / Evento / Umbral",
+      sistemas_conectores: "ERP / Drive / MCP / APIs",
+      nivel_hitl: "HITL >5% desvío",
+      ejecuciones_mes: 1500
+    });
     cargarSesion();
   </script>
 </body>
