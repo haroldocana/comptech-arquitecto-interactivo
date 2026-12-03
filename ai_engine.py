@@ -2,7 +2,7 @@ import base64
 import json
 import os
 import time
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from google import genai
 from google.genai import types
@@ -40,6 +40,14 @@ CATALOGO_OFICIAL_PERMITIDO = [
 ]
 
 
+class AgenteIAInputItem(BaseModel):
+    nombre_arquetipo: str = Field(default="Agente de Automatización")
+    disparador: str = Field(default="Evento / Webhook")
+    sistemas_conectores: str = Field(default="APIs / MCP")
+    nivel_hitl: str = Field(default="HITL en desvíos críticos")
+    ejecuciones_mes: int = Field(default=500, ge=1)
+
+
 class SolicitudConsultoria(BaseModel):
     cliente_nombre: str = Field(..., min_length=2)
     pais_moneda: str = Field(default="USD · Guatemala / LATAM")
@@ -52,6 +60,9 @@ class SolicitudConsultoria(BaseModel):
     metodo_conexion: Optional[str] = Field(
         default="VPN IPsec HA On-Premise + Google Workspace"
     )
+    forma_conexion_identidad: Optional[str] = Field(default="")
+    agentes_ia: List[AgenteIAInputItem] = Field(default_factory=list)
+    fundacion_cloud_y_permisos: Optional[str] = Field(default="")
     marcas_competencia: List[str] = Field(default_factory=list)
     documento_levantamiento_o_rfp: Optional[str] = Field(default="")
     contexto_cliente: str = Field(..., min_length=5)
@@ -268,7 +279,7 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     return txt
 
 
-def _normalizar_y_recalcular(data: dict, horizonte_meses: int = 12) -> dict:
+def _normalizar_y_recalcular(data: dict[str, Any], horizonte_meses: int = 12) -> dict[str, Any]:
     if not isinstance(data, dict):
         data = {}
     meses = max(1, int(horizonte_meses or 12))
@@ -348,18 +359,27 @@ def _normalizar_y_recalcular(data: dict, horizonte_meses: int = 12) -> dict:
     return data
 
 
-def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
+def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     client = _get_genai_client()
+    conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
     competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Competidores habituales de la categoría"
     doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó RFP adicional; auditar desde el contexto estructurado."
+    agentes_txt = "\n".join(
+        f"- {ag.nombre_arquetipo} | Disparador: {ag.disparador} | Sistemas: {ag.sistemas_conectores} | HITL: {ag.nivel_hitl} | Ejecuciones/mes: {ag.ejecuciones_mes}"
+        for ag in (req.agentes_ia or [])
+    ) or "No se listaron agentes adicionales en el formulario."
+
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
-    Forma de Conexión e Identidad: {req.metodo_conexion}
+    Forma de Conexión e Identidad: {conexion_txt}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
     Clasificación Agéntica / ML: {req.nivel_agente_ia}
+    Fundación Cloud, Migración y Permisos: {req.fundacion_cloud_y_permisos or "No especificada"}
+    Agentes IA Solicitados:
+    {agentes_txt}
     Marcas de Competencia a Contrastar: {competencia_txt}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
@@ -377,9 +397,10 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
         for intento in range(3):
             try:
                 resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
-                if not resp or not resp.text:
+                raw_text = getattr(resp, "text", None) if resp else None
+                if not raw_text:
                     raise ValueError("Respuesta vacía del modelo.")
-                parsed = json.loads(resp.text)
+                parsed = json.loads(raw_text)
                 parsed["diagrama_mermaid"] = _limpiar_mermaid(parsed.get("diagrama_mermaid", ""), "arquitectura")
                 parsed["diagrama_flujo_mermaid"] = _limpiar_mermaid(parsed.get("diagrama_flujo_mermaid", ""), "flujo")
                 return _normalizar_y_recalcular(parsed, horizonte_meses=req.horizonte_meses)
@@ -387,7 +408,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict:
                 ultimo_error = exc
                 msg = str(exc)
                 if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(2.0 * (2 ** intento))
+                    time.sleep(1.5 * (intento + 1))
                     continue
                 break
     raise RuntimeError(f"Error generando propuesta con Gemini API ({PRIMARY_MODEL}): {ultimo_error}")
