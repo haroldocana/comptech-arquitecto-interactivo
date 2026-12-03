@@ -1,7 +1,8 @@
+import json
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -30,7 +31,7 @@ from auth import (
     verificar_state_firmado,
 )
 from document_exporter import generar_docx_bytes, generar_pdf_bytes
-from models import Empresa, SessionLocal, Usuario, init_db
+from models import ConsultaGuardada, Empresa, SessionLocal, Usuario, init_db
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -154,6 +155,15 @@ class TutorDimensionamientoReq(BaseModel):
     borrador: dict = Field(default_factory=dict)
 
 
+class GuardarConsultaManualReq(BaseModel):
+    cliente_nombre: str
+    pais_moneda: str = "USD"
+    modulo_principal: str = "Módulo 1: IA y Modelos Agénticos"
+    horizonte_meses: int = Field(default=12, ge=1, le=60)
+    solicitud: dict = Field(default_factory=dict)
+    propuesta: dict
+
+
 class ExportarDocumentoReq(BaseModel):
     propuesta: dict
     cliente_nombre: Optional[str] = ""
@@ -179,6 +189,41 @@ def _preparar_propuesta_export(req: ExportarDocumentoReq) -> dict:
     elif not prop.get("horizonte_meses"):
         prop["horizonte_meses"] = 12
     return prop
+
+
+def _guardar_consulta_en_bd(
+    db: Session,
+    usuario: dict,
+    cliente_nombre: str,
+    pais_moneda: str,
+    modulo_principal: str,
+    horizonte_meses: int,
+    solicitud_obj: Any,
+    propuesta_dict: dict,
+) -> ConsultaGuardada:
+    sol_dict = solicitud_obj.model_dump() if hasattr(solicitud_obj, "model_dump") else (solicitud_obj or {})
+    titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()[:255]
+    tco_base = f"{float(propuesta_dict.get('tco_total_usd') or 0.0):,.2f}"
+    tco_blind = f"{float(propuesta_dict.get('tco_blindado_total_usd') or 0.0):,.2f}"
+
+    registro = ConsultaGuardada(
+        empresa_id=usuario.get("empresa_id"),
+        usuario_id=usuario.get("id"),
+        usuario_email=usuario.get("email", ""),
+        cliente_nombre=cliente_nombre.strip()[:180],
+        pais_moneda=(pais_moneda or "USD").strip()[:100],
+        modulo_principal=(modulo_principal or "").strip()[:180],
+        horizonte_meses=max(1, int(horizonte_meses or 12)),
+        titulo_propuesta=titulo,
+        tco_total_usd=tco_base,
+        tco_blindado_total_usd=tco_blind,
+        solicitud_json=json.dumps(sol_dict, ensure_ascii=False),
+        propuesta_json=json.dumps(propuesta_dict, ensure_ascii=False),
+    )
+    db.add(registro)
+    db.commit()
+    db.refresh(registro)
+    return registro
 
 
 @app.get("/health")
@@ -585,19 +630,120 @@ async def api_tutor_dimensionamiento(req: TutorDimensionamientoReq, usuario: dic
 
 
 @app.post("/api/consultoria/generar")
-async def api_generar_consultoria(req: SolicitudConsultoria, usuario: dict = Depends(requerir_usuario)):
+async def api_generar_consultoria(
+    req: SolicitudConsultoria,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
     try:
         resultado = generar_propuesta_ia(req)
+        guardada = _guardar_consulta_en_bd(
+            db=db,
+            usuario=usuario,
+            cliente_nombre=req.cliente_nombre,
+            pais_moneda=req.pais_moneda,
+            modulo_principal=req.modulo_principal,
+            horizonte_meses=req.horizonte_meses,
+            solicitud_obj=req,
+            propuesta_dict=resultado,
+        )
         return {
             "tenant": usuario.get("empresa_nombre"),
             "generado_por": usuario.get("email"),
             "horizonte_meses": req.horizonte_meses,
+            "consulta_id": guardada.id,
             "propuesta": resultado,
         }
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error al generar consultoría: {exc}") from exc
+
+
+@app.post("/api/consultoria/consultas", status_code=201)
+async def api_guardar_consulta_manual(
+    payload: GuardarConsultaManualReq,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    guardada = _guardar_consulta_en_bd(
+        db=db,
+        usuario=usuario,
+        cliente_nombre=payload.cliente_nombre,
+        pais_moneda=payload.pais_moneda,
+        modulo_principal=payload.modulo_principal,
+        horizonte_meses=payload.horizonte_meses,
+        solicitud_obj=payload.solicitud,
+        propuesta_dict=payload.propuesta,
+    )
+    return {"id": guardada.id, "titulo_propuesta": guardada.titulo_propuesta}
+
+
+@app.get("/api/consultoria/consultas")
+async def api_listar_consultas(
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    q = db.query(ConsultaGuardada)
+    if usuario.get("rol") != "super_admin":
+        if usuario.get("empresa_id"):
+            q = q.filter(ConsultaGuardada.empresa_id == usuario["empresa_id"])
+        else:
+            q = q.filter(ConsultaGuardada.usuario_email == usuario.get("email", ""))
+    items = q.order_by(ConsultaGuardada.id.desc()).limit(50).all()
+    return [
+        {
+            "id": c.id,
+            "cliente_nombre": c.cliente_nombre,
+            "pais_moneda": c.pais_moneda,
+            "modulo_principal": c.modulo_principal,
+            "horizonte_meses": c.horizonte_meses,
+            "titulo_propuesta": c.titulo_propuesta,
+            "tco_total_usd": c.tco_total_usd,
+            "tco_blindado_total_usd": c.tco_blindado_total_usd,
+            "usuario_email": c.usuario_email,
+            "creada_en": c.creada_en.isoformat() if c.creada_en else None,
+        }
+        for c in items
+    ]
+
+
+@app.get("/api/consultoria/consultas/{consulta_id}")
+async def api_obtener_consulta(
+    consulta_id: int,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada.")
+    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No tienes permiso para ver esta consulta.")
+    return {
+        "id": c.id,
+        "cliente_nombre": c.cliente_nombre,
+        "pais_moneda": c.pais_moneda,
+        "modulo_principal": c.modulo_principal,
+        "horizonte_meses": c.horizonte_meses,
+        "solicitud": json.loads(c.solicitud_json or "{}"),
+        "propuesta": json.loads(c.propuesta_json or "{}"),
+    }
+
+
+@app.delete("/api/consultoria/consultas/{consulta_id}")
+async def api_eliminar_consulta(
+    consulta_id: int,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada.")
+    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No tienes permiso para eliminar esta consulta.")
+    db.delete(c)
+    db.commit()
+    return {"eliminada": True, "id": consulta_id}
 
 
 @app.post("/export/docx")
