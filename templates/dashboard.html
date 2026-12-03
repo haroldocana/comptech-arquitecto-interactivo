@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -35,7 +35,6 @@
 
     .hidden { display: none !important; }
 
-    /* Barra superior */
     header {
       background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
       color: #ffffff;
@@ -94,7 +93,6 @@
     .btn-primary-lg:hover { opacity: 0.95; }
     .btn-primary-lg:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Layout principal */
     .main-grid {
       max-width: 1360px;
       margin: 22px auto 0;
@@ -117,7 +115,6 @@
     }
     .panel:last-child { margin-bottom: 0; }
 
-    /* Esquema de colores por temática / capa */
     .theme-blue { border-top-color: var(--accent-blue); background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 38%); }
     .theme-violet { border-top-color: var(--accent-violet); background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 38%); }
     .theme-rose { border-top-color: var(--accent-rose); background: linear-gradient(180deg, #fff1f2 0%, #ffffff 38%); }
@@ -178,7 +175,6 @@
       padding: 10px; margin-top: 8px;
     }
 
-    /* Barra interactiva de navegación y filtro de secciones */
     .interactive-nav {
       display: flex; flex-wrap: wrap; gap: 6px;
       background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
@@ -233,6 +229,18 @@
     .kpi-val { font-weight: 800; margin-top: 2px; color: var(--text-main); }
 
     .input-sm { width: 82px !important; padding: 4px 6px !important; text-align: right; }
+
+    .tutor-drawer {
+      position: fixed; right: 20px; bottom: 20px; width: 390px; max-width: calc(100vw - 40px);
+      max-height: 78vh; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1;
+      border-radius: 14px; padding: 16px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16); z-index: 40;
+    }
+    .tutor-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tutor-chip {
+      background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .tutor-chip:hover { background: #e2e8f0; }
   </style>
 </head>
 <body>
@@ -246,6 +254,7 @@
         </div>
       </div>
       <div class="nav-actions">
+        <button type="button" onclick="abrirTutorArea('General')" class="btn btn-light">Tutor Dimensionamiento</button>
         <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Super-Admin</a>
         <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">Admin Equipo</a>
         <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">Descargar .DOCX</button>
@@ -256,7 +265,6 @@
   </header>
 
   <main class="main-grid">
-    <!-- Columna Izquierda: Configuración -->
     <section class="panel theme-indigo">
       <div class="form-group">
         <div class="kicker">Parámetros y Dimensionamiento</div>
@@ -361,7 +369,10 @@
         </div>
 
         <div class="sub-box sub-violet">
-          <div class="font-bold" style="margin-bottom:8px;">Machine Learning y MLOps (Parámetros del Caso)</div>
+          <div class="flex-between" style="margin-bottom:8px;">
+            <span class="font-bold">Machine Learning y MLOps (Parámetros del Caso)</span>
+            <button type="button" class="btn-add" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">Tutor ML</button>
+          </div>
           <div class="row-2" style="margin-bottom:8px;">
             <div>
               <label class="field-label" for="ml_casos">Casos de Uso ML</label>
@@ -385,7 +396,10 @@
         </div>
 
         <div class="sub-box sub-rose">
-          <div class="font-bold" style="margin-bottom:8px;">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</div>
+          <div class="flex-between" style="margin-bottom:8px;">
+            <span class="font-bold">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</span>
+            <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">Tutor Ciber</button>
+          </div>
           <div class="row-2" style="margin-bottom:8px;">
             <div>
               <label class="field-label" for="cs_endpoints">Endpoints y Servidores</label>
@@ -482,8 +496,15 @@
       <div id="estadoError" class="error-box hidden"></div>
     </section>
 
-    <!-- Columna Derecha: Informe Interactivo -->
     <section>
+      <div id="historialConsultasBox" class="panel theme-indigo" style="margin-bottom:18px;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="font-bold">Consultas Guardadas</span>
+          <button type="button" class="btn-add" onclick="cargarConsultasGuardadas()">Actualizar</button>
+        </div>
+        <div id="listaConsultasGuardadas" style="font-size:12px;color:#475569;">Cargando historial...</div>
+      </div>
+
       <div id="vacioBox" class="panel empty-box">
         Completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para explorar el esquema por colores, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
@@ -493,7 +514,6 @@
       </div>
 
       <div id="resultadoBox" class="hidden">
-        <!-- Barra interactiva de navegación / filtro -->
         <div class="interactive-nav" id="barraFiltroSecciones">
           <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
           <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Arquitectura & Canvas</button>
@@ -657,14 +677,117 @@
     </section>
   </main>
 
+  <div id="tutorDrawer" class="tutor-drawer hidden">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <span class="font-bold">Tutor de Dimensionamiento</span>
+      <button type="button" class="btn-remove" onclick="cerrarTutor()">Cerrar</button>
+    </div>
+    <div class="tutor-chip-row">
+      <button type="button" class="tutor-chip" onclick="abrirTutorArea('Alcance, Nube y Conexión')">Alcance y Nube</button>
+      <button type="button" class="tutor-chip" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">IA / ML / MLOps</button>
+      <button type="button" class="tutor-chip" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">Ciber / Pentesting</button>
+      <button type="button" class="tutor-chip" onclick="abrirTutorArea('Agentes IA y HITL')">Agentes / HITL</button>
+    </div>
+    <div id="tutorEstado" style="font-size:12px;color:#475569;">Selecciona un área para recibir guía y dimensionamiento.</div>
+    <div id="tutorContenido" style="margin-top:8px;"></div>
+  </div>
+
   <script>
     var agentesConfig = [];
     var propuestaActual = null;
     var contadorAgentes = 0;
     var valoresModulosGuardados = {};
+    var sugerenciasTutorActuales = [];
 
     if (typeof mermaid !== "undefined") {
       try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
+    }
+
+    function cerrarTutor() {
+      var el = document.getElementById("tutorDrawer");
+      if (el) el.classList.add("hidden");
+    }
+
+    function recolectarBorradorFormulario() {
+      return {
+        cliente_nombre: (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value) || "",
+        modulo_principal: (document.getElementById("modulo_principal") && document.getElementById("modulo_principal").value) || "",
+        forma_conexion_identidad: (document.getElementById("forma_conexion_identidad") && document.getElementById("forma_conexion_identidad").value) || "",
+        nivel_agente_ia: (document.getElementById("nivel_agente_ia") && document.getElementById("nivel_agente_ia").value) || "",
+        modelos_ia_base: (document.getElementById("modelos_ia_base") && document.getElementById("modelos_ia_base").value) || "",
+        modelos_ml_base: (document.getElementById("modelos_ml_base") && document.getElementById("modelos_ml_base").value) || "",
+        lenguajes_frameworks_base: (document.getElementById("lenguajes_frameworks_base") && document.getElementById("lenguajes_frameworks_base").value) || "",
+        usuarios_estimados: (document.getElementById("usuarios_estimados") && document.getElementById("usuarios_estimados").value) || 100,
+        horizonte_meses: (document.getElementById("horizonte_meses") && document.getElementById("horizonte_meses").value) || 12,
+        ml_inferencias: (document.getElementById("ml_inferencias") && document.getElementById("ml_inferencias").value) || 0,
+        cs_endpoints: (document.getElementById("cs_endpoints") && document.getElementById("cs_endpoints").value) || 0,
+        cs_cloud: (document.getElementById("cs_cloud") && document.getElementById("cs_cloud").value) || 0,
+        cs_logs_gb: (document.getElementById("cs_logs_gb") && document.getElementById("cs_logs_gb").value) || 0,
+        cs_retencion: (document.getElementById("cs_retencion") && document.getElementById("cs_retencion").value) || 90,
+        contexto_cliente: (document.getElementById("contexto_cliente") && document.getElementById("contexto_cliente").value) || ""
+      };
+    }
+
+    function aplicarSugerenciasTutor() {
+      sugerenciasTutorActuales.forEach(function (s) {
+        if (!s || !s.campo_id) return;
+        var campo = document.getElementById(s.campo_id);
+        if (campo) {
+          campo.value = s.valor_sugerido;
+          campo.dispatchEvent(new Event("change"));
+        }
+      });
+    }
+
+    async function abrirTutorArea(area) {
+      var drawer = document.getElementById("tutorDrawer");
+      var estado = document.getElementById("tutorEstado");
+      var cont = document.getElementById("tutorContenido");
+      if (!drawer || !estado || !cont) return;
+
+      drawer.classList.remove("hidden");
+      estado.textContent = "Dimensionando: " + area + "...";
+      cont.innerHTML = "";
+      sugerenciasTutorActuales = [];
+
+      try {
+        var r = await fetch("/api/consultoria/tutor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ area: area, borrador: recolectarBorradorFormulario() })
+        });
+        var data = await r.json();
+        if (!r.ok) throw new Error(data.detail || "No se pudo consultar al tutor.");
+
+        var t = data.tutor || {};
+        sugerenciasTutorActuales = t.sugerencias_campos || [];
+        estado.textContent = "Área: " + (t.area_evaluada || area);
+
+        var pregsHtml = (t.preguntas_clave_dimensionamiento || []).map(function (p) {
+          return "<li>" + p + "</li>";
+        }).join("");
+
+        var sugsHtml = sugerenciasTutorActuales.map(function (s) {
+          return (
+            '<div style="margin-top:6px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">' +
+              '<div class="font-bold">' + (s.campo_id || "") + ': ' + (s.valor_sugerido || "") + '</div>' +
+              '<div style="color:#475569;margin-top:2px;">' + (s.motivo || "") + '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        var btnAplicar = sugerenciasTutorActuales.length > 0
+          ? '<button type="button" class="btn btn-blue" style="margin-top:8px;" onclick="aplicarSugerenciasTutor()">Aplicar Valores Sugeridos</button>'
+          : "";
+
+        cont.innerHTML =
+          '<p style="margin-top:0;">' + (t.guia_dimensionamiento || "") + '</p>' +
+          (pregsHtml ? '<div class="font-bold">Qué validar para dimensionar:</div><ul>' + pregsHtml + '</ul>' : '') +
+          (sugsHtml ? '<div class="font-bold" style="margin-top:8px;">Valores Recomendados:</div>' + sugsHtml + btnAplicar : '');
+      } catch (err) {
+        estado.textContent = "Error del tutor";
+        cont.innerHTML = '<div class="error-box">' + err.message + "</div>";
+      }
     }
 
     function filtrarSeccion(seccionId, btnEl) {
@@ -916,6 +1039,153 @@
       }
     }
 
+    function pintarPropuestaEnPantalla() {
+      if (!propuestaActual) return;
+      var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
+      var arqTexto = arqDet.diseno_tecnico_alto_y_bajo_nivel
+        ? [
+            "Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel,
+            "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""),
+            "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")
+          ].filter(Boolean).join("\n\n")
+        : (propuestaActual.arquitectura_tecnica_detallada || "");
+
+      document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
+      document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
+      document.getElementById("edit_arquitectura").value = arqTexto;
+      document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
+
+      var dim = propuestaActual.dimensionamiento_estructurado || {};
+      document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
+      document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
+        return (
+          '<tr>' +
+            '<td class="font-bold">' + (fd.parametro_o_variable || "") + '</td>' +
+            '<td>' + (fd.valor_solicitado_o_base || "") + '</td>' +
+            '<td>' + (fd.dimensionamiento_aplicado || "") + '</td>' +
+            '<td>' + (fd.supuesto_o_validacion || "") + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      document.getElementById("tbodyMlOps").innerHTML = (dim.mlops_detalle || []).map(function (ml) {
+        return (
+          '<tr>' +
+            '<td class="font-bold">' + (ml.componente_mlops || "") + '</td>' +
+            '<td>' + (ml.parametro_entrada || "") + '</td>' +
+            '<td>' + (ml.dimensionamiento_y_flujo || "") + '</td>' +
+            '<td>' + (ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      document.getElementById("tbodyCiberPentest").innerHTML = (dim.ciberseguridad_y_pentesting_detalle || []).map(function (cs) {
+        return (
+          '<tr>' +
+            '<td class="font-bold">' + (cs.linea_ciberseguridad || "") + '</td>' +
+            '<td>' + (cs.parametros_caso_negocio || "") + '</td>' +
+            '<td>' + (cs.estandar_y_metodologia || "") + '</td>' +
+            '<td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td>' +
+            '<td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
+        return (
+          '<tr>' +
+            '<td class="font-bold">' + (c.opcion_o_proveedor || "") + '</td>' +
+            '<td>' + (c.capacidades_clave || "") + '</td>' +
+            '<td>' + (c.cumplimiento_seguridad_iso || "") + '</td>' +
+            '<td>' + (c.modelo_costos_sla || "") + '</td>' +
+            '<td class="font-semibold">' + (c.recomendacion || "") + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      var mig = propuestaActual.migracion_y_continuidad_drp || {};
+      document.getElementById("bloqueMigracionDrp").innerHTML =
+        '<div><b>Migración y Continuidad (DRP):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
+
+      var arte = propuestaActual.arte_y_diagramas_specs || {};
+      document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
+      document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
+
+      var tdr = propuestaActual.terminos_de_referencia_tdr || {};
+      document.getElementById("bloqueTdr").innerHTML =
+        '<div><b>TDR · Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>SLAs:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
+
+      var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
+      document.getElementById("bloqueTresRubros").innerHTML =
+        '<div><b>1. Herramientas / Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
+
+      var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
+      document.getElementById("bloquePreguntasRecalculo").innerHTML =
+        '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
+        (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
+
+      recalcularTablasFinancieras();
+      renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
+      renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
+      filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
+      document.getElementById("resultadoBox").classList.remove("hidden");
+      document.getElementById("btnDescDocx").classList.remove("hidden");
+      document.getElementById("btnDescPdf").classList.remove("hidden");
+    }
+
+    async function cargarConsultasGuardadas() {
+      var cont = document.getElementById("listaConsultasGuardadas");
+      if (!cont) return;
+      try {
+        var r = await fetch("/api/consultoria/consultas");
+        if (!r.ok) { cont.textContent = "No se pudo cargar el historial."; return; }
+        var lista = await r.json();
+        if (!lista || lista.length === 0) {
+          cont.textContent = "Aún no hay consultas guardadas.";
+          return;
+        }
+        cont.innerHTML = lista.map(function (c) {
+          return (
+            '<div class="flex-between" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;background:#f8fafc;">' +
+              '<div>' +
+                '<div class="font-bold">' + (c.cliente_nombre || "") + ' · ' + (c.titulo_propuesta || "") + '</div>' +
+                '<div style="font-size:11px;color:#64748b;">' + (c.modulo_principal || "") + ' · TCO Base: $' + (c.tco_total_usd || "0.00") + ' · Blindado: $' + (c.tco_blindado_total_usd || "0.00") + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + c.id + ')">Abrir</button>' +
+                '<button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + c.id + ')">Borrar</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      } catch (e) {
+        cont.textContent = "Error al consultar historial.";
+      }
+    }
+
+    async function cargarConsultaEnDashboard(id) {
+      var r = await fetch("/api/consultoria/consultas/" + id);
+      if (!r.ok) { alert("No se pudo abrir la consulta."); return; }
+      var data = await r.json();
+      propuestaActual = data.propuesta || {};
+      propuestaActual.horizonte_meses = data.horizonte_meses || 12;
+      if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
+      if (data.pais_moneda) document.getElementById("pais_moneda").value = data.pais_moneda;
+      if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
+      document.getElementById("vacioBox").classList.add("hidden");
+      pintarPropuestaEnPantalla();
+    }
+
+    async function eliminarConsultaGuardada(id) {
+      if (!confirm("¿Eliminar esta consulta guardada?")) return;
+      var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE" });
+      if (r.ok) cargarConsultasGuardadas();
+    }
+
     document.getElementById("formConsultoria").addEventListener("submit", async function (ev) {
       ev.preventDefault();
       document.getElementById("estadoError").classList.add("hidden");
@@ -987,102 +1257,8 @@
 
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
-
-        var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
-        var arqTexto = arqDet.diseno_tecnico_alto_y_bajo_nivel
-          ? [
-              "Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel,
-              "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""),
-              "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")
-            ].filter(Boolean).join("\n\n")
-          : (propuestaActual.arquitectura_tecnica_detallada || "");
-
-        document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
-        document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
-        document.getElementById("edit_arquitectura").value = arqTexto;
-        document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
-
-        var dim = propuestaActual.dimensionamiento_estructurado || {};
-        document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
-        document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
-          return (
-            '<tr>' +
-              '<td class="font-bold">' + (fd.parametro_o_variable || "") + '</td>' +
-              '<td>' + (fd.valor_solicitado_o_base || "") + '</td>' +
-              '<td>' + (fd.dimensionamiento_aplicado || "") + '</td>' +
-              '<td>' + (fd.supuesto_o_validacion || "") + '</td>' +
-            '</tr>'
-          );
-        }).join("");
-
-        document.getElementById("tbodyMlOps").innerHTML = (dim.mlops_detalle || []).map(function (ml) {
-          return (
-            '<tr>' +
-              '<td class="font-bold">' + (ml.componente_mlops || "") + '</td>' +
-              '<td>' + (ml.parametro_entrada || "") + '</td>' +
-              '<td>' + (ml.dimensionamiento_y_flujo || "") + '</td>' +
-              '<td>' + (ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
-            '</tr>'
-          );
-        }).join("");
-
-        document.getElementById("tbodyCiberPentest").innerHTML = (dim.ciberseguridad_y_pentesting_detalle || []).map(function (cs) {
-          return (
-            '<tr>' +
-              '<td class="font-bold">' + (cs.linea_ciberseguridad || "") + '</td>' +
-              '<td>' + (cs.parametros_caso_negocio || "") + '</td>' +
-              '<td>' + (cs.estandar_y_metodologia || "") + '</td>' +
-              '<td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td>' +
-              '<td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td>' +
-            '</tr>'
-          );
-        }).join("");
-
-        document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
-          return (
-            '<tr>' +
-              '<td class="font-bold">' + (c.opcion_o_proveedor || "") + '</td>' +
-              '<td>' + (c.capacidades_clave || "") + '</td>' +
-              '<td>' + (c.cumplimiento_seguridad_iso || "") + '</td>' +
-              '<td>' + (c.modelo_costos_sla || "") + '</td>' +
-              '<td class="font-semibold">' + (c.recomendacion || "") + '</td>' +
-            '</tr>'
-          );
-        }).join("");
-
-        var mig = propuestaActual.migracion_y_continuidad_drp || {};
-        document.getElementById("bloqueMigracionDrp").innerHTML =
-          '<div><b>Migración y Continuidad (DRP):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
-
-        await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
-        await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
-
-        var arte = propuestaActual.arte_y_diagramas_specs || {};
-        document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
-        document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
-
-        var tdr = propuestaActual.terminos_de_referencia_tdr || {};
-        document.getElementById("bloqueTdr").innerHTML =
-          '<div><b>TDR · Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>SLAs:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
-
-        var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
-        document.getElementById("bloqueTresRubros").innerHTML =
-          '<div><b>1. Herramientas / Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
-
-        var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
-        document.getElementById("bloquePreguntasRecalculo").innerHTML =
-          '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
-          (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
-
-        recalcularTablasFinancieras();
-        filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
-        document.getElementById("resultadoBox").classList.remove("hidden");
-        document.getElementById("btnDescDocx").classList.remove("hidden");
-        document.getElementById("btnDescPdf").classList.remove("hidden");
+        pintarPropuestaEnPantalla();
+        cargarConsultasGuardadas();
       } catch (err) {
         var box = document.getElementById("estadoError");
         box.textContent = err.message;
@@ -1148,6 +1324,7 @@
       ejecuciones_mes: 500
     });
     cargarSesion();
+    cargarConsultasGuardadas();
   </script>
 </body>
 </html>
