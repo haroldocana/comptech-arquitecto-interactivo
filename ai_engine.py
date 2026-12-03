@@ -386,22 +386,23 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     )
 
     ultimo_error = None
-    for modelo in FALLBACK_MODELS:
-        for intento in range(2):
-            try:
-                resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
-                raw_text = getattr(resp, "text", None) if resp else None
-                if not raw_text:
-                    raise ValueError("Respuesta vacía del modelo.")
-                parsed = json.loads(raw_text)
-                return _expandir_y_recalcular(parsed, req)
-            except Exception as exc:
-                ultimo_error = exc
-                msg = str(exc)
-                if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(0.8 * (intento + 1))
-                    continue
-                break
+    for ronda in range(2):
+        for modelo in FALLBACK_MODELS:
+            for intento in range(2):
+                try:
+                    resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
+                    raw_text = getattr(resp, "text", None) if resp else None
+                    if not raw_text:
+                        raise ValueError("Respuesta vacía del modelo.")
+                    parsed = json.loads(raw_text)
+                    return _expandir_y_recalcular(parsed, req)
+                except Exception as exc:
+                    ultimo_error = exc
+                    msg = str(exc)
+                    if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
+                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
+                        continue
+                    break
     raise RuntimeError(
         f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_MODELS)}): {ultimo_error}"
     )
@@ -447,21 +448,22 @@ def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> 
         response_schema=RespuestaTutorDimensionamiento,
     )
     ultimo_error = None
-    for modelo in FALLBACK_MODELS:
-        for intento in range(2):
-            try:
-                resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
-                raw_text = getattr(resp, "text", None) if resp else None
-                if not raw_text:
-                    raise ValueError("Respuesta vacía del tutor.")
-                return json.loads(raw_text)
-            except Exception as exc:
-                ultimo_error = exc
-                msg = str(exc)
-                if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(0.8 * (intento + 1))
-                    continue
-                break
+    for ronda in range(2):
+        for modelo in FALLBACK_MODELS:
+            for intento in range(2):
+                try:
+                    resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
+                    raw_text = getattr(resp, "text", None) if resp else None
+                    if not raw_text:
+                        raise ValueError("Respuesta vacía del tutor.")
+                    return json.loads(raw_text)
+                except Exception as exc:
+                    ultimo_error = exc
+                    msg = str(exc)
+                    if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
+                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
+                        continue
+                    break
     raise RuntimeError(f"Error en tutor de dimensionamiento: {ultimo_error}")
 
 
