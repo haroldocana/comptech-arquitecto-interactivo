@@ -12,7 +12,6 @@ PRIMARY_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
 FALLBACK_MODELS = list(
     dict.fromkeys([
         PRIMARY_MODEL,
-        "gemini-3.8-flash",
         "gemini-4-hydrogen",
         "gemini-3.6-flash",
     ])
@@ -388,7 +387,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
 
     ultimo_error = None
     for modelo in FALLBACK_MODELS:
-        for intento in range(3):
+        for intento in range(2):
             try:
                 resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
                 raw_text = getattr(resp, "text", None) if resp else None
@@ -400,10 +399,12 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
                 ultimo_error = exc
                 msg = str(exc)
                 if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(1.5 * (intento + 1))
+                    time.sleep(0.8 * (intento + 1))
                     continue
                 break
-    raise RuntimeError(f"Error generando propuesta con Gemini API ({PRIMARY_MODEL}): {ultimo_error}")
+    raise RuntimeError(
+        f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_MODELS)}): {ultimo_error}"
+    )
 
 
 class SugerenciaCampoTutorItem(BaseModel):
@@ -458,7 +459,7 @@ def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> 
                 ultimo_error = exc
                 msg = str(exc)
                 if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                    time.sleep(1.2 * (intento + 1))
+                    time.sleep(0.8 * (intento + 1))
                     continue
                 break
     raise RuntimeError(f"Error en tutor de dimensionamiento: {ultimo_error}")
