@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -703,6 +703,31 @@
       try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
     }
 
+    async function leerRespuestaJsonSegura(r, mensajePorDefecto) {
+      var rawBody = await r.text();
+      var contentType = (r.headers.get("content-type") || "").toLowerCase();
+      var data = null;
+
+      if (contentType.indexOf("application/json") !== -1) {
+        try {
+          data = JSON.parse(rawBody);
+        } catch (e) {
+          throw new Error("El servidor devolvió un JSON inválido (HTTP " + r.status + ").");
+        }
+      } else {
+        if (r.status === 401 || rawBody.indexOf("login") !== -1 || rawBody.indexOf("<!DOCTYPE") !== -1) {
+          window.location.href = "/login";
+          return null;
+        }
+        throw new Error("El servidor respondió en formato no JSON (HTTP " + r.status + ").");
+      }
+
+      if (!r.ok) {
+        throw new Error((data && data.detail) || mensajePorDefecto || ("Error HTTP " + r.status));
+      }
+      return data;
+    }
+
     function cerrarTutor() {
       var el = document.getElementById("tutorDrawer");
       if (el) el.classList.add("hidden");
@@ -756,8 +781,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ area: area, borrador: recolectarBorradorFormulario() })
         });
-        var data = await r.json();
-        if (!r.ok) throw new Error(data.detail || "No se pudo consultar al tutor.");
+        var data = await leerRespuestaJsonSegura(r, "No se pudo consultar al tutor.");
+        if (!data) return;
 
         var t = data.tutor || {};
         sugerenciasTutorActuales = t.sugerencias_campos || [];
@@ -955,8 +980,8 @@
     async function cargarSesion() {
       try {
         var r = await fetch("/api/me");
-        if (!r.ok) { window.location.href = "/login"; return; }
-        var u = await r.json();
+        var u = await leerRespuestaJsonSegura(r, "Sesión no válida.");
+        if (!u) return;
         document.getElementById("sesionInfo").textContent = u.email + " · " + u.empresa_nombre + " · Rol: " + u.rol;
         if (u.rol === "super_admin") {
           document.getElementById("linkSuperAdmin").classList.remove("hidden");
@@ -1142,8 +1167,8 @@
       if (!cont) return;
       try {
         var r = await fetch("/api/consultoria/consultas");
-        if (!r.ok) { cont.textContent = "No se pudo cargar el historial."; return; }
-        var lista = await r.json();
+        var lista = await leerRespuestaJsonSegura(r, "No se pudo cargar el historial.");
+        if (!lista) return;
         if (!lista || lista.length === 0) {
           cont.textContent = "Aún no hay consultas guardadas.";
           return;
@@ -1163,27 +1188,36 @@
           );
         }).join("");
       } catch (e) {
-        cont.textContent = "Error al consultar historial.";
+        cont.textContent = "Error al consultar historial: " + e.message;
       }
     }
 
     async function cargarConsultaEnDashboard(id) {
-      var r = await fetch("/api/consultoria/consultas/" + id);
-      if (!r.ok) { alert("No se pudo abrir la consulta."); return; }
-      var data = await r.json();
-      propuestaActual = data.propuesta || {};
-      propuestaActual.horizonte_meses = data.horizonte_meses || 12;
-      if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
-      if (data.pais_moneda) document.getElementById("pais_moneda").value = data.pais_moneda;
-      if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
-      document.getElementById("vacioBox").classList.add("hidden");
-      pintarPropuestaEnPantalla();
+      try {
+        var r = await fetch("/api/consultoria/consultas/" + id);
+        var data = await leerRespuestaJsonSegura(r, "No se pudo abrir la consulta.");
+        if (!data) return;
+        propuestaActual = data.propuesta || {};
+        propuestaActual.horizonte_meses = data.horizonte_meses || 12;
+        if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
+        if (data.pais_moneda) document.getElementById("pais_moneda").value = data.pais_moneda;
+        if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
+        document.getElementById("vacioBox").classList.add("hidden");
+        pintarPropuestaEnPantalla();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     async function eliminarConsultaGuardada(id) {
       if (!confirm("¿Eliminar esta consulta guardada?")) return;
-      var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE" });
-      if (r.ok) cargarConsultasGuardadas();
+      try {
+        var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE" });
+        var res = await leerRespuestaJsonSegura(r, "No se pudo eliminar la consulta.");
+        if (res) cargarConsultasGuardadas();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     document.getElementById("formConsultoria").addEventListener("submit", async function (ev) {
@@ -1252,8 +1286,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        var data = await r.json();
-        if (!r.ok) throw new Error(data.detail || "Error al generar propuesta.");
+        var data = await leerRespuestaJsonSegura(r, "Error al generar propuesta.");
+        if (!data) return;
 
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
@@ -1300,8 +1334,13 @@
         })
       });
       if (!r.ok) {
-        var err = await r.json().catch(function () { return {}; });
-        alert(err.detail || "Error al exportar documento.");
+        var txt = await r.text();
+        var detalle = "Error al exportar documento.";
+        try {
+          var parsed = JSON.parse(txt);
+          if (parsed && parsed.detail) detalle = parsed.detail;
+        } catch (e) {}
+        alert(detalle);
         return;
       }
       var blob = await r.blob();
