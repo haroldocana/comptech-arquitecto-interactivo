@@ -15,7 +15,7 @@ load_dotenv()
 APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
-from ai_engine import SolicitudConsultoria, generar_propuesta_ia
+from ai_engine import SolicitudConsultoria, asesorar_dimensionamiento_ia, generar_propuesta_ia
 from auth import (
     SESSION_COOKIE_NAME,
     STATE_COOKIE_NAME,
@@ -147,6 +147,11 @@ class UsuarioClienteActualizarIn(BaseModel):
     is_active: Optional[bool] = None
     rol: Optional[str] = None
     nombre: Optional[str] = None
+
+
+class TutorDimensionamientoReq(BaseModel):
+    area: str = Field(default="General")
+    borrador: dict = Field(default_factory=dict)
 
 
 class ExportarDocumentoReq(BaseModel):
@@ -564,6 +569,21 @@ async def eliminar_usuario_cliente(
     return {"eliminado": True, "id": user_id}
 
 
+@app.post("/api/consultoria/tutor")
+async def api_tutor_dimensionamiento(req: TutorDimensionamientoReq, usuario: dict = Depends(requerir_usuario)):
+    try:
+        resultado = asesorar_dimensionamiento_ia(req.area, req.borrador)
+        return {
+            "tenant": usuario.get("empresa_nombre"),
+            "consultado_por": usuario.get("email"),
+            "tutor": resultado,
+        }
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error en tutor de dimensionamiento: {exc}") from exc
+
+
 @app.post("/api/consultoria/generar")
 async def api_generar_consultoria(req: SolicitudConsultoria, usuario: dict = Depends(requerir_usuario)):
     try:
@@ -582,34 +602,40 @@ async def api_generar_consultoria(req: SolicitudConsultoria, usuario: dict = Dep
 
 @app.post("/export/docx")
 async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
-    prop_lista = _preparar_propuesta_export(req)
-    meta = {
-        "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
-        "pais_moneda": req.pais_moneda or "USD",
-        "usuario_email": usuario.get("email", ""),
-        "horizonte_meses": prop_lista["horizonte_meses"],
-    }
-    return Response(
-        content=generar_docx_bytes(prop_lista, meta),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'},
-    )
+    try:
+        prop_lista = _preparar_propuesta_export(req)
+        meta = {
+            "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
+            "pais_moneda": req.pais_moneda or "USD",
+            "usuario_email": usuario.get("email", ""),
+            "horizonte_meses": prop_lista["horizonte_meses"],
+        }
+        return Response(
+            content=generar_docx_bytes(prop_lista, meta),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'},
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error al exportar .DOCX: {exc}") from exc
 
 
 @app.post("/export/pdf")
 async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
-    prop_lista = _preparar_propuesta_export(req)
-    meta = {
-        "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
-        "pais_moneda": req.pais_moneda or "USD",
-        "usuario_email": usuario.get("email", ""),
-        "horizonte_meses": prop_lista["horizonte_meses"],
-    }
-    return Response(
-        content=generar_pdf_bytes(prop_lista, meta),
-        media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'},
-    )
+    try:
+        prop_lista = _preparar_propuesta_export(req)
+        meta = {
+            "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
+            "pais_moneda": req.pais_moneda or "USD",
+            "usuario_email": usuario.get("email", ""),
+            "horizonte_meses": prop_lista["horizonte_meses"],
+        }
+        return Response(
+            content=generar_pdf_bytes(prop_lista, meta),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'},
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error al exportar .PDF: {exc}") from exc
 
 
 if __name__ == "__main__":
