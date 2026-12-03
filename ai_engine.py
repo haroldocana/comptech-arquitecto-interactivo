@@ -406,6 +406,64 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     raise RuntimeError(f"Error generando propuesta con Gemini API ({PRIMARY_MODEL}): {ultimo_error}")
 
 
+class SugerenciaCampoTutorItem(BaseModel):
+    campo_id: str = Field(description="ID del input/select/textarea en dashboard.html")
+    valor_sugerido: str = Field(description="Valor o texto recomendado para dimensionar el campo")
+    motivo: str = Field(description="Breve justificación técnica o de dimensionamiento")
+
+
+class RespuestaTutorDimensionamiento(BaseModel):
+    area_evaluada: str
+    guia_dimensionamiento: str
+    preguntas_clave_dimensionamiento: List[str] = Field(default_factory=list)
+    sugerencias_campos: List[SugerenciaCampoTutorItem] = Field(default_factory=list)
+
+
+SYSTEM_PROMPT_TUTOR = """
+Eres un Tutor Técnico de Arquitectura Cloud, Datos, IA/ML y Ciberseguridad dentro de comptech-arquitecto-interactivo.
+Tu trabajo es ayudar al usuario a dimensionar cada área de configuración de forma práctica, realista y sin inflar costos.
+
+REGLAS:
+- Si sugieres herramientas de infraestructura, nube, identidad, seguridad o gestión, usa ÚNICAMENTE el catálogo oficial:
+  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
+- NO inventes herramientas no pedidas.
+- Explica cómo dimensionar según usuarios, volumen de datos/logs, frecuencia, criticidad/HITL o estándares de pentesting/Red-Blue-Purple Team.
+- Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
+"""
+
+
+def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> dict[str, Any]:
+    client = _get_genai_client()
+    prompt = f"""
+    Área a dimensionar: {area}
+    Contexto y valores actuales del formulario:
+    {json.dumps(borrador_actual or {}, ensure_ascii=False, indent=2)}
+    """
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT_TUTOR,
+        temperature=0.2,
+        response_mime_type="application/json",
+        response_schema=RespuestaTutorDimensionamiento,
+    )
+    ultimo_error = None
+    for modelo in FALLBACK_MODELS:
+        for intento in range(2):
+            try:
+                resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
+                raw_text = getattr(resp, "text", None) if resp else None
+                if not raw_text:
+                    raise ValueError("Respuesta vacía del tutor.")
+                return json.loads(raw_text)
+            except Exception as exc:
+                ultimo_error = exc
+                msg = str(exc)
+                if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
+                    time.sleep(1.2 * (intento + 1))
+                    continue
+                break
+    raise RuntimeError(f"Error en tutor de dimensionamiento: {ultimo_error}")
+
+
 def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") -> bytes | None:
     import requests
 
