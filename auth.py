@@ -17,16 +17,32 @@ JWT_ALGORITHM = "HS256"
 SESSION_COOKIE_NAME = "comptech_arquitecto_interactivo_session"
 STATE_COOKIE_NAME = "comptech_arquitecto_interactivo_oauth_state"
 
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
-GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
-GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/google/callback")
+GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+GOOGLE_CLIENT_SECRET = (os.getenv("GOOGLE_CLIENT_SECRET") or "").strip()
+GOOGLE_REDIRECT_URI = (
+    os.getenv("GOOGLE_REDIRECT_URI") or "http://localhost:8000/auth/google/callback"
+).strip()
 
-MS_CLIENT_ID = os.getenv("MS_CLIENT_ID", "")
-MS_CLIENT_SECRET = os.getenv("MS_CLIENT_SECRET", "")
-MS_TENANT_ID = os.getenv("MS_TENANT_ID", "common")
-MS_REDIRECT_URI = os.getenv("MS_REDIRECT_URI", "http://localhost:8000/auth/microsoft/callback")
+MS_CLIENT_ID = (os.getenv("MS_CLIENT_ID") or "").strip()
+MS_CLIENT_SECRET = (os.getenv("MS_CLIENT_SECRET") or "").strip()
+MS_TENANT_ID = (os.getenv("MS_TENANT_ID") or "common").strip()
+MS_REDIRECT_URI = (
+    os.getenv("MS_REDIRECT_URI") or "http://localhost:8000/auth/microsoft/callback"
+).strip()
 
 state_serializer = URLSafeTimedSerializer(JWT_SECRET, salt=f"{APP_NAME}-oauth-state")
+
+
+def _ahora_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _esta_vencida(fecha_vencimiento: datetime | None) -> bool:
+    if not fecha_vencimiento:
+        return False
+    if fecha_vencimiento.tzinfo is None:
+        fecha_vencimiento = fecha_vencimiento.replace(tzinfo=timezone.utc)
+    return fecha_vencimiento < _ahora_utc()
 
 
 def get_super_admin_email() -> str:
@@ -128,12 +144,20 @@ async def intercambiar_codigo_microsoft(code: str) -> dict:
         if token_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Error autenticando con Microsoft Entra ID.")
         access_token = token_resp.json().get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=401, detail="Microsoft no devolvió access_token.")
+
         me_resp = await client.get(
             "https://graph.microsoft.com/v1.0/me",
             headers={"Authorization": f"Bearer {access_token}"},
         )
+        if me_resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="No se pudo obtener el perfil desde Microsoft Graph.")
         me = me_resp.json()
+
     email = (me.get("mail") or me.get("userPrincipalName") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="La cuenta de Microsoft no proporcionó correo electrónico.")
     return {
         "email": email,
         "nombre": me.get("displayName") or email.split("@")[0],
@@ -184,14 +208,14 @@ def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, 
         empresa = db.query(Empresa).filter(Empresa.id == usuario.empresa_id).first()
         if not empresa or not empresa.estado_pago:
             return False, "suspendido", usuario
-        if empresa.fecha_vencimiento and empresa.fecha_vencimiento < datetime.utcnow():
+        if _esta_vencida(empresa.fecha_vencimiento):
             return False, "suspendido", usuario
 
     return True, "ok", usuario
 
 
 def emitir_jwt(usuario: Usuario) -> str:
-    ahora = datetime.now(timezone.utc)
+    ahora = _ahora_utc()
     payload = {
         "app": APP_NAME,
         "sub": str(usuario.id),
@@ -221,7 +245,12 @@ def obtener_usuario_actual_en_vivo(request: Request, db: Session) -> dict | None
         return None
 
     user_id = payload.get("sub")
-    usuario = db.query(Usuario).filter(Usuario.id == int(user_id)).first() if user_id else None
+    try:
+        uid_int = int(user_id) if user_id is not None else None
+    except (TypeError, ValueError):
+        return None
+
+    usuario = db.query(Usuario).filter(Usuario.id == uid_int).first() if uid_int is not None else None
     if not usuario or not usuario.is_active:
         return None
 
@@ -232,7 +261,7 @@ def obtener_usuario_actual_en_vivo(request: Request, db: Session) -> dict | None
         empresa = db.query(Empresa).filter(Empresa.id == usuario.empresa_id).first()
         if not empresa or not empresa.estado_pago:
             return None
-        if empresa.fecha_vencimiento and empresa.fecha_vencimiento < datetime.utcnow():
+        if _esta_vencida(empresa.fecha_vencimiento):
             return None
 
     return {
