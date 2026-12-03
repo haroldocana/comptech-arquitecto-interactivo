@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Consultoría Integral IA, Cloud & PMO</title>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>comptech-arquitecto-interactivo · Consultoría Ejecutiva</title>
+  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       margin: 0;
-      background: #f1f5f9;
+      background: #f4f6f9;
       color: #0f172a;
-      padding-bottom: 56px;
+      padding-bottom: 64px;
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .hidden { display: none !important; }
     header {
@@ -27,7 +27,7 @@
       z-index: 20;
     }
     .header-inner {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -37,123 +37,120 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
-      width: 36px; height: 36px; border-radius: 12px;
-      background: #1e1b4b; color: #ffffff; font-weight: 700;
+      width: 36px; height: 36px; border-radius: 10px;
+      background: #0f172a; color: #ffffff; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
     }
     .brand-title { font-size: 14px; font-weight: 700; }
     .brand-sub { font-size: 12px; color: #64748b; }
-    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .btn {
       display: inline-block; text-decoration: none; cursor: pointer;
-      border: 0; border-radius: 12px; padding: 7px 12px; font-weight: 600; font-size: 12px;
+      border: 0; border-radius: 10px; padding: 7px 12px; font-weight: 600; font-size: 12px;
     }
-    .btn-dark { background: #1e1b4b; color: #fff; }
-    .btn-outline { background: #eef2ff; color: #1e1b4b; border: 1px solid #c7d2fe; }
-    .btn-indigo { background: #4338ca; color: #fff; }
-    .btn-indigo:hover { background: #3730a3; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
+    .btn-indigo { background: #1d4ed8; color: #fff; }
+    .btn-indigo:hover { background: #1e40af; }
     .btn-emerald { background: #047857; color: #fff; }
     .btn-emerald:hover { background: #065f46; }
-    .btn-slate { background: #0f172a; color: #fff; }
+    .btn-slate { background: #334155; color: #fff; }
     .btn-add-agent {
-      background: #312e81; color: #fff; border: 0; border-radius: 999px;
-      padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+      background: #0f172a; color: #fff; border: 0; border-radius: 8px;
+      padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
-    .btn-add-agent:hover { background: #1e1b4b; }
     .btn-remove {
-      background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+      background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
       border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .btn-primary-lg {
-      width: 100%; padding: 11px 16px; border-radius: 12px;
-      background: #4338ca; color: #fff; font-weight: 700; font-size: 13px;
+      width: 100%; padding: 11px 16px; border-radius: 10px;
+      background: #0f172a; color: #fff; font-weight: 700; font-size: 13px;
       border: 0; cursor: pointer;
     }
-    .btn-primary-lg:hover { background: #3730a3; }
+    .btn-primary-lg:hover { background: #1e293b; }
     .btn-primary-lg:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .main-grid {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 24px auto 0;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(320px, 5fr) minmax(380px, 7fr);
+      grid-template-columns: minmax(320px, 5fr) minmax(400px, 7fr);
       gap: 24px;
       align-items: start;
     }
-    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
     .panel {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 22px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       margin-bottom: 18px;
     }
     .panel:last-child { margin-bottom: 0; }
-    .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4338ca; }
-    h2 { margin: 4px 0 0; font-size: 16px; font-weight: 700; }
-    h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
-    label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; }
-    input[type="text"], input[type="number"], select, textarea {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 12px;
-      padding: 8px 12px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
+    .kicker {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #475569; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 12px;
     }
+    h2 { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+    h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f172a; border-left: 3px solid #0f172a; padding-left: 10px; }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; color: #334155; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 8px 11px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #1d4ed8; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
     .check-card {
       display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-      border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; cursor: pointer; font-size: 12px;
+      border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; font-size: 12px;
     }
     .check-highlight {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-      border: 1px solid #c7d2fe; border-radius: 12px; background: #eef2ff;
-      color: #1e1b4b; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
+      border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc;
+      color: #0f172a; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
     }
     .sub-box {
-      border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
       padding: 12px; margin-bottom: 12px;
     }
-    .agent-card {
-      border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff;
+    .agent-card, .mod-stack-card {
+      border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff;
       padding: 10px; margin-top: 8px;
     }
     .error-box {
-      margin-top: 12px; padding: 12px; border-radius: 12px;
+      margin-top: 12px; padding: 12px; border-radius: 10px;
       background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 12px;
     }
     .empty-box, .loading-box { text-align: center; padding: 36px 20px; color: #475569; }
-    .loading-box { font-weight: 600; color: #1e1b4b; }
+    .loading-box { font-weight: 600; color: #0f172a; }
     .mermaid-wrap {
-      overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 14px; background: #f8fafc; margin-bottom: 12px;
+      overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 14px; background: #ffffff; margin-bottom: 14px;
     }
-    .callout-indigo { border-color: #c7d2fe; background: #f8faff; }
-    .callout-emerald { border-color: #a7f3d0; background: #f3fdf9; }
-    .white-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-top: 8px; }
+    .white-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
-    .badge-indigo { background: #1e1b4b; }
-    .badge-emerald { background: #065f46; }
-    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; margin-bottom: 12px; }
+    .badge-dark { background: #0f172a; }
+    .badge-emerald { background: #047857; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
-    th { background: #f8fafc; color: #475569; border-bottom: 1px solid #e2e8f0; padding: 9px 10px; font-weight: 600; }
+    th { background: #f8fafc; color: #334155; border-bottom: 1px solid #cbd5e1; padding: 9px 10px; font-weight: 700; }
     td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; vertical-align: top; }
     .text-right { text-align: right; }
     .font-bold { font-weight: 700; }
     .font-semibold { font-weight: 600; }
     .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; }
     @media (max-width: 700px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; }
+    .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
     .kpi-label { font-size: 11px; color: #64748b; }
-    .kpi-val { font-weight: 700; margin-top: 2px; }
-    .list-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-    ul.clean-list { margin: 6px 0 0; padding-left: 18px; }
-    ul.clean-list li { margin-bottom: 4px; }
+    .kpi-val { font-weight: 700; margin-top: 2px; color: #0f172a; }
     .input-sm { width: 82px !important; padding: 4px 6px !important; text-align: right; }
-    .input-md { width: 96px !important; padding: 4px 6px !important; }
   </style>
 </head>
 <body>
@@ -162,7 +159,7 @@
       <div class="brand">
         <div class="brand-logo">C</div>
         <div>
-          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Integral IA, Cloud & PMO</div>
+          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Ejecutiva</div>
           <div class="brand-sub" id="sesionInfo">Verificando sesión...</div>
         </div>
       </div>
@@ -179,8 +176,8 @@
   <main class="main-grid">
     <section class="panel">
       <div class="form-group">
-        <span class="kicker">Configuración de Consultoría</span>
-        <h2>Módulos Técnicos, ML y Alcance</h2>
+        <div class="kicker">Parámetros de Consultoría</div>
+        <h2>Alcance, ML/MLOps, Ciberseguridad y Pentesting</h2>
       </div>
 
       <form id="formConsultoria">
@@ -197,7 +194,7 @@
 
         <div class="form-group">
           <label class="field-label" for="modulo_principal">Módulo Principal</label>
-          <select id="modulo_principal">
+          <select id="modulo_principal" onchange="renderizarParametrosPorModulo()">
             <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
             <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
             <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
@@ -220,52 +217,135 @@
             <option value="100% Cloud / SaaS sin infraestructura ni VPN On-Premise">100% Cloud / SaaS sin VPN On-Premise</option>
             <option value="PERSONALIZADA">Otra federación o conectividad (especificar)</option>
           </select>
-          <input id="forma_conexion_personalizada" type="text" placeholder="Ej. Active Directory / ADFS + SAML + SD-WAN / VPN HA..." class="hidden" style="margin-top:6px;" />
+          <input id="forma_conexion_personalizada" type="text" placeholder="Especifica identidad, federación o enlace..." class="hidden" style="margin-top:6px;" />
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML (Módulo 1)</label>
+          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML</label>
           <select id="nivel_agente_ia">
-            <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code (Gemini Enterprise)</option>
+            <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code</option>
             <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
             <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
           </select>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="modelos_ia_base">Modelos IA (LLMs/SLMs) Base</label>
+            <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, OpenAI, Anthropic, Llama" />
+          </div>
+          <div>
+            <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
+            <input id="modelos_ml_base" type="text" value="Forecasting, clasificación, anomalías y embeddings" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
+          <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI" />
         </div>
 
         <div class="form-group">
           <label class="field-label">Complementos del Alcance (Acoplar Módulos)</label>
           <div class="checks-2" id="modulosAdicionalesBox">
             <label class="check-card">
-              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" />
+              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
               <span>Nube, Fundación y Migración</span>
             </label>
             <label class="check-card">
-              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" />
+              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
               <span>Datos e IA / Analítica</span>
             </label>
             <label class="check-card">
-              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" />
+              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
               <span>Automatización y Monitoreo</span>
             </label>
             <label class="check-card">
-              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" />
+              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
               <span>Licitación, TDR y Comparativa</span>
             </label>
           </div>
         </div>
 
         <label class="check-highlight">
-          <input id="inyectar_ciberseguridad" type="checkbox" checked />
-          <span>Inyectar Ciberseguridad, IAM Zero-Trust y Observabilidad</span>
+          <input id="inyectar_ciberseguridad" type="checkbox" checked onchange="renderizarParametrosPorModulo()" />
+          <span>Inyectar Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</span>
         </label>
+
+        <div class="sub-box">
+          <div class="font-bold" style="margin-bottom:4px;">Parametrización de Modelos IA/ML y Stack por Módulo</div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">
+            Define modelo y stack/MLOps específico para cada módulo o déjalo vacío para heredar/recomendar:
+          </div>
+          <div id="listaParametrosModulo"></div>
+        </div>
+
+        <div class="sub-box">
+          <div class="font-bold" style="margin-bottom:8px;">Machine Learning y MLOps (Parámetros del Caso)</div>
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="ml_casos">Casos de Uso ML</label>
+              <input id="ml_casos" type="text" value="Predicción de demanda/inventario, detección de anomalías y RAG" />
+            </div>
+            <div>
+              <label class="field-label" for="ml_drift">Ciclo MLOps y Data Drift</label>
+              <input id="ml_drift" type="text" value="Ingestión, entrenamiento, validación, despliegue, drift y reentrenamiento" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0;">
+            <div>
+              <label class="field-label" for="ml_freq">Frecuencia Entrenamiento / Drift</label>
+              <input id="ml_freq" type="text" value="Reentrenamiento mensual o ante alerta de data drift" />
+            </div>
+            <div>
+              <label class="field-label" for="ml_inferencias">Inferencias Estimadas / Mes</label>
+              <input id="ml_inferencias" type="number" min="0" value="50000" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-box">
+          <div class="font-bold" style="margin-bottom:8px;">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</div>
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="cs_endpoints">Endpoints y Servidores</label>
+              <input id="cs_endpoints" type="number" min="0" value="150" />
+            </div>
+            <div>
+              <label class="field-label" for="cs_cloud">Cargas Cloud / Contenedores</label>
+              <input id="cs_cloud" type="number" min="0" value="25" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="cs_logs_gb">Ingesta Logs (GB / Día)</label>
+              <input id="cs_logs_gb" type="number" min="0" step="1" value="60" />
+            </div>
+            <div>
+              <label class="field-label" for="cs_retencion">Retención Logs (Días)</label>
+              <input id="cs_retencion" type="number" min="1" value="90" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="cs_pentest">Alcance de Pentesting (Web, API, Cloud, Red, Intrusión)</label>
+            <input id="cs_pentest" type="text" value="Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)" />
+          </div>
+          <div class="row-2" style="margin-bottom:0;">
+            <div>
+              <label class="field-label" for="cs_teams">Red / Blue / Purple Team</label>
+              <input id="cs_teams" type="text" value="Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)" />
+            </div>
+            <div>
+              <label class="field-label" for="cs_freq_pentest">Frecuencia Pentesting / Ejercicios</label>
+              <input id="cs_freq_pentest" type="text" value="Pentesting semestral · Purple/Red trimestral" />
+            </div>
+          </div>
+        </div>
 
         <div class="sub-box">
           <div class="flex-between" style="margin-bottom:4px;">
             <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
             <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add-agent">+ Agregar Agente</button>
-          </div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">
-            Especifica cada agente según su arquetipo, disparador, sistemas y nivel HITL:
           </div>
           <div id="listaAgentesIA"></div>
         </div>
@@ -274,23 +354,23 @@
           <div class="font-bold" style="margin-bottom:8px;">Datos de Fundación Cloud, Migración y Permisos</div>
           <div class="row-2" style="margin-bottom:8px;">
             <div>
-              <label class="field-label" for="fund_org">Org y Proyectos</label>
-              <input id="fund_org" type="text" value="Organización nueva · Carpetas dev/qa/prod" />
+              <label class="field-label" for="fund_org">Org y Entornos</label>
+              <input id="fund_org" type="text" value="Organización · Carpetas dev/qa/prod" />
             </div>
             <div>
-              <label class="field-label" for="fund_datos">Datos / Migración</label>
-              <input id="fund_datos" type="text" value="2.5 TB DB/Archivos · Respaldo MSP360 + Wasabi" />
+              <label class="field-label" for="fund_datos">Datos / Migración / DRP</label>
+              <input id="fund_datos" type="text" value="2.5 TB DB/Archivos" />
             </div>
           </div>
           <div>
-            <label class="field-label" for="fund_iam">Usuarios, Permisos IAM y Políticas</label>
-            <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS/CMEK, Wiz/SecOps" />
+            <label class="field-label" for="fund_iam">Identidad, RBAC y Políticas</label>
+            <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS" />
           </div>
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="marcas_competencia">Marcas de Competencia a Contrastar (Opcional · Plus Comercial)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Copilot, Claude, Palo Alto, SentinelOne, Splunk" />
+          <label class="field-label" for="marcas_competencia">Marcas de Competencia a Contrastar (Opcional)</label>
+          <input id="marcas_competencia" type="text" placeholder="Ej. Copilot, Claude, Palo Alto, SentinelOne" />
         </div>
 
         <div class="row-2">
@@ -306,16 +386,16 @@
 
         <div class="form-group">
           <label class="field-label" for="documento_levantamiento_o_rfp">Extracto de Levantamiento / RFP (Word / PDF / Excel)</label>
-          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico, requerimientos o RFP del cliente..."></textarea>
+          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP del cliente..."></textarea>
         </div>
 
         <div class="form-group">
           <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
-          <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda, atención en tienda y logística, integrando APIs y servidores MCP con gobierno de datos, cumplimiento ISO, ciberseguridad y comparativa de las 3 nubes públicas.</textarea>
+          <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda y operación, integrando APIs/MCP con gobernanza de datos, ciberseguridad, pentesting, equipos Red/Blue/Purple y continuidad.</textarea>
         </div>
 
         <button id="btnGenerar" type="submit" class="btn-primary-lg">
-          Generar Propuesta Estructurada
+          Generar Propuesta Ejecutiva
         </button>
       </form>
 
@@ -324,18 +404,18 @@
 
     <section>
       <div id="vacioBox" class="panel empty-box">
-        Completa el formulario y haz clic en <b>Generar Propuesta Estructurada</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+        Completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Generando informe completo de consultoría (arquitectura IA/ML, agentes, modelo BOOST/HITL, brechas, comparativa de nubes, análisis competitivo, procedimientos, TCO FinOps/TBM, costos y diagramas)...
+        Elaborando informe ejecutivo de arquitectura, ML/MLOps, ciberseguridad y pentesting, multi-cloud, migración/DRP, TDR y modelo financiero...
       </div>
 
       <div id="resultadoBox" class="hidden">
         <div class="panel">
-          <div class="kicker form-group">Informe de Consultoría · Editable antes de exportar</div>
+          <div class="kicker">Secciones 1–2 · Resumen Ejecutivo y Arquitectura (Editable)</div>
           <div class="form-group">
-            <label class="field-label" for="edit_titulo">Título de la Propuesta</label>
+            <label class="field-label" for="edit_titulo">Título del Informe</label>
             <input id="edit_titulo" type="text" class="font-bold" />
           </div>
           <div class="form-group">
@@ -343,107 +423,89 @@
             <textarea id="edit_resumen" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_tarifario">Tarifario Oficial Fase 0 (Diagnóstico y Arquitectura)</label>
-            <textarea id="edit_tarifario" rows="2"></textarea>
+            <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Agentes, ML/MLOps y Datos)</label>
+            <textarea id="edit_arquitectura" rows="6"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_arquitectura">Arquitectura Técnica Detallada (IA, ML, Ciber, Nube, Datos y OT/Agentes)</label>
-            <textarea id="edit_arquitectura" rows="5"></textarea>
+            <label class="field-label" for="edit_seguridad">Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</label>
+            <textarea id="edit_seguridad" rows="4"></textarea>
           </div>
-          <div class="form-group">
-            <label class="field-label" for="edit_implementacion">Proceso Explicativo de Implementación (Metodología TCO FinOps/TBM)</label>
-            <textarea id="edit_implementacion" rows="4"></textarea>
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="edit_seguridad">Esquema de Ciberseguridad y Respaldo Inmutable</label>
-            <textarea id="edit_seguridad" rows="3"></textarea>
-          </div>
-        </div>
-
-        <div id="bloqueBoost" class="panel callout-indigo">
-          <h3>Modelo BOOST, Agentes HITL y Esquema Comercial</h3>
-          <p id="boost_comercial"></p>
-          <p id="boost_hitl"></p>
-          <p id="boost_conectores"></p>
-        </div>
-
-        <div id="bloqueBrechas" class="panel">
-          <h3>Auditoría de Brechas ("Factores al Descubierto")</h3>
-          <p id="brechas_supuestos"></p>
-          <div class="font-semibold" style="margin-top:8px;">Brechas Detectadas:</div>
-          <ul id="brechas_lista" class="clean-list"></ul>
-          <div class="font-semibold" style="margin-top:8px;">Recomendaciones Priorizadas:</div>
-          <ul id="brechas_recs" class="clean-list"></ul>
         </div>
 
         <div class="panel">
-          <h3>Diagramas Técnicos y Operativos (Mermaid.js)</h3>
-          <div class="font-semibold">1. Diagrama de Arquitectura</div>
-          <div id="mermaidContainer" class="mermaid-wrap"></div>
-          <div class="font-semibold">2. Diagrama de Flujo de Procesos y Procedimientos</div>
-          <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
-
-          <div id="bloqueArteDiagramas" class="white-box">
-            <div class="font-bold">Dirección de Arte Técnico y Prompt Maestro Visual</div>
-            <p id="arte_validacion"></p>
-            <div class="form-group">
-              <label class="field-label" for="edit_prompt_imagen">Prompt Maestro para Imagen Visual (Inglés · Infografía Técnica)</label>
-              <textarea id="edit_prompt_imagen" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
-            </div>
-            <p id="arte_regla" class="font-semibold"></p>
-          </div>
-        </div>
-
-        <div id="bloqueAuditoria" class="panel callout-indigo">
-          <div class="flex-between">
-            <h3>Auditoría y Ratificación Costo-Beneficio</h3>
-            <span id="aud_estado" class="badge badge-indigo"></span>
-          </div>
-          <p id="aud_anti_exageracion"></p>
-          <p id="aud_implementacion"></p>
-          <div class="white-box">
-            <div class="font-bold">Opción Elegida (Mejor Costo-Beneficio): <span id="aud_opcion" class="font-semibold"></span></div>
-            <p id="aud_por_que"></p>
-          </div>
-          <ul id="aud_ajustes" class="clean-list"></ul>
-        </div>
-
-        <div id="bloqueCompetencia" class="panel callout-emerald">
-          <div class="flex-between">
-            <h3>Análisis Competitivo y Ventaja Comercial</h3>
-            <span class="badge badge-emerald">Argumento Comercial</span>
-          </div>
-          <p id="comp_resumen" class="font-semibold"></p>
+          <h3>Parametrización por Módulo: Modelos IA/ML y Stack / MLOps</h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Competencia</th>
-                  <th>Enfoque / Fortalezas</th>
-                  <th>Limitaciones / Riesgos</th>
-                  <th>Por Qué Es Mejor Esta Propuesta</th>
+                  <th>Módulo</th>
+                  <th>Modelos IA / ML</th>
+                  <th>Lenguajes, Frameworks y MLOps</th>
+                  <th>Justificación Técnica</th>
                 </tr>
               </thead>
-              <tbody id="tbodyCompetencia"></tbody>
+              <tbody id="tbodyStackModulo"></tbody>
             </table>
           </div>
-          <ul id="comp_beneficios" class="clean-list"></ul>
-          <div id="comp_recomendacion" class="white-box font-semibold"></div>
         </div>
 
         <div class="panel">
-          <h3>Procedimientos Operativos (SOPs)</h3>
-          <div id="listaProcedimientos"></div>
-        </div>
-
-        <div class="panel">
-          <h3>Comparativa de 3 Nubes Públicas y TDR Técnico</h3>
+          <h3>Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting</h3>
+          <p id="dim_resumen" class="font-semibold"></p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Opción / Nube</th>
-                  <th>Capacidades</th>
+                  <th>Parámetro / Variable</th>
+                  <th>Valor Solicitado / Base</th>
+                  <th>Dimensionamiento Aplicado</th>
+                  <th>Supuesto / Validación</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyDimensionamiento"></tbody>
+            </table>
+          </div>
+
+          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Detalle Machine Learning y MLOps</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Componente ML / MLOps</th>
+                  <th>Parámetro de Entrada</th>
+                  <th>Dimensionamiento y Flujo</th>
+                  <th>Consumo y Esfuerzo</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyMlOps"></tbody>
+            </table>
+          </div>
+
+          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Línea / Equipo</th>
+                  <th>Parámetros del Caso</th>
+                  <th>Estándar / Metodología</th>
+                  <th class="text-right">Impl. / Consultoría</th>
+                  <th class="text-right">Consumo / Op. Mes</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCiberPentest"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Comparativa Multi-Cloud Obligatoria (AWS vs. Azure vs. GCP)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Proveedor / Nube</th>
+                  <th>Capacidades y Escalabilidad</th>
                   <th>ISO / Seguridad</th>
                   <th>Costos / SLA</th>
                   <th>Recomendación</th>
@@ -455,24 +517,38 @@
         </div>
 
         <div class="panel">
-          <h3>Marco Normativo ISO, Estándares Corporativos y 5 Fases</h3>
-          <div id="listaIso"></div>
-          <div id="bloqueEstandares" class="white-box" style="margin-top:10px;"></div>
-          <div id="listaFases" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;"></div>
+          <h3>Migración y Continuidad de Negocio (DRP)</h3>
+          <div id="bloqueMigracionDrp" class="white-box"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Diagramas Visuales (Canvas) y Términos de Referencia (TDR)</h3>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Arquitectura (Canvas)</div>
+          <div id="mermaidContainer" class="mermaid-wrap"></div>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Flujo de Trabajo (Canvas)</div>
+          <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
+          <div class="white-box">
+            <div class="font-bold">Prompt Maestro para Infografía Técnica (Inglés)</div>
+            <p id="arte_validacion"></p>
+            <textarea id="edit_prompt_imagen" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
+          </div>
+          <div id="bloqueTdr" class="white-box" style="margin-top:12px;"></div>
         </div>
 
         <div class="panel">
           <div class="flex-between">
-            <h3>Costos por Herramienta, Soporte y TCO Base / Blindado (+15%)</h3>
+            <h3>Desglose Financiero (3 Rubros) y TCO Base / Blindado (+15%)</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <span id="lblTcoTotal" class="badge badge-indigo">$0.00 USD</span>
+              <span id="lblTcoTotal" class="badge badge-dark">$0.00 USD</span>
               <span id="lblTcoBlindado" class="badge badge-emerald">Blindado: $0.00 USD</span>
             </div>
           </div>
 
+          <div id="bloqueTresRubros" class="white-box" style="margin-bottom:12px;"></div>
+
           <div class="kpi-grid-4">
             <div class="kpi-card">
-              <div class="kpi-label">Implementación Global</div>
+              <div class="kpi-label">Implementación / Consultoría</div>
               <div id="lblTotalImpl" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
@@ -493,7 +569,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Herramienta</th>
+                  <th>Herramienta / Servicio</th>
                   <th>Módulo / Nube</th>
                   <th class="text-right">Impl.</th>
                   <th class="text-right">Cons./Mes</th>
@@ -505,20 +581,7 @@
             </table>
           </div>
 
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Rubro</th>
-                  <th>Concepto</th>
-                  <th>Cant./Hrs</th>
-                  <th>Unit. USD</th>
-                  <th class="text-right">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyFinanzas"></tbody>
-            </table>
-          </div>
+          <div id="bloquePreguntasRecalculo" class="white-box"></div>
         </div>
       </div>
     </section>
@@ -528,11 +591,10 @@
     var agentesConfig = [];
     var propuestaActual = null;
     var contadorAgentes = 0;
+    var valoresModulosGuardados = {};
 
     if (typeof mermaid !== "undefined") {
-      try {
-        mermaid.initialize({ startOnLoad: false, theme: "default" });
-      } catch (e) {}
+      try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
     }
 
     function toggleConexionPersonalizada() {
@@ -552,9 +614,62 @@
       var inp = document.getElementById("forma_conexion_personalizada");
       if (!sel) return "";
       if (sel.value === "PERSONALIZADA") {
-        return (inp && inp.value.trim()) || "Federación / Conectividad personalizada";
+        return (inp && inp.value.trim()) || "Conectividad / Identidad personalizada";
       }
       return sel.value;
+    }
+
+    function obtenerModulosActivos() {
+      var mods = [];
+      var principal = document.getElementById("modulo_principal").value;
+      if (principal) mods.push(principal);
+      Array.from(document.querySelectorAll(".mod-extra:checked")).forEach(function (el) {
+        if (mods.indexOf(el.value) === -1) mods.push(el.value);
+      });
+      if (document.getElementById("inyectar_ciberseguridad").checked) {
+        var cib = "Módulo 5: Ciberseguridad";
+        if (mods.indexOf(cib) === -1) mods.push(cib);
+      }
+      return mods;
+    }
+
+    function renderizarParametrosPorModulo() {
+      Array.from(document.querySelectorAll(".mod-stack-card")).forEach(function (card) {
+        var mod = card.getAttribute("data-modulo");
+        if (mod) {
+          valoresModulosGuardados[mod] = {
+            modelos_ia_y_ml: card.querySelector(".ms-modelos") ? card.querySelector(".ms-modelos").value : "",
+            lenguajes_frameworks_y_mlops: card.querySelector(".ms-stack") ? card.querySelector(".ms-stack").value : ""
+          };
+        }
+      });
+
+      var mods = obtenerModulosActivos();
+      var cont = document.getElementById("listaParametrosModulo");
+      if (!cont) return;
+
+      cont.innerHTML = mods.map(function (mod) {
+        var prev = valoresModulosGuardados[mod] || { modelos_ia_y_ml: "", lenguajes_frameworks_y_mlops: "" };
+        return (
+          '<div class="mod-stack-card" data-modulo="' + mod.replace(/"/g, "&quot;") + '">' +
+            '<div class="font-bold" style="margin-bottom:6px;">' + mod + '</div>' +
+            '<div class="row-2" style="margin-bottom:0;">' +
+              '<div><label class="field-label">Modelos IA / ML</label><input type="text" class="ms-modelos" placeholder="Heredar base o recomendar" value="' + String(prev.modelos_ia_y_ml).replace(/"/g, "&quot;") + '" /></div>' +
+              '<div><label class="field-label">Lenguajes, Frameworks y MLOps</label><input type="text" class="ms-stack" placeholder="Heredar base o recomendar" value="' + String(prev.lenguajes_frameworks_y_mlops).replace(/"/g, "&quot;") + '" /></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function obtenerConfiguracionPorModulo() {
+      return Array.from(document.querySelectorAll(".mod-stack-card")).map(function (card) {
+        return {
+          modulo: card.getAttribute("data-modulo") || "",
+          modelos_ia_y_ml: (card.querySelector(".ms-modelos") && card.querySelector(".ms-modelos").value.trim()) || "",
+          lenguajes_frameworks_y_mlops: (card.querySelector(".ms-stack") && card.querySelector(".ms-stack").value.trim()) || ""
+        };
+      });
     }
 
     function agregarAgente(init) {
@@ -566,10 +681,12 @@
 
       var item = {
         id: id,
-        nombre_arquetipo: opts.nombre_arquetipo || "Agente Auditoría / Operaciones",
-        disparador: opts.disparador || "Webhook / Evento / Umbral",
-        sistemas_conectores: opts.sistemas_conectores || "ERP / Drive / MCP / APIs",
-        nivel_hitl: opts.nivel_hitl || "HITL >5% desvío",
+        nombre_arquetipo: opts.nombre_arquetipo || "Agente Operativo y ML",
+        disparador: opts.disparador || "Evento / Webhook",
+        sistemas_conectores: opts.sistemas_conectores || "APIs / MCP",
+        modelo_ia_ml_agente: opts.modelo_ia_ml_agente || "",
+        stack_agente: opts.stack_agente || "",
+        nivel_hitl: opts.nivel_hitl || "HITL en desvíos",
         ejecuciones_mes: parseInt(opts.ejecuciones_mes, 10) || 500
       };
       agentesConfig.push(item);
@@ -583,27 +700,16 @@
           '<button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button>' +
         '</div>' +
         '<div class="row-2" style="margin-bottom:6px;">' +
-          '<div>' +
-            '<label class="field-label">Nombre / Arquetipo</label>' +
-            '<input type="text" class="ag-nombre" value="' + String(item.nombre_arquetipo).replace(/"/g, "&quot;") + '" />' +
-          '</div>' +
-          '<div>' +
-            '<label class="field-label">Disparador</label>' +
-            '<input type="text" class="ag-disparador" value="' + String(item.disparador).replace(/"/g, "&quot;") + '" />' +
-          '</div>' +
+          '<div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + String(item.nombre_arquetipo).replace(/"/g, "&quot;") + '" /></div>' +
+          '<div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + String(item.disparador).replace(/"/g, "&quot;") + '" /></div>' +
+        '</div>' +
+        '<div class="row-2" style="margin-bottom:6px;">' +
+          '<div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + String(item.modelo_ia_ml_agente).replace(/"/g, "&quot;") + '" /></div>' +
+          '<div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + String(item.stack_agente).replace(/"/g, "&quot;") + '" /></div>' +
         '</div>' +
         '<div class="row-2" style="margin-bottom:0;">' +
-          '<div>' +
-            '<label class="field-label">Sistemas / Conectores</label>' +
-            '<input type="text" class="ag-sistemas" value="' + String(item.sistemas_conectores).replace(/"/g, "&quot;") + '" />' +
-          '</div>' +
-          '<div>' +
-            '<label class="field-label">Nivel HITL y Ejec./Mes</label>' +
-            '<div style="display:flex;gap:6px;">' +
-              '<input type="text" class="ag-hitl" value="' + String(item.nivel_hitl).replace(/"/g, "&quot;") + '" />' +
-              '<input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" />' +
-            '</div>' +
-          '</div>' +
+          '<div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + String(item.sistemas_conectores).replace(/"/g, "&quot;") + '" /></div>' +
+          '<div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + String(item.nivel_hitl).replace(/"/g, "&quot;") + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div>' +
         '</div>';
       cont.appendChild(div);
     }
@@ -620,6 +726,8 @@
           nombre_arquetipo: (card.querySelector(".ag-nombre") && card.querySelector(".ag-nombre").value.trim()) || "Agente IA",
           disparador: (card.querySelector(".ag-disparador") && card.querySelector(".ag-disparador").value.trim()) || "Evento",
           sistemas_conectores: (card.querySelector(".ag-sistemas") && card.querySelector(".ag-sistemas").value.trim()) || "APIs / MCP",
+          modelo_ia_ml_agente: (card.querySelector(".ag-modelo") && card.querySelector(".ag-modelo").value.trim()) || "",
+          stack_agente: (card.querySelector(".ag-stack") && card.querySelector(".ag-stack").value.trim()) || "",
           nivel_hitl: (card.querySelector(".ag-hitl") && card.querySelector(".ag-hitl").value.trim()) || "HITL",
           ejecuciones_mes: parseInt(card.querySelector(".ag-ejec") && card.querySelector(".ag-ejec").value, 10) || 500
         };
@@ -679,34 +787,10 @@
         );
       }).join("");
 
-      var rubros = propuestaActual.rubros_financieros || [];
-      var totalRubros = 0;
-      var tbody = document.getElementById("tbodyFinanzas");
-      tbody.innerHTML = rubros.map(function (item, idx) {
-        var cant = parseFloat(item.cantidad_o_horas) || 0;
-        var unit = parseFloat(item.costo_unitario_usd) || 0;
-        var sub = Number((cant * unit).toFixed(2));
-        item.subtotal_usd = sub;
-        totalRubros += sub;
-        return (
-          '<tr>' +
-            '<td class="font-semibold">' + (item.rubro || "") + '</td>' +
-            '<td><input type="text" value="' + String(item.concepto || "").replace(/"/g, "&quot;") + '" onchange="propuestaActual.rubros_financieros[' + idx + '].concepto=this.value" /></td>' +
-            '<td><input type="number" step="0.5" value="' + cant + '" onchange="propuestaActual.rubros_financieros[' + idx + '].cantidad_o_horas=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
-            '<td><input type="number" step="0.01" value="' + unit + '" onchange="propuestaActual.rubros_financieros[' + idx + '].costo_unitario_usd=+this.value||0;recalcularTablasFinancieras()" class="input-md" /></td>' +
-            '<td class="text-right font-bold">' + fmtUsd(sub) + '</td>' +
-          '</tr>'
-        );
-      }).join("");
-
-      var tcoBase = herramientas.length > 0
-        ? Number((totalImpl + totalConsH + totalSopH).toFixed(2))
-        : Number(totalRubros.toFixed(2));
+      var tcoBase = Number((totalImpl + totalConsH + totalSopH).toFixed(2));
       var consBlindadoM = Number((totalConsM * 1.15).toFixed(2));
       var consBlindadoH = Number((totalConsH * 1.15).toFixed(2));
-      var tcoBlindado = herramientas.length > 0
-        ? Number((totalImpl + consBlindadoH + totalSopH).toFixed(2))
-        : tcoBase;
+      var tcoBlindado = Number((totalImpl + consBlindadoH + totalSopH).toFixed(2));
 
       propuestaActual.total_implementacion_usd = Number(totalImpl.toFixed(2));
       propuestaActual.consumo_base_mensual_usd = Number(totalConsM.toFixed(2));
@@ -772,6 +856,26 @@
         modulos_adicionales: adicionales,
         inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
+        modelos_ia_base: document.getElementById("modelos_ia_base").value.trim(),
+        modelos_ml_base: document.getElementById("modelos_ml_base").value.trim(),
+        lenguajes_frameworks_base: document.getElementById("lenguajes_frameworks_base").value.trim(),
+        modelos_y_stack_preferidos: document.getElementById("lenguajes_frameworks_base").value.trim(),
+        configuracion_por_modulo: obtenerConfiguracionPorModulo(),
+        parametros_mlops: {
+          casos_uso_ml: document.getElementById("ml_casos").value.trim(),
+          pipeline_mlops_y_drift: document.getElementById("ml_drift").value.trim(),
+          frecuencia_entrenamiento_y_inferencia: document.getElementById("ml_freq").value.trim(),
+          volumen_inferencias_mes: parseInt(document.getElementById("ml_inferencias").value, 10) || 0
+        },
+        parametros_ciberseguridad: {
+          endpoints_y_servidores: parseInt(document.getElementById("cs_endpoints").value, 10) || 0,
+          cargas_cloud_y_contenedores: parseInt(document.getElementById("cs_cloud").value, 10) || 0,
+          ingesta_logs_gb_dia: parseFloat(document.getElementById("cs_logs_gb").value) || 0,
+          retencion_logs_dias: parseInt(document.getElementById("cs_retencion").value, 10) || 90,
+          alcance_pentesting: document.getElementById("cs_pentest").value.trim(),
+          equipos_ofensivos_defensivos: document.getElementById("cs_teams").value.trim(),
+          frecuencia_pentesting_y_ejercicios: document.getElementById("cs_freq_pentest").value.trim()
+        },
         agentes_ia: obtenerAgentesFormulario(),
         fundacion_cloud_y_permisos: fundResumen,
         marcas_competencia: marcas,
@@ -793,65 +897,64 @@
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
 
+        var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
+        var arqTexto = arqDet.diseno_tecnico_alto_y_bajo_nivel
+          ? [
+              "Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel,
+              "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""),
+              "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")
+            ].filter(Boolean).join("\n\n")
+          : (propuestaActual.arquitectura_tecnica_detallada || "");
+
         document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
         document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
-        document.getElementById("edit_tarifario").value = propuestaActual.tarifario_fase0_diagnostico || "";
-        document.getElementById("edit_arquitectura").value = propuestaActual.arquitectura_tecnica_detallada || "";
-        document.getElementById("edit_implementacion").value = propuestaActual.proceso_explicativo_implementacion || "";
-        document.getElementById("edit_seguridad").value = propuestaActual.esquema_ciberseguridad_aplicado || "";
+        document.getElementById("edit_arquitectura").value = arqTexto;
+        document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
 
-        var boost = propuestaActual.modelo_ejecucion_boost || {};
-        document.getElementById("boost_comercial").innerHTML = "<b>Esquema Comercial / Marketplace:</b> " + (boost.esquema_comercial_y_marketplace || "");
-        document.getElementById("boost_hitl").innerHTML = "<b>Flujo Agéntico y HITL:</b> " + (boost.dimensionamiento_agentico_y_hitl || "");
-        document.getElementById("boost_conectores").innerHTML = "<b>Identidad y Conectores:</b> " + (boost.integraciones_identidad_y_conectores || "");
-
-        var brechas = propuestaActual.auditoria_de_brechas || {};
-        document.getElementById("brechas_supuestos").innerHTML = "<b>Supuestos / Datos Base:</b> " + (brechas.supuestos_y_datos_faltantes || "");
-        document.getElementById("brechas_lista").innerHTML = (brechas.factores_al_descubierto || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
-        document.getElementById("brechas_recs").innerHTML = (brechas.recomendaciones_priorizadas || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
-
-        await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
-        await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
-
-        var arte = propuestaActual.arte_y_diagramas_specs || {};
-        document.getElementById("arte_validacion").innerHTML = "<b>Autocrítica y Validación:</b> " + (arte.validacion_autocritica || "");
-        document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
-        document.getElementById("arte_regla").textContent = arte.regla_mejora_sugerida
-          ? "Regla de Mejora Sugerida: " + arte.regla_mejora_sugerida
-          : "";
-
-        var aud = propuestaActual.auditoria_y_ratificacion || {};
-        document.getElementById("aud_estado").textContent = aud.estado_auditoria || "Auditada";
-        document.getElementById("aud_anti_exageracion").innerHTML = "<b>Control Anti-Exageración:</b> " + (aud.evaluacion_anti_exageracion || "");
-        document.getElementById("aud_implementacion").innerHTML = "<b>Ratificación de Implementación:</b> " + (aud.ratificacion_esquema_implementacion || "");
-        document.getElementById("aud_opcion").textContent = aud.opcion_elegida_mejor_costo_beneficio || "";
-        document.getElementById("aud_por_que").innerHTML = "<b>Por qué se elige:</b> " + (aud.por_que_se_elige || "");
-        document.getElementById("aud_ajustes").innerHTML = (aud.ajustes_aplicados_a_la_lista || []).map(function (a) { return "<li>" + a + "</li>"; }).join("");
-
-        var comp = propuestaActual.analisis_competitivo_y_ventaja_comercial || {};
-        document.getElementById("comp_resumen").textContent = comp.resumen_ventaja_comercial || "";
-        document.getElementById("tbodyCompetencia").innerHTML = (comp.comparativa_vs_competencia || []).map(function (rv) {
+        document.getElementById("tbodyStackModulo").innerHTML = (propuestaActual.matriz_modelos_y_stack_por_modulo || []).map(function (m) {
           return (
             '<tr>' +
-              '<td class="font-bold">' + (rv.marca_competencia || "") + '</td>' +
-              '<td>' + (rv.enfoque_y_fortalezas || "") + '</td>' +
-              '<td>' + (rv.limitaciones_o_riesgos_frente_a_propuesta || "") + '</td>' +
-              '<td class="font-semibold">' + (rv.por_que_es_mejor_la_opcion_comptech || "") + '</td>' +
+              '<td class="font-bold">' + (m.modulo || "") + '</td>' +
+              '<td>' + (m.modelos_ia_y_ml_aplicados || "") + '</td>' +
+              '<td>' + (m.lenguajes_frameworks_y_mlops_aplicados || "") + '</td>' +
+              '<td>' + (m.rol_y_justificacion_tecnica || "") + '</td>' +
             '</tr>'
           );
         }).join("");
-        document.getElementById("comp_beneficios").innerHTML = (comp.beneficios_clave_para_el_cliente || []).map(function (b) { return "<li>" + b + "</li>"; }).join("");
-        document.getElementById("comp_recomendacion").textContent = comp.recomendacion_comercial_final
-          ? "Recomendación Comercial Final: " + comp.recomendacion_comercial_final
-          : "";
 
-        document.getElementById("listaProcedimientos").innerHTML = (propuestaActual.procedimientos_operativos || []).map(function (p) {
+        var dim = propuestaActual.dimensionamiento_estructurado || {};
+        document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
+        document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
           return (
-            '<div class="list-item">' +
-              '<div class="font-bold">' + (p.codigo_procedimiento || "") + ' · ' + (p.nombre_procedimiento || "") + ' <span>(' + (p.modulo_o_herramienta_asociada || "") + ')</span></div>' +
-              '<div style="color:#64748b;margin-top:2px;"><b>Responsable:</b> ' + (p.rol_responsable || "") + ' · <b>Evidencia:</b> ' + (p.frecuencia_y_evidencia || "") + '</div>' +
-              '<div style="margin-top:4px;">' + (p.pasos_y_controles || "") + '</div>' +
-            '</div>'
+            '<tr>' +
+              '<td class="font-bold">' + (fd.parametro_o_variable || "") + '</td>' +
+              '<td>' + (fd.valor_solicitado_o_base || "") + '</td>' +
+              '<td>' + (fd.dimensionamiento_aplicado || "") + '</td>' +
+              '<td>' + (fd.supuesto_o_validacion || "") + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+
+        document.getElementById("tbodyMlOps").innerHTML = (dim.mlops_detalle || []).map(function (ml) {
+          return (
+            '<tr>' +
+              '<td class="font-bold">' + (ml.componente_mlops || "") + '</td>' +
+              '<td>' + (ml.parametro_entrada || "") + '</td>' +
+              '<td>' + (ml.dimensionamiento_y_flujo || "") + '</td>' +
+              '<td>' + (ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+
+        document.getElementById("tbodyCiberPentest").innerHTML = (dim.ciberseguridad_y_pentesting_detalle || []).map(function (cs) {
+          return (
+            '<tr>' +
+              '<td class="font-bold">' + (cs.linea_ciberseguridad || "") + '</td>' +
+              '<td>' + (cs.parametros_caso_negocio || "") + '</td>' +
+              '<td>' + (cs.estandar_y_metodologia || "") + '</td>' +
+              '<td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td>' +
+              '<td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td>' +
+            '</tr>'
           );
         }).join("");
 
@@ -867,20 +970,37 @@
           );
         }).join("");
 
-        document.getElementById("listaIso").innerHTML = (propuestaActual.marco_normativo_iso || []).map(function (i) {
-          return '<div class="list-item"><b>' + i.norma + '</b>: ' + i.controles_tecnicos + ' <span style="color:#64748b;">(' + i.entregables_documentales + ')</span></div>';
-        }).join("");
+        var mig = propuestaActual.migracion_y_continuidad_drp || {};
+        document.getElementById("bloqueMigracionDrp").innerHTML =
+          '<div><b>Migración Colaborativa (Google Workspace ↔ Microsoft 365):</b> ' + (mig.migracion_colaborativa_workspace_m365 || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>Migración de Infraestructura (7 Rs y Cutover):</b> ' + (mig.migracion_infraestructura_7rs_y_cutover || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>DRP (RTO / RPO y Respaldo Inmutable):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
 
-        var est = propuestaActual.estandares_corporativos_entrega || {};
-        document.getElementById("bloqueEstandares").innerHTML =
-          '<div><b>Alineación Normativa y SIB Guatemala:</b> ' + (est.alineacion_normativa_y_sib || "") + '</div>' +
-          '<div style="margin-top:4px;"><b>Capacitación y Gestión del Cambio:</b> ' + (est.gestion_cambio_y_capacitacion || "") + '</div>' +
-          '<div style="margin-top:4px;"><b>Hypercare Post-Implementación:</b> ' + (est.hypercare_post_implementacion || "") + '</div>' +
-          '<div style="margin-top:4px;"><b>Paquete de Entrega:</b> ' + (est.paquete_de_entrega || "") + '</div>';
+        await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
+        await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
 
-        document.getElementById("listaFases").innerHTML = (propuestaActual.flujo_procesos_y_entrega || []).map(function (f) {
-          return '<div class="list-item"><b>' + f.fase + '</b> (' + f.duracion_estimada + ') — ' + f.actividades_clave + ' <i>[Salida: ' + f.criterio_salida + ']</i></div>';
-        }).join("");
+        var arte = propuestaActual.arte_y_diagramas_specs || {};
+        document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
+        document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
+
+        var tdr = propuestaActual.terminos_de_referencia_tdr || {};
+        var ents = (tdr.entregables_obligatorios || []).map(function (e) { return "<li>" + e + "</li>"; }).join("");
+        document.getElementById("bloqueTdr").innerHTML =
+          '<div><b>Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
+          (ents ? '<div style="margin-top:6px;"><b>Entregables Obligatorios:</b><ul>' + ents + '</ul></div>' : '') +
+          '<div style="margin-top:6px;"><b>SLAs Exigidos:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>Equipo y Criterios de Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
+
+        var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
+        document.getElementById("bloqueTresRubros").innerHTML =
+          '<div><b>1. Licenciamiento / Herramientas:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
+
+        var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
+        document.getElementById("bloquePreguntasRecalculo").innerHTML =
+          '<div class="font-bold">Parámetros a Confirmar para Recalcular y Regenerar Diagramas</div>' +
+          (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos IA/ML, lenguajes/frameworks, volumen de usuarios/datos o presupuesto para ajustar.</div>');
 
         recalcularTablasFinancieras();
         document.getElementById("resultadoBox").classList.remove("hidden");
@@ -904,9 +1024,7 @@
       return Object.assign({}, propuestaActual, {
         titulo_propuesta: document.getElementById("edit_titulo").value,
         resumen_ejecutivo: document.getElementById("edit_resumen").value,
-        tarifario_fase0_diagnostico: document.getElementById("edit_tarifario").value,
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
-        proceso_explicativo_implementacion: document.getElementById("edit_implementacion").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
         arte_y_diagramas_specs: Object.assign({}, artePrev, {
           prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value
@@ -942,12 +1060,15 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
+    renderizarParametrosPorModulo();
     agregarAgente({
-      nombre_arquetipo: "Agente Auditoría / Operaciones",
-      disparador: "Webhook / Evento / Umbral",
-      sistemas_conectores: "ERP / Drive / MCP / APIs",
-      nivel_hitl: "HITL >5% desvío",
-      ejecuciones_mes: 1500
+      nombre_arquetipo: "Agente Operativo y ML",
+      disparador: "Evento / Webhook",
+      sistemas_conectores: "APIs / MCP",
+      modelo_ia_ml_agente: "",
+      stack_agente: "",
+      nivel_hitl: "HITL en desvíos",
+      ejecuciones_mes: 500
     });
     cargarSesion();
   </script>
