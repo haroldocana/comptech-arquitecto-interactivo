@@ -2,7 +2,7 @@ import base64
 import json
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from google import genai
 from google.genai import types
@@ -42,18 +42,53 @@ CATALOGO_OFICIAL_PERMITIDO = [
 
 class ParametroModuloStackItem(BaseModel):
     modulo: str = Field(...)
-    modelos_ia: str = Field(default="", description="Modelos LLM/SLM asignados a este módulo (o 'Heredar base / Recomendar')")
-    lenguajes_y_frameworks: str = Field(default="", description="Lenguajes y frameworks asignados a este módulo (o 'Heredar base / Recomendar')")
+    modelos_ia_y_ml: str = Field(
+        default="",
+        description="Modelos LLM/SLM y algoritmos/modelos de Machine Learning asignados a este módulo",
+    )
+    lenguajes_frameworks_y_mlops: str = Field(
+        default="",
+        description="Lenguajes, frameworks y pipeline MLOps/drift asignados a este módulo",
+    )
 
 
 class AgenteIAInputItem(BaseModel):
     nombre_arquetipo: str = Field(default="Agente de Automatización")
     disparador: str = Field(default="Evento / Webhook")
     sistemas_conectores: str = Field(default="APIs / MCP")
-    modelo_ia_agente: str = Field(default="", description="Modelo LLM/SLM específico para este agente")
-    stack_agente: str = Field(default="", description="Lenguaje/framework específico para este agente")
+    modelo_ia_ml_agente: str = Field(default="")
+    stack_agente: str = Field(default="")
     nivel_hitl: str = Field(default="HITL en desvíos críticos")
     ejecuciones_mes: int = Field(default=500, ge=1)
+
+
+class ParametrosMLOpsInput(BaseModel):
+    casos_uso_ml: str = Field(
+        default="Predicción/clasificación, detección de anomalías y embeddings/RAG"
+    )
+    pipeline_mlops_y_drift: str = Field(
+        default="Ingestión, entrenamiento, validación, despliegue, monitoreo de data drift y reentrenamiento"
+    )
+    frecuencia_entrenamiento_y_inferencia: str = Field(
+        default="Entrenamiento mensual/por drift e inferencia continua"
+    )
+    volumen_inferencias_mes: int = Field(default=50000, ge=0)
+
+
+class ParametrosCiberseguridadInput(BaseModel):
+    endpoints_y_servidores: int = Field(default=150, ge=0)
+    cargas_cloud_y_contenedores: int = Field(default=20, ge=0)
+    ingesta_logs_gb_dia: float = Field(default=50.0, ge=0.0)
+    retencion_logs_dias: int = Field(default=90, ge=1)
+    alcance_pentesting: str = Field(
+        default="Aplicaciones web/APIs, infraestructura cloud/red y pruebas de intrusión"
+    )
+    equipos_ofensivos_defensivos: str = Field(
+        default="Red Team, Blue Team y Purple Team (MITRE ATT&CK / OWASP / PTES / NIST)"
+    )
+    frecuencia_pentesting_y_ejercicios: str = Field(
+        default="Pentesting semestral y ejercicios Red/Blue/Purple trimestrales"
+    )
 
 
 class SolicitudConsultoria(BaseModel):
@@ -70,9 +105,14 @@ class SolicitudConsultoria(BaseModel):
     )
     forma_conexion_identidad: Optional[str] = Field(default="")
     modelos_ia_base: Optional[str] = Field(default="")
+    modelos_ml_base: Optional[str] = Field(default="")
     lenguajes_frameworks_base: Optional[str] = Field(default="")
     modelos_y_stack_preferidos: Optional[str] = Field(default="")
     configuracion_por_modulo: List[ParametroModuloStackItem] = Field(default_factory=list)
+    parametros_mlops: Optional[ParametrosMLOpsInput] = Field(default_factory=ParametrosMLOpsInput)
+    parametros_ciberseguridad: Optional[ParametrosCiberseguridadInput] = Field(
+        default_factory=ParametrosCiberseguridadInput
+    )
     agentes_ia: List[AgenteIAInputItem] = Field(default_factory=list)
     fundacion_cloud_y_permisos: Optional[str] = Field(default="")
     marcas_competencia: List[str] = Field(default_factory=list)
@@ -84,9 +124,24 @@ class SolicitudConsultoria(BaseModel):
 
 class MatrizStackModuloItem(BaseModel):
     modulo: str
-    modelos_ia_aplicados: str
-    lenguajes_y_frameworks_aplicados: str
+    modelos_ia_y_ml_aplicados: str
+    lenguajes_frameworks_y_mlops_aplicados: str
     rol_y_justificacion_tecnica: str
+
+
+class DimensionamientoMLOpsItem(BaseModel):
+    componente_mlops: str
+    parametro_entrada: str
+    dimensionamiento_y_flujo: str
+    consumo_y_esfuerzo_estimado: str
+
+
+class DimensionamientoCiberPentestItem(BaseModel):
+    linea_ciberseguridad: str
+    parametros_caso_negocio: str
+    estandar_y_metodologia: str
+    costo_implementacion_o_consultoria_usd: float = Field(default=0.0)
+    costo_consumo_u_operacion_mensual_usd: float = Field(default=0.0)
 
 
 class FilaDimensionamientoItem(BaseModel):
@@ -99,6 +154,10 @@ class FilaDimensionamientoItem(BaseModel):
 class DimensionamientoEstructurado(BaseModel):
     resumen_dimensionamiento: str
     filas: List[FilaDimensionamientoItem] = Field(default_factory=list)
+    mlops_detalle: List[DimensionamientoMLOpsItem] = Field(default_factory=list)
+    ciberseguridad_y_pentesting_detalle: List[DimensionamientoCiberPentestItem] = Field(
+        default_factory=list
+    )
 
 
 class FilaExtraccionLevantamientoItem(BaseModel):
@@ -342,25 +401,23 @@ class PropuestaConsultoriaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos e Inteligencia Artificial, Especialista en Ciberseguridad Zero-Trust y Senior Project Manager en comptech-arquitecto-interactivo.
+Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos, Machine Learning / IA y Ciberseguridad, Especialista en Pentesting y Red/Blue/Purple Teams, y Senior Project Manager en comptech-arquitecto-interactivo.
 
-PARAMETRIZACIÓN MULTIMODELO Y MULTI-STACK EN TODOS LOS MÓDULOS:
-- Respeta estrictamente los modelos de IA (LLMs/SLMs) y los lenguajes/frameworks elegidos por el usuario tanto a nivel base como en cada módulo (`configuracion_por_modulo`) y en cada agente (`agentes_ia`).
-- Si en algún módulo o agente el usuario deja vacío el modelo o el lenguaje/framework, hereda el valor base si existe o recomienda la mejor opción técnica para ese módulo, dejándolo explícito en `matriz_modelos_y_stack_por_modulo` y `diseno_agentes_ia`.
-
-RESTRICCIÓN ESTRICTA DE PORTAFOLIO DE INFRAESTRUCTURA / SERVICIOS:
-- Diseña, arquitecta, dimensiona y recomienda ÚNICAMENTE soluciones dentro del catálogo oficial:
+RESTRICCIÓN ESTRICTA DE PORTAFOLIO:
+- Diseña, arquitecta, dimensiona y recomienda ÚNICAMENTE soluciones de infraestructura/seguridad/gestión dentro del catálogo oficial:
   MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
 - NO incluyas ni asumas herramientas del catálogo si el usuario no las pidió o si no corresponden al alcance marcado. En `analisis_competitivo_y_ventaja_comercial` sí puedes contrastar frente a marcas de competencia externa indicadas por el usuario.
 
+MACHINE LEARNING, MLOps Y PARAMETRIZACIÓN POR MÓDULO:
+- Integra explícitamente Machine Learning y MLOps (ingestión, entrenamiento, validación, despliegue, monitoreo de data drift y reentrenamiento continuo) en `arquitectura_solucion_detallada`, `matriz_modelos_y_stack_por_modulo` y `dimensionamiento_estructurado.mlops_detalle`.
+- Respeta los modelos de IA/ML y lenguajes/frameworks indicados a nivel base, por módulo (`configuracion_por_modulo`) y por agente (`agentes_ia`); si algún campo está vacío, hereda el valor base o recomienda la mejor opción para ese módulo.
+
+CIBERSEGURIDAD, PENTESTING Y RED / BLUE / PURPLE TEAMS:
+- Dimensiona el módulo de ciberseguridad según los parámetros del caso de negocio (`endpoints_y_servidores`, `cargas_cloud_y_contenedores`, `ingesta_logs_gb_dia`, `retencion_logs_dias`, `alcance_pentesting`, `equipos_ofensivos_defensivos`, `frecuencia_pentesting_y_ejercicios`), pidiendo o explicitando los datos faltantes cuando aplique.
+- Costea por separado la consultoría de Pentesting y los ejercicios/operación de Red Team, Blue Team y Purple Team bajo estándares de la industria (OWASP, PTES, MITRE ATT&CK, NIST, ISO 27001), distinguiendo implementación/consultoría vs. consumo/operación recurrente en `dimensionamiento_estructurado.ciberseguridad_y_pentesting_detalle` y en las tablas financieras.
+
 ESTÁNDARES OBLIGATORIOS A MANTENER Y COMPLETAR:
-1. `matriz_modelos_y_stack_por_modulo`: detalla módulo por módulo del alcance los modelos de IA y lenguajes/frameworks aplicados.
-2. `arquitectura_solucion_detallada`: diseño técnico (alto/bajo nivel), ciberseguridad Zero-Trust y cumplimiento, sistemas agénticos/IA y ciclo MLOps, y procesamiento de datos (ETL/ELT, batch/streaming, Lakehouse/BD, gobernanza y calidad).
-3. `tdr_y_comparativa_licitacion`: compara AWS, Microsoft Azure y Google Cloud Platform.
-4. `migracion_y_continuidad_drp`: migración colaborativa Google Workspace <-> Microsoft 365, migración de infraestructura bajo las 7 Rs y plan de cutover, y DRP con RTO, RPO, respaldo inmutable MSP360 + Wasabi (Object Lock WORM, retención mínima 90 días) y pruebas de failover.
-5. `terminos_de_referencia_tdr`: objeto y alcance, entregables obligatorios, SLAs exigidos y perfil de equipo/criterios de aceptación.
-6. `desglose_financiero_tres_rubros`: 1. Licenciamiento/Herramientas, 2. Consumo OPEX Cloud/Tokens/Inferencia, 3. Implementación/CAPEX y Soporte continuo, más `preguntas_parametros_recalculo`.
-7. Mantén `modelo_ejecucion_boost`, `tabla_tco_metodologia` (FinOps/TBM), `estandares_corporativos_entrega` (Matriz RACI, ISO 27001/27017/27018/42001/23894/25010/9001/22301, NIST, PCI-DSS, Normativas SIB Guatemala, capacitación, hypercare 15-30 días y paquete PDF/Presentación/Excel-CSV), `ingesta_documento_cliente`, `dimensionamiento_estructurado`, ambos diagramas Mermaid válidos (sin ``` y sin paréntesis dentro de etiquetas de nodos), `arte_y_diagramas_specs` y `auditoria_y_ratificacion` con cálculo de TCO base y blindado (+15%).
+- `tdr_y_comparativa_licitacion` (AWS vs. Azure vs. GCP), `migracion_y_continuidad_drp` (Google Workspace <-> Microsoft 365, 7 Rs + cutover, DRP/RTO/RPO + MSP360/Wasabi WORM retención mínima 90 días), `terminos_de_referencia_tdr`, `desglose_financiero_tres_rubros` (1. Licenciamiento/Herramientas, 2. Consumo OPEX Cloud/Tokens/Inferencia, 3. Implementación/CAPEX y Soporte continuo + `preguntas_parametros_recalculo`), `modelo_ejecucion_boost`, `tabla_tco_metodologia` (FinOps/TBM), `estandares_corporativos_entrega` (RACI, ISO 27001/27017/27018/42001/23894/25010/9001/22301, NIST, PCI-DSS, Normativas SIB Guatemala, capacitación, hypercare 15-30 días y paquete PDF/Presentación/Excel-CSV), `ingesta_documento_cliente`, ambos diagramas Mermaid válidos (sin ``` y sin paréntesis dentro de etiquetas de nodos), `arte_y_diagramas_specs` y `auditoria_y_ratificacion` con TCO base y blindado (+15%).
 """
 
 
@@ -380,18 +437,18 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart TD\n"
-                '  TRG["Disparador y Validacion"]:::azul --> PROC["Flujo y Reglas"]:::azul\n'
-                '  PROC --> HITL{"Requiere Aprobacion"}:::ambar\n'
+                '  TRG["Disparador y Validacion"]:::azul --> ML["Pipeline ML y MLOps"]:::indigos\n'
+                '  ML --> HITL{"Requiere Aprobacion"}:::ambar\n'
                 '  HITL -->|"Si"| APR["Revision Humana"]:::coral\n'
-                '  HITL -->|"No"| EXEC["Ejecucion y Registro"]:::verde\n'
+                '  HITL -->|"No"| EXEC["Ejecucion y Auditoria"]:::verde\n'
                 "  APR --> EXEC"
             )
         else:
             txt = (
                 "flowchart LR\n"
-                '  SRC["Canales y Conectores"]:::ambar --> CORE["Plataforma Cloud e IA"]:::azul\n'
-                '  CORE --> GOV["Seguridad y Gobernanza"]:::indigos\n'
-                '  GOV --> OUT["Operacion y Continuidad"]:::verde'
+                '  SRC["Canales y Conectores"]:::ambar --> CORE["Plataforma Cloud ML e IA"]:::azul\n'
+                '  CORE --> SEC["Zero-Trust y Pentesting"]:::indigos\n'
+                '  SEC --> DR["Continuidad y Respaldo"]:::verde'
             )
     if "classDef azul" not in txt:
         txt += (
@@ -422,14 +479,25 @@ def _normalizar_y_recalcular(data: dict[str, Any], horizonte_meses: int = 12) ->
     data.setdefault("diseno_agentes_ia", [])
     data.setdefault("fundacion_cloud_y_conectividad", [])
     data.setdefault("matriz_riesgos_pm", [])
-    data.setdefault("dimensionamiento_estructurado", {"resumen_dimensionamiento": "", "filas": []})
-    data.setdefault("gestion_alcance_pm", {
-        "incluye_alcance": [],
-        "excluye_alcance": [],
-        "terminos_despliegue": "",
-        "sugerencias_consultor": [],
-        "datos_faltantes_y_supuestos": [],
-    })
+    data.setdefault(
+        "dimensionamiento_estructurado",
+        {
+            "resumen_dimensionamiento": "",
+            "filas": [],
+            "mlops_detalle": [],
+            "ciberseguridad_y_pentesting_detalle": [],
+        },
+    )
+    data.setdefault(
+        "gestion_alcance_pm",
+        {
+            "incluye_alcance": [],
+            "excluye_alcance": [],
+            "terminos_despliegue": "",
+            "sugerencias_consultor": [],
+            "datos_faltantes_y_supuestos": [],
+        },
+    )
     data.setdefault("notas_validacion_financiera", "")
 
     herramientas = data["desglose_herramientas_y_soporte"] or []
@@ -517,14 +585,17 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó RFP/levantamiento."
 
     modulos_stack_txt = "\n".join(
-        f"- {m.modulo}: Modelos IA='{m.modelos_ia or 'Base/Recomendar'}' | Lenguajes/Frameworks='{m.lenguajes_y_frameworks or 'Base/Recomendar'}'"
+        f"- {m.modulo}: Modelos IA/ML='{m.modelos_ia_y_ml or 'Base/Recomendar'}' | Lenguajes/Frameworks/MLOps='{m.lenguajes_frameworks_y_mlops or 'Base/Recomendar'}'"
         for m in (req.configuracion_por_modulo or [])
     ) or "Sin overrides específicos por módulo; aplicar base o recomendar por módulo."
 
     agentes_txt = "\n".join(
-        f"- {ag.nombre_arquetipo} | Disparador: {ag.disparador} | Sistemas: {ag.sistemas_conectores} | Modelo IA: {ag.modelo_ia_agente or 'Base/Recomendar'} | Stack: {ag.stack_agente or 'Base/Recomendar'} | HITL: {ag.nivel_hitl} | Ejecuciones/mes: {ag.ejecuciones_mes}"
+        f"- {ag.nombre_arquetipo} | Disparador: {ag.disparador} | Sistemas: {ag.sistemas_conectores} | Modelo IA/ML: {ag.modelo_ia_ml_agente or 'Base/Recomendar'} | Stack: {ag.stack_agente or 'Base/Recomendar'} | HITL: {ag.nivel_hitl} | Ejecuciones/mes: {ag.ejecuciones_mes}"
         for ag in (req.agentes_ia or [])
     ) or "Sin agentes adicionales listados."
+
+    ml_p = req.parametros_mlops or ParametrosMLOpsInput()
+    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
 
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
@@ -535,9 +606,22 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
     Clasificación Agéntica / ML: {req.nivel_agente_ia}
     Modelos IA Base: {req.modelos_ia_base or "No especificado"}
+    Modelos Machine Learning Base: {req.modelos_ml_base or "No especificado"}
     Lenguajes y Frameworks Base: {req.lenguajes_frameworks_base or req.modelos_y_stack_preferidos or "No especificado"}
-    Parametrización de Modelos y Stack por Módulo:
+    Parametrización por Módulo:
     {modulos_stack_txt}
+    Parámetros ML y MLOps del Caso:
+    - Casos de uso ML: {ml_p.casos_uso_ml}
+    - Pipeline MLOps y drift: {ml_p.pipeline_mlops_y_drift}
+    - Frecuencia entrenamiento/inferencia: {ml_p.frecuencia_entrenamiento_y_inferencia}
+    - Volumen inferencias/mes: {ml_p.volumen_inferencias_mes}
+    Parámetros de Ciberseguridad, Pentesting y Red/Blue/Purple Teams:
+    - Endpoints y servidores: {cs_p.endpoints_y_servidores}
+    - Cargas cloud y contenedores: {cs_p.cargas_cloud_y_contenedores}
+    - Ingesta de logs (GB/día): {cs_p.ingesta_logs_gb_dia} | Retención (días): {cs_p.retencion_logs_dias}
+    - Alcance de Pentesting: {cs_p.alcance_pentesting}
+    - Equipos Red / Blue / Purple Team: {cs_p.equipos_ofensivos_defensivos}
+    - Frecuencia pentesting y ejercicios: {cs_p.frecuencia_pentesting_y_ejercicios}
     Fundación Cloud, Migración y Permisos: {req.fundacion_cloud_y_permisos or "No especificada"}
     Agentes IA Solicitados:
     {agentes_txt}
