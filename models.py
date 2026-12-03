@@ -1,5 +1,6 @@
 import os
-from datetime import datetime
+from datetime import datetime, timezone
+
 from sqlalchemy import (
     Boolean,
     Column,
@@ -8,15 +9,32 @@ from sqlalchemy import (
     Integer,
     String,
     create_engine,
+    event,
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./comptech-arquitecto-interactivo.db")
+raw_db_url = (os.getenv("DATABASE_URL") or "sqlite:///./comptech-arquitecto-interactivo.db").strip()
+if raw_db_url.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + raw_db_url[len("postgres://") :]
+else:
+    DATABASE_URL = raw_db_url
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+
+if DATABASE_URL.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class Empresa(Base):
@@ -27,8 +45,8 @@ class Empresa(Base):
     dominio_corporativo = Column(String(120), nullable=True, index=True)
     estado_pago = Column(Boolean, default=True, nullable=False)
     max_usuarios = Column(Integer, default=5, nullable=False)
-    fecha_vencimiento = Column(DateTime, nullable=True)
-    creada_en = Column(DateTime, default=datetime.utcnow, nullable=False)
+    fecha_vencimiento = Column(DateTime(timezone=True), nullable=True)
+    creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     usuarios = relationship(
         "Usuario",
@@ -47,7 +65,7 @@ class Usuario(Base):
     rol = Column(String(32), default="consultor", nullable=False)
     empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
-    creado_en = Column(DateTime, default=datetime.utcnow, nullable=False)
+    creado_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     empresa = relationship("Empresa", back_populates="usuarios")
 
