@@ -3,31 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Consultoría Ejecutiva</title>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+      --accent-indigo: #4f46e5;
+      --accent-blue: #0284c7;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      --accent-violet: #7c3aed;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       margin: 0;
-      background: #f4f6f9;
-      color: #0f172a;
+      background: var(--bg-page);
+      color: var(--text-main);
       padding-bottom: 64px;
       font-size: 13px;
       line-height: 1.5;
     }
+
     .hidden { display: none !important; }
+
+    /* Barra superior */
     header {
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
+      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      color: #ffffff;
+      border-bottom: 1px solid #1e293b;
       padding: 12px 24px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
     .header-inner {
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -37,119 +56,182 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: #0f172a; color: #ffffff; font-weight: 700;
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #0f172a; font-weight: 800; font-size: 16px;
       display: flex; align-items: center; justify-content: center;
     }
-    .brand-title { font-size: 14px; font-weight: 700; }
-    .brand-sub { font-size: 12px; color: #64748b; }
+    .brand-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11.5px; color: #cbd5e1; }
     .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
     .btn {
       display: inline-block; text-decoration: none; cursor: pointer;
       border: 0; border-radius: 10px; padding: 7px 12px; font-weight: 600; font-size: 12px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
     }
-    .btn-dark { background: #0f172a; color: #fff; }
-    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
-    .btn-indigo { background: #1d4ed8; color: #fff; }
-    .btn-indigo:hover { background: #1e40af; }
-    .btn-emerald { background: #047857; color: #fff; }
-    .btn-emerald:hover { background: #065f46; }
-    .btn-slate { background: #334155; color: #fff; }
-    .btn-add-agent {
+    .btn:hover { transform: translateY(-1px); }
+    .btn-light { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-blue:hover { background: #0369a1; }
+    .btn-emerald { background: #059669; color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-rose { background: #e11d48; color: #fff; }
+    .btn-add {
       background: #0f172a; color: #fff; border: 0; border-radius: 8px;
       padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .btn-remove {
-      background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+      background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3;
       border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .btn-primary-lg {
-      width: 100%; padding: 11px 16px; border-radius: 10px;
-      background: #0f172a; color: #fff; font-weight: 700; font-size: 13px;
-      border: 0; cursor: pointer;
+      width: 100%; padding: 12px 16px; border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      color: #fff; font-weight: 700; font-size: 13px;
+      border: 0; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
     }
-    .btn-primary-lg:hover { background: #1e293b; }
-    .btn-primary-lg:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary-lg:hover { opacity: 0.95; }
+    .btn-primary-lg:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    /* Layout principal */
     .main-grid {
-      max-width: 1320px;
-      margin: 24px auto 0;
+      max-width: 1360px;
+      margin: 22px auto 0;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(320px, 5fr) minmax(400px, 7fr);
+      grid-template-columns: minmax(340px, 5fr) minmax(420px, 7fr);
       gap: 24px;
       align-items: start;
     }
-    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+
     .panel {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-top: 4px solid var(--accent-indigo);
       border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
       margin-bottom: 18px;
     }
     .panel:last-child { margin-bottom: 0; }
+
+    /* Esquema de colores por temática / capa */
+    .theme-blue { border-top-color: var(--accent-blue); background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 38%); }
+    .theme-violet { border-top-color: var(--accent-violet); background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 38%); }
+    .theme-rose { border-top-color: var(--accent-rose); background: linear-gradient(180deg, #fff1f2 0%, #ffffff 38%); }
+    .theme-emerald { border-top-color: var(--accent-emerald); background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 38%); }
+    .theme-amber { border-top-color: var(--accent-amber); background: linear-gradient(180deg, #fffbeb 0%, #ffffff 38%); }
+    .theme-indigo { border-top-color: var(--accent-indigo); background: linear-gradient(180deg, #eef2ff 0%, #ffffff 38%); }
+
     .kicker {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.04em; color: #475569; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 12px;
+      letter-spacing: 0.04em; color: var(--accent-indigo);
+      border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 10px;
     }
-    h2 { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: #0f172a; }
-    h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f172a; border-left: 3px solid #0f172a; padding-left: 10px; }
+    h2 { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: var(--text-main); }
+    h3 {
+      margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--text-main);
+      border-left: 4px solid var(--accent-indigo); padding-left: 10px;
+    }
+    .theme-blue h3 { border-left-color: var(--accent-blue); }
+    .theme-violet h3 { border-left-color: var(--accent-violet); }
+    .theme-rose h3 { border-left-color: var(--accent-rose); }
+    .theme-emerald h3 { border-left-color: var(--accent-emerald); }
+    .theme-amber h3 { border-left-color: var(--accent-amber); }
+
     label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; color: #334155; }
     input[type="text"], input[type="number"], select, textarea {
       width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-      padding: 8px 11px; font-family: inherit; font-size: 12px; color: #0f172a; background: #fff;
+      padding: 8px 11px; font-family: inherit; font-size: 12px; color: var(--text-main); background: #fff;
     }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: #1d4ed8; }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent-indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
+
     .check-card {
       display: flex; align-items: center; gap: 8px; padding: 8px 10px;
       border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; font-size: 12px;
     }
     .check-highlight {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-      border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc;
-      color: #0f172a; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
+      border: 1px solid #fecdd3; border-radius: 10px; background: #fff1f2;
+      color: #881337; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
     }
+
     .sub-box {
       border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
       padding: 12px; margin-bottom: 12px;
     }
+    .sub-violet { border-color: #ddd6fe; background: #f5f3ff; }
+    .sub-rose { border-color: #fecdd3; background: #fff1f2; }
+    .sub-blue { border-color: #bae6fd; background: #f0f9ff; }
+
     .agent-card, .mod-stack-card {
       border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff;
       padding: 10px; margin-top: 8px;
     }
+
+    /* Barra interactiva de navegación y filtro de secciones */
+    .interactive-nav {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px; margin-bottom: 16px; position: sticky; top: 64px; z-index: 15;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .pill-nav {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+      border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .pill-nav.active, .pill-nav:hover { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .pill-blue.active { background: var(--accent-blue); border-color: var(--accent-blue); }
+    .pill-violet.active { background: var(--accent-violet); border-color: var(--accent-violet); }
+    .pill-rose.active { background: var(--accent-rose); border-color: var(--accent-rose); }
+    .pill-amber.active { background: var(--accent-amber); border-color: var(--accent-amber); }
+    .pill-emerald.active { background: var(--accent-emerald); border-color: var(--accent-emerald); }
+
     .error-box {
       margin-top: 12px; padding: 12px; border-radius: 10px;
       background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 12px;
     }
-    .empty-box, .loading-box { text-align: center; padding: 36px 20px; color: #475569; }
-    .loading-box { font-weight: 600; color: #0f172a; }
+    .empty-box, .loading-box { text-align: center; padding: 36px 20px; color: var(--text-muted); }
+    .loading-box { font-weight: 600; color: var(--text-main); }
+
     .mermaid-wrap {
       overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;
       padding: 14px; background: #ffffff; margin-bottom: 14px;
     }
     .white-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; }
+
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
-    .badge-dark { background: #0f172a; }
-    .badge-emerald { background: #047857; }
+    .badge-indigo { background: var(--accent-indigo); }
+    .badge-emerald { background: var(--accent-emerald); }
+    .badge-rose { background: var(--accent-rose); }
+    .badge-blue { background: var(--accent-blue); }
+
     .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
     th { background: #f8fafc; color: #334155; border-bottom: 1px solid #cbd5e1; padding: 9px 10px; font-weight: 700; }
     td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; vertical-align: top; }
+    tr:hover td { background: #f8fafc; }
+
     .text-right { text-align: right; }
     .font-bold { font-weight: 700; }
     .font-semibold { font-weight: 600; }
+
     .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; }
     @media (max-width: 700px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
     .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
     .kpi-label { font-size: 11px; color: #64748b; }
-    .kpi-val { font-weight: 700; margin-top: 2px; color: #0f172a; }
+    .kpi-val { font-weight: 800; margin-top: 2px; color: var(--text-main); }
+
     .input-sm { width: 82px !important; padding: 4px 6px !important; text-align: right; }
   </style>
 </head>
@@ -159,25 +241,26 @@
       <div class="brand">
         <div class="brand-logo">C</div>
         <div>
-          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Ejecutiva</div>
+          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Interactiva</div>
           <div class="brand-sub" id="sesionInfo">Verificando sesión...</div>
         </div>
       </div>
       <div class="nav-actions">
-        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-dark hidden">Super-Admin</a>
-        <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-outline hidden">Admin Equipo</a>
-        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-indigo hidden">Descargar .DOCX</button>
+        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Super-Admin</a>
+        <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">Admin Equipo</a>
+        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">Descargar .DOCX</button>
         <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">Descargar .PDF</button>
-        <a href="/auth/logout" class="btn btn-slate">Cerrar sesión</a>
+        <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
       </div>
     </div>
   </header>
 
   <main class="main-grid">
-    <section class="panel">
+    <!-- Columna Izquierda: Configuración -->
+    <section class="panel theme-indigo">
       <div class="form-group">
-        <div class="kicker">Parámetros de Consultoría</div>
-        <h2>Alcance, ML/MLOps, Ciberseguridad y Pentesting</h2>
+        <div class="kicker">Parámetros y Dimensionamiento</div>
+        <h2>Configuración de Consultoría</h2>
       </div>
 
       <form id="formConsultoria">
@@ -272,15 +355,12 @@
           <span>Inyectar Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</span>
         </label>
 
-        <div class="sub-box">
+        <div class="sub-box sub-blue">
           <div class="font-bold" style="margin-bottom:4px;">Parametrización de Modelos IA/ML y Stack por Módulo</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">
-            Define modelo y stack/MLOps específico para cada módulo o déjalo vacío para heredar/recomendar:
-          </div>
           <div id="listaParametrosModulo"></div>
         </div>
 
-        <div class="sub-box">
+        <div class="sub-box sub-violet">
           <div class="font-bold" style="margin-bottom:8px;">Machine Learning y MLOps (Parámetros del Caso)</div>
           <div class="row-2" style="margin-bottom:8px;">
             <div>
@@ -304,7 +384,7 @@
           </div>
         </div>
 
-        <div class="sub-box">
+        <div class="sub-box sub-rose">
           <div class="font-bold" style="margin-bottom:8px;">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</div>
           <div class="row-2" style="margin-bottom:8px;">
             <div>
@@ -345,7 +425,7 @@
         <div class="sub-box">
           <div class="flex-between" style="margin-bottom:4px;">
             <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
-            <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add-agent">+ Agregar Agente</button>
+            <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">+ Agregar Agente</button>
           </div>
           <div id="listaAgentesIA"></div>
         </div>
@@ -395,25 +475,36 @@
         </div>
 
         <button id="btnGenerar" type="submit" class="btn-primary-lg">
-          Generar Propuesta Ejecutiva
+          Generar Propuesta Ejecutiva Interactiva
         </button>
       </form>
 
       <div id="estadoError" class="error-box hidden"></div>
     </section>
 
+    <!-- Columna Derecha: Informe Interactivo -->
     <section>
       <div id="vacioBox" class="panel empty-box">
-        Completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva</b> para revisar, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+        Completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para explorar el esquema por colores, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Elaborando informe ejecutivo de arquitectura, ML/MLOps, ciberseguridad y pentesting, multi-cloud, migración/DRP, TDR y modelo financiero...
+        Generando arquitectura, ML/MLOps, ciberseguridad y pentesting, comparativa multi-cloud, migración/DRP, TDR y modelo financiero...
       </div>
 
       <div id="resultadoBox" class="hidden">
-        <div class="panel">
-          <div class="kicker">Secciones 1–2 · Resumen Ejecutivo y Arquitectura (Editable)</div>
+        <!-- Barra interactiva de navegación / filtro -->
+        <div class="interactive-nav" id="barraFiltroSecciones">
+          <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
+          <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Arquitectura & Canvas</button>
+          <button type="button" class="pill-nav pill-violet" onclick="filtrarSeccion('sec-dim', this)">Dimensionamiento & ML</button>
+          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & Pentesting</button>
+          <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Multi-Cloud & DRP</button>
+          <button type="button" class="pill-nav pill-emerald" onclick="filtrarSeccion('sec-fin', this)">Finanzas & TCO</button>
+        </div>
+
+        <div id="sec-arq" class="panel theme-blue seccion-bloque">
+          <div class="kicker" style="color:var(--accent-blue);">Resumen Ejecutivo y Arquitectura (Editable)</div>
           <div class="form-group">
             <label class="field-label" for="edit_titulo">Título del Informe</label>
             <input id="edit_titulo" type="text" class="font-bold" />
@@ -424,49 +515,36 @@
           </div>
           <div class="form-group">
             <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Agentes, ML/MLOps y Datos)</label>
-            <textarea id="edit_arquitectura" rows="6"></textarea>
+            <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
-          <div class="form-group">
-            <label class="field-label" for="edit_seguridad">Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</label>
-            <textarea id="edit_seguridad" rows="4"></textarea>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h3>Parametrización por Módulo: Modelos IA/ML y Stack / MLOps</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Módulo</th>
-                  <th>Modelos IA / ML</th>
-                  <th>Lenguajes, Frameworks y MLOps</th>
-                  <th>Justificación Técnica</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyStackModulo"></tbody>
-            </table>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Arquitectura (Canvas)</div>
+          <div id="mermaidContainer" class="mermaid-wrap"></div>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Flujo de Trabajo (Canvas)</div>
+          <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
+          <div class="white-box">
+            <div class="font-bold">Prompt Maestro para Infografía Técnica (Inglés)</div>
+            <p id="arte_validacion"></p>
+            <textarea id="edit_prompt_imagen" rows="2" style="font-family: monospace; font-size: 11px;"></textarea>
           </div>
         </div>
 
-        <div class="panel">
-          <h3>Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting</h3>
+        <div id="sec-dim" class="panel theme-violet seccion-bloque">
+          <h3>Dimensionamiento Estructurado y Machine Learning / MLOps</h3>
           <p id="dim_resumen" class="font-semibold"></p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Parámetro / Variable</th>
-                  <th>Valor Solicitado / Base</th>
-                  <th>Dimensionamiento Aplicado</th>
+                  <th>Valor Solicitado</th>
+                  <th>Dimensionamiento</th>
                   <th>Supuesto / Validación</th>
                 </tr>
               </thead>
               <tbody id="tbodyDimensionamiento"></tbody>
             </table>
           </div>
-
-          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Detalle Machine Learning y MLOps</div>
+          <div class="font-semibold" style="margin-bottom:6px;">Pipeline ML y MLOps</div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -480,8 +558,17 @@
               <tbody id="tbodyMlOps"></tbody>
             </table>
           </div>
+        </div>
 
-          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</div>
+        <div id="sec-ciber" class="panel theme-rose seccion-bloque">
+          <div class="flex-between">
+            <h3>Ciberseguridad Zero-Trust, Pentesting y Red / Blue / Purple Teams</h3>
+            <span class="badge badge-rose">Defensa y Ofensiva</span>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="edit_seguridad">Detalle de Ciberseguridad y Cumplimiento</label>
+            <textarea id="edit_seguridad" rows="3"></textarea>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -498,8 +585,8 @@
           </div>
         </div>
 
-        <div class="panel">
-          <h3>Comparativa Multi-Cloud Obligatoria (AWS vs. Azure vs. GCP)</h3>
+        <div id="sec-nubes" class="panel theme-amber seccion-bloque">
+          <h3>Comparativa Multi-Cloud (AWS vs. Azure vs. GCP), Migración/DRP y TDR</h3>
           <div class="table-wrap">
             <table>
               <thead>
@@ -514,32 +601,15 @@
               <tbody id="tbodyComparativa"></tbody>
             </table>
           </div>
-        </div>
-
-        <div class="panel">
-          <h3>Migración y Continuidad de Negocio (DRP)</h3>
           <div id="bloqueMigracionDrp" class="white-box"></div>
+          <div id="bloqueTdr" class="white-box"></div>
         </div>
 
-        <div class="panel">
-          <h3>Diagramas Visuales (Canvas) y Términos de Referencia (TDR)</h3>
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Arquitectura (Canvas)</div>
-          <div id="mermaidContainer" class="mermaid-wrap"></div>
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Flujo de Trabajo (Canvas)</div>
-          <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
-          <div class="white-box">
-            <div class="font-bold">Prompt Maestro para Infografía Técnica (Inglés)</div>
-            <p id="arte_validacion"></p>
-            <textarea id="edit_prompt_imagen" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
-          </div>
-          <div id="bloqueTdr" class="white-box" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="panel">
+        <div id="sec-fin" class="panel theme-emerald seccion-bloque">
           <div class="flex-between">
             <h3>Desglose Financiero (3 Rubros) y TCO Base / Blindado (+15%)</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <span id="lblTcoTotal" class="badge badge-dark">$0.00 USD</span>
+              <span id="lblTcoTotal" class="badge badge-indigo">$0.00 USD</span>
               <span id="lblTcoBlindado" class="badge badge-emerald">Blindado: $0.00 USD</span>
             </div>
           </div>
@@ -595,6 +665,27 @@
 
     if (typeof mermaid !== "undefined") {
       try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
+    }
+
+    function filtrarSeccion(seccionId, btnEl) {
+      document.querySelectorAll("#barraFiltroSecciones .pill-nav").forEach(function (b) {
+        b.classList.remove("active");
+      });
+      if (btnEl) btnEl.classList.add("active");
+
+      var bloques = document.querySelectorAll(".seccion-bloque");
+      if (seccionId === "todas") {
+        bloques.forEach(function (el) { el.classList.remove("hidden"); });
+        return;
+      }
+      bloques.forEach(function (el) {
+        if (el.id === seccionId) {
+          el.classList.remove("hidden");
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          el.classList.add("hidden");
+        }
+      });
     }
 
     function toggleConexionPersonalizada() {
@@ -911,17 +1002,6 @@
         document.getElementById("edit_arquitectura").value = arqTexto;
         document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
 
-        document.getElementById("tbodyStackModulo").innerHTML = (propuestaActual.matriz_modelos_y_stack_por_modulo || []).map(function (m) {
-          return (
-            '<tr>' +
-              '<td class="font-bold">' + (m.modulo || "") + '</td>' +
-              '<td>' + (m.modelos_ia_y_ml_aplicados || "") + '</td>' +
-              '<td>' + (m.lenguajes_frameworks_y_mlops_aplicados || "") + '</td>' +
-              '<td>' + (m.rol_y_justificacion_tecnica || "") + '</td>' +
-            '</tr>'
-          );
-        }).join("");
-
         var dim = propuestaActual.dimensionamiento_estructurado || {};
         document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
         document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
@@ -972,9 +1052,7 @@
 
         var mig = propuestaActual.migracion_y_continuidad_drp || {};
         document.getElementById("bloqueMigracionDrp").innerHTML =
-          '<div><b>Migración Colaborativa (Google Workspace ↔ Microsoft 365):</b> ' + (mig.migracion_colaborativa_workspace_m365 || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>Migración de Infraestructura (7 Rs y Cutover):</b> ' + (mig.migracion_infraestructura_7rs_y_cutover || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>DRP (RTO / RPO y Respaldo Inmutable):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
+          '<div><b>Migración y Continuidad (DRP):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
 
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
         await renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
@@ -984,25 +1062,24 @@
         document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
 
         var tdr = propuestaActual.terminos_de_referencia_tdr || {};
-        var ents = (tdr.entregables_obligatorios || []).map(function (e) { return "<li>" + e + "</li>"; }).join("");
         document.getElementById("bloqueTdr").innerHTML =
-          '<div><b>Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
-          (ents ? '<div style="margin-top:6px;"><b>Entregables Obligatorios:</b><ul>' + ents + '</ul></div>' : '') +
-          '<div style="margin-top:6px;"><b>SLAs Exigidos:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
-          '<div style="margin-top:6px;"><b>Equipo y Criterios de Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
+          '<div><b>TDR · Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>SLAs:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
+          '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
 
         var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
         document.getElementById("bloqueTresRubros").innerHTML =
-          '<div><b>1. Licenciamiento / Herramientas:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+          '<div><b>1. Herramientas / Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
           '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
           '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
 
         var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
         document.getElementById("bloquePreguntasRecalculo").innerHTML =
-          '<div class="font-bold">Parámetros a Confirmar para Recalcular y Regenerar Diagramas</div>' +
-          (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos IA/ML, lenguajes/frameworks, volumen de usuarios/datos o presupuesto para ajustar.</div>');
+          '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
+          (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
 
         recalcularTablasFinancieras();
+        filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
         document.getElementById("resultadoBox").classList.remove("hidden");
         document.getElementById("btnDescDocx").classList.remove("hidden");
         document.getElementById("btnDescPdf").classList.remove("hidden");
