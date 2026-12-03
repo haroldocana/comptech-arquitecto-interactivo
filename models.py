@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     create_engine,
     event,
 )
@@ -68,6 +69,29 @@ class Usuario(Base):
     creado_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     empresa = relationship("Empresa", back_populates="usuarios")
+
+
+class ConsultaGuardada(Base):
+    __tablename__ = "consultas_guardadas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True)
+    usuario_email = Column(String(180), nullable=False, index=True)
+
+    cliente_nombre = Column(String(180), nullable=False, index=True)
+    pais_moneda = Column(String(100), default="USD", nullable=False)
+    modulo_principal = Column(String(180), nullable=False)
+    horizonte_meses = Column(Integer, default=12, nullable=False)
+    titulo_propuesta = Column(String(255), nullable=False)
+    tco_total_usd = Column(String(40), default="0.00", nullable=False)
+    tco_blindado_total_usd = Column(String(40), default="0.00", nullable=False)
+
+    solicitud_json = Column(Text, nullable=False)
+    propuesta_json = Column(Text, nullable=False)
+    creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+    empresa = relationship("Empresa")
 
 
 def init_db():
