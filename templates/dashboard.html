@@ -21,7 +21,7 @@
       --accent-violet: #7c3aed;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -778,6 +778,7 @@
       try {
         var r = await fetch("/api/consultoria/tutor", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ area: area, borrador: recolectarBorradorFormulario() })
         });
@@ -979,7 +980,7 @@
 
     async function cargarSesion() {
       try {
-        var r = await fetch("/api/me");
+        var r = await fetch("/api/me", { credentials: "include" });
         var u = await leerRespuestaJsonSegura(r, "Sesión no válida.");
         if (!u) return;
         document.getElementById("sesionInfo").textContent = u.email + " · " + u.empresa_nombre + " · Rol: " + u.rol;
@@ -1166,7 +1167,7 @@
       var cont = document.getElementById("listaConsultasGuardadas");
       if (!cont) return;
       try {
-        var r = await fetch("/api/consultoria/consultas");
+        var r = await fetch("/api/consultoria/consultas", { credentials: "include" });
         var lista = await leerRespuestaJsonSegura(r, "No se pudo cargar el historial.");
         if (!lista) return;
         if (!lista || lista.length === 0) {
@@ -1194,7 +1195,7 @@
 
     async function cargarConsultaEnDashboard(id) {
       try {
-        var r = await fetch("/api/consultoria/consultas/" + id);
+        var r = await fetch("/api/consultoria/consultas/" + id, { credentials: "include" });
         var data = await leerRespuestaJsonSegura(r, "No se pudo abrir la consulta.");
         if (!data) return;
         propuestaActual = data.propuesta || {};
@@ -1212,7 +1213,7 @@
     async function eliminarConsultaGuardada(id) {
       if (!confirm("¿Eliminar esta consulta guardada?")) return;
       try {
-        var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE" });
+        var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE", credentials: "include" });
         var res = await leerRespuestaJsonSegura(r, "No se pudo eliminar la consulta.");
         if (res) cargarConsultasGuardadas();
       } catch (e) {
@@ -1283,6 +1284,7 @@
       try {
         var r = await fetch("/api/consultoria/generar", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
@@ -1325,6 +1327,7 @@
       var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
       var r = await fetch(endpoint, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           propuesta: editada,
