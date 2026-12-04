@@ -29,6 +29,22 @@ def _s(val: Any) -> str:
     return str(val).strip()
 
 
+def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Evita imprimir exactamente el mismo párrafo repetido en múltiples campos."""
+    vistos: set[str] = set()
+    resultado: list[tuple[str, str]] = []
+    for label, txt in items:
+        limpio = _s(txt)
+        if not limpio:
+            continue
+        clave = " ".join(limpio.lower().split())
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        resultado.append((label, limpio))
+    return resultado
+
+
 def _normalizar_propuesta(data: dict) -> dict:
     if not isinstance(data, dict):
         data = {}
@@ -163,41 +179,37 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_m.runs[0].font.color.rgb = RGBColor(100, 116, 139)
 
     doc.add_heading("1. Resumen Ejecutivo, Alcance y Tarifario Fase 0", level=1)
-    doc.add_paragraph(_s(prop.get("resumen_ejecutivo")))
-    if prop.get("clasificacion_modulo_y_nivel_ia"):
+    resumen_items = _deduplicar_textos([
+        ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
+        ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
+        ("Fase 0 · Diagnóstico y Tarifario Referencial", prop.get("tarifario_fase0_diagnostico")),
+    ])
+    for label, txt in resumen_items:
         p = doc.add_paragraph()
-        p.add_run("Clasificación del Alcance: ").bold = True
-        p.add_run(_s(prop.get("clasificacion_modulo_y_nivel_ia")))
-    if prop.get("tarifario_fase0_diagnostico"):
-        p = doc.add_paragraph()
-        p.add_run("Fase 0 · Diagnóstico y Tarifario Referencial: ").bold = True
-        p.add_run(_s(prop.get("tarifario_fase0_diagnostico")))
+        if label != "Resumen Ejecutivo":
+            p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
 
-    doc.add_heading("2. Arquitectura de la Solución y Diagrama Canvas", level=1)
+    doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
     png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
     if png_arq:
         p_img = doc.add_paragraph()
-        p_img.add_run("Diagrama Visual de Arquitectura (Canvas):").bold = True
+        p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
         doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
     elif prop.get("diagrama_mermaid"):
         doc.add_paragraph(f"Fuente de Diagrama de Arquitectura (Mermaid):\n{_s(prop.get('diagrama_mermaid'))}")
 
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
-    if isinstance(arq_det, dict) and any(arq_det.values()):
-        for label, key in [
-            ("Diseño Técnico (Alto y Bajo Nivel)", "diseno_tecnico_alto_y_bajo_nivel"),
-            ("Ciberseguridad Zero-Trust y Cumplimiento", "ciberseguridad_zero_trust_y_cumplimiento"),
-            ("Sistemas Agénticos, IA y MLOps", "sistemas_agenticos_ia_y_mlops"),
-            ("Procesamiento de Datos y Gobernanza", "procesamiento_datos_y_gobernanza"),
-        ]:
-            if arq_det.get(key):
-                p = doc.add_paragraph()
-                p.add_run(f"{label}: ").bold = True
-                p.add_run(_s(arq_det.get(key)))
-    else:
-        doc.add_paragraph(_s(prop.get("arquitectura_tecnica_detallada")))
-        if prop.get("esquema_ciberseguridad_aplicado"):
-            doc.add_paragraph(_s(prop.get("esquema_ciberseguridad_aplicado")))
+    arq_items = _deduplicar_textos([
+        ("Diseño Técnico (Alto y Bajo Nivel)", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Ciberseguridad Zero-Trust y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Procesamiento de Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+    ])
+    for label, txt in arq_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
@@ -275,23 +287,23 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
 
     mig = prop.get("migracion_y_continuidad_drp") or {}
-    if isinstance(mig, dict) and any(mig.values()):
+    mig_items = _deduplicar_textos([
+        ("Migración Colaborativa (Google Workspace ↔ Microsoft 365)", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
+        ("Migración de Infraestructura (7 Rs y Cutover)", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
+        ("DRP (RTO / RPO y Respaldo Inmutable)", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
+    ])
+    if mig_items:
         doc.add_heading("5. Escenarios de Migración y Continuidad de Negocio (DRP)", level=1)
-        for label, key in [
-            ("Migración Colaborativa (Google Workspace ↔ Microsoft 365)", "migracion_colaborativa_workspace_m365"),
-            ("Migración de Infraestructura (7 Rs y Cutover)", "migracion_infraestructura_7rs_y_cutover"),
-            ("DRP (RTO / RPO y Respaldo Inmutable)", "drp_rto_rpo_y_respaldo_inmutable"),
-        ]:
-            if mig.get(key):
-                p = doc.add_paragraph()
-                p.add_run(f"{label}: ").bold = True
-                p.add_run(_s(mig.get(key)))
+        for label, txt in mig_items:
+            p = doc.add_paragraph()
+            p.add_run(f"{label}: ").bold = True
+            p.add_run(txt)
 
-    doc.add_heading("6. Procesos, Flujos de Trabajo (Canvas) y TDR", level=1)
+    doc.add_heading("6. Procesos, Flujos de Trabajo y TDR", level=1)
     png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
     if png_flujo:
         p_img_f = doc.add_paragraph()
-        p_img_f.add_run("Diagrama Visual de Flujo de Trabajo (Canvas):").bold = True
+        p_img_f.add_run("Diagrama de Flujo de Trabajo:").bold = True
         doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
     elif prop.get("diagrama_flujo_mermaid"):
         doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
@@ -300,17 +312,16 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         doc.add_paragraph(_s(prop.get("proceso_explicativo_implementacion")))
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
-    if isinstance(tdr, dict) and any(tdr.values()):
-        for label, key in [
-            ("TDR · Objeto y Alcance", "objeto_y_alcance"),
-            ("TDR · Entregables Obligatorios", "entregables_obligatorios"),
-            ("TDR · SLAs Exigidos", "slas_exigidos"),
-            ("TDR · Equipo Técnico y Criterios de Aceptación", "perfil_equipo_y_criterios_aceptacion"),
-        ]:
-            if tdr.get(key):
-                p = doc.add_paragraph()
-                p.add_run(f"{label}: ").bold = True
-                p.add_run(_s(tdr.get(key)))
+    tdr_items = _deduplicar_textos([
+        ("TDR · Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("TDR · Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("TDR · SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("TDR · Equipo Técnico y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+    ])
+    for label, txt in tdr_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
 
     arte = prop.get("arte_y_diagramas_specs") or {}
     if isinstance(arte, dict) and arte.get("prompt_maestro_infografia_ingles"):
@@ -320,16 +331,15 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     doc.add_heading("7. Desglose Financiero y TCO (Base vs. Blindado +15%)", level=1)
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
-    if isinstance(fin3, dict) and any(fin3.values()):
-        for label, key in [
-            ("1. Costo por Herramienta / Licenciamiento", "rubro_1_licenciamiento_herramientas"),
-            ("2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia ML)", "rubro_2_consumo_opex_cloud_y_tokens"),
-            ("3. Costo de Implementación, Pentesting/Teams y Soporte", "rubro_3_implementacion_soporte_capex"),
-        ]:
-            if fin3.get(key):
-                p = doc.add_paragraph()
-                p.add_run(f"{label}: ").bold = True
-                p.add_run(_s(fin3.get(key)))
+    fin_items = _deduplicar_textos([
+        ("1. Costo por Herramienta / Licenciamiento", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
+        ("2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia)", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
+        ("3. Costo de Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+    ])
+    for label, txt in fin_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
 
     herramientas = [
         [
@@ -377,10 +387,10 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     doc = SimpleDocTemplate(
         buf,
         pagesize=letter,
-        leftMargin=0.68 * inch,
-        rightMargin=0.68 * inch,
-        topMargin=0.68 * inch,
-        bottomMargin=0.68 * inch,
+        leftMargin=0.6 * inch,
+        rightMargin=0.6 * inch,
+        topMargin=0.6 * inch,
+        bottomMargin=0.6 * inch,
     )
     styles = getSampleStyleSheet()
     h1 = ParagraphStyle(
@@ -398,6 +408,20 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         leading=13.5,
         spaceAfter=6,
         textColor=colors.HexColor("#1e293b"),
+    )
+    cell_style = ParagraphStyle(
+        "CellConsultoria",
+        parent=styles["Normal"],
+        fontSize=8.0,
+        leading=10.5,
+        textColor=colors.HexColor("#1e293b"),
+    )
+    hdr_style = ParagraphStyle(
+        "HdrConsultoria",
+        parent=styles["Normal"],
+        fontSize=8.2,
+        leading=10.5,
+        textColor=colors.white,
     )
 
     story = []
@@ -420,23 +444,20 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("1. Resumen Ejecutivo", h1))
     story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
-    story.append(Paragraph("2. Arquitectura de la Solución y Diagrama Canvas", h1))
+    story.append(Paragraph("2. Arquitectura de la Solución y Diagrama Técnico", h1))
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
-    if isinstance(arq_det, dict) and any(arq_det.values()):
-        for label, key in [
-            ("Diseño Técnico", "diseno_tecnico_alto_y_bajo_nivel"),
-            ("Ciberseguridad Zero-Trust", "ciberseguridad_zero_trust_y_cumplimiento"),
-            ("Sistemas Agénticos, IA y MLOps", "sistemas_agenticos_ia_y_mlops"),
-            ("Procesamiento de Datos", "procesamiento_datos_y_gobernanza"),
-        ]:
-            if arq_det.get(key):
-                story.append(Paragraph(f"<b>{label}:</b> {escape(_s(arq_det.get(key)))}", body))
-    else:
-        story.append(Paragraph(escape(_s(prop.get("arquitectura_tecnica_detallada"))), body))
+    arq_items = _deduplicar_textos([
+        ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Procesamiento de Datos", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+    ])
+    for label, txt in arq_items:
+        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
     if png_arq:
-        story.append(RLImage(BytesIO(png_arq), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(RLImage(BytesIO(png_arq), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     dim = prop.get("dimensionamiento_estructurado") or {}
@@ -480,22 +501,27 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
         story.append(Paragraph("4. Comparativa Multi-Cloud (AWS vs. Azure vs. GCP)", h1))
-        filas_c = [["Proveedor / Nube", "Capacidades", "Seguridad / ISO", "Recomendación"]]
+        filas_c = [[
+            Paragraph("<b>Proveedor / Nube</b>", hdr_style),
+            Paragraph("<b>Capacidades</b>", hdr_style),
+            Paragraph("<b>Seguridad / ISO</b>", hdr_style),
+            Paragraph("<b>Recomendación</b>", hdr_style),
+        ]]
         for row in comp_items:
             if isinstance(row, dict):
                 filas_c.append([
-                    escape(_s(row.get("opcion_o_proveedor")))[:26],
-                    escape(_s(row.get("capacidades_clave")))[:38],
-                    escape(_s(row.get("cumplimiento_seguridad_iso")))[:32],
-                    escape(_s(row.get("recomendacion")))[:34],
+                    Paragraph(escape(_s(row.get("opcion_o_proveedor"))), cell_style),
+                    Paragraph(escape(_s(row.get("capacidades_clave"))), cell_style),
+                    Paragraph(escape(_s(row.get("cumplimiento_seguridad_iso"))), cell_style),
+                    Paragraph(escape(_s(row.get("recomendacion"))), cell_style),
                 ])
-        tbl_c = Table(filas_c, colWidths=[1.4 * inch, 2.05 * inch, 1.6 * inch, 1.6 * inch])
+        tbl_c = Table(filas_c, colWidths=[1.35 * inch, 2.15 * inch, 1.65 * inch, 1.65 * inch])
         tbl_c.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
                     ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
                 ]
             )
@@ -504,44 +530,43 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         story.append(Spacer(1, 8))
 
     mig = prop.get("migracion_y_continuidad_drp") or {}
-    if isinstance(mig, dict) and any(mig.values()):
+    mig_items = _deduplicar_textos([
+        ("Migración Colaborativa", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
+        ("Migración de Infraestructura", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
+        ("DRP / RTO / RPO", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
+    ])
+    if mig_items:
         story.append(Paragraph("5. Migración y Continuidad de Negocio (DRP)", h1))
-        for label, key in [
-            ("Migración Colaborativa", "migracion_colaborativa_workspace_m365"),
-            ("Migración de Infraestructura", "migracion_infraestructura_7rs_y_cutover"),
-            ("DRP / RTO / RPO", "drp_rto_rpo_y_respaldo_inmutable"),
-        ]:
-            if mig.get(key):
-                story.append(Paragraph(f"<b>{label}:</b> {escape(_s(mig.get(key)))}", body))
+        for label, txt in mig_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
     if png_flujo:
-        story.append(Paragraph("6. Diagrama Visual de Flujo de Trabajo (Canvas)", h1))
-        story.append(RLImage(BytesIO(png_flujo), width=6.6 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Paragraph("6. Diagrama de Flujo de Trabajo", h1))
+        story.append(RLImage(BytesIO(png_flujo), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
-    if isinstance(tdr, dict) and any(tdr.values()):
+    tdr_items = _deduplicar_textos([
+        ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("Equipo y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+    ])
+    if tdr_items:
         story.append(Paragraph("7. Términos de Referencia (TDR)", h1))
-        for label, key in [
-            ("Objeto y Alcance", "objeto_y_alcance"),
-            ("Entregables Obligatorios", "entregables_obligatorios"),
-            ("SLAs Exigidos", "slas_exigidos"),
-            ("Equipo y Criterios de Aceptación", "perfil_equipo_y_criterios_aceptacion"),
-        ]:
-            if tdr.get(key):
-                story.append(Paragraph(f"<b>{label}:</b> {escape(_s(tdr.get(key)))}", body))
+        for label, txt in tdr_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     story.append(Paragraph("8. Desglose Financiero y TCO", h1))
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
-    if isinstance(fin3, dict) and any(fin3.values()):
-        for label, key in [
-            ("1. Licenciamiento / Herramientas", "rubro_1_licenciamiento_herramientas"),
-            ("2. Consumo OPEX Cloud / Tokens", "rubro_2_consumo_opex_cloud_y_tokens"),
-            ("3. Implementación y Soporte", "rubro_3_implementacion_soporte_capex"),
-        ]:
-            if fin3.get(key):
-                story.append(Paragraph(f"<b>{label}:</b> {escape(_s(fin3.get(key)))}", body))
+    fin_items = _deduplicar_textos([
+        ("1. Licenciamiento / Herramientas", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
+        ("2. Consumo OPEX Cloud / Tokens", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
+        ("3. Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+    ])
+    for label, txt in fin_items:
+        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     story.append(
         Paragraph(
