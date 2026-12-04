@@ -150,11 +150,11 @@ Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos, Machine Lea
 
 REGLAS ESTRICTAS:
 1. Portafolio autorizado: MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos. NO incluyas herramientas del catálogo que el usuario no haya pedido o que no correspondan al alcance marcado.
-2. Respeta y detalla los modelos IA/ML y lenguajes/frameworks parametrizados a nivel base, por módulo y por agente (o recomienda la mejor opción si se dejan vacíos).
-3. Incluye Machine Learning y ciclo MLOps (ingestión, entrenamiento, validación, despliegue, monitoreo de data drift y reentrenamiento), ciberseguridad Zero-Trust y costeo/dimensionamiento de Pentesting y Red/Blue/Purple Teams según estándares de la industria (OWASP, PTES, MITRE ATT&CK, NIST, ISO 27001).
-4. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes'.
-5. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
-6. Detalla TDR y desglose financiero en 3 rubros (1. Herramientas/Licenciamiento, 2. Consumo OPEX Cloud/Tokens/Inferencia ML, 3. Implementación/Pentesting/Teams y Soporte) más preguntas para recalcular parámetros.
+2. Respeta y detalla los modelos IA/ML y lenguajes/frameworks parametrizados a nivel base, por módulo y por agente (o recomienda la mejor opción si se dejan vacíos). Si el caso es Nivel 1 No-Code/Low-Code sin ML personalizado ni pentesting de red/ofensivo, indícalo claramente como "No aplica en alcance No-Code" en vez de dejar campos vacíos o inventar entrenamiento ML.
+3. Redacción sin duplicación: cada sección y cada uno de los 3 rubros financieros debe aportar información distinta y específica (Rubro 1 = licenciamiento/herramientas, Rubro 2 = consumo OPEX cloud/tokens/inferencia, Rubro 3 = implementación, habilitación/consultoría y soporte). Nunca repitas el mismo párrafo en varios campos.
+4. Coherencia financiera: asegúrate de que los costos de 'herramientas_costos' reflejen el alcance real y sumen exactamente el TCO Base y el TCO Blindado (+15%) en el horizonte indicado.
+5. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes'.
+6. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
 7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
 """
 
@@ -162,7 +162,7 @@ REGLAS ESTRICTAS:
 def _get_genai_client() -> genai.Client:
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
-        raise RuntimeError("Falta configurar GEMINI_API_KEY en Render.")
+        raise RuntimeError("Falta configurar GEMINI_API_KEY en el entorno.")
     return genai.Client(api_key=api_key)
 
 
@@ -241,10 +241,68 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
+    es_no_code = "nivel 1" in (req.nivel_agente_ia or "").lower() or "no-code" in (req.nivel_agente_ia or "").lower()
+
     sistemas_txt = str(raw.get("sistemas_agenticos_mlops_y_datos") or "")
     mig_txt = str(raw.get("migracion_y_continuidad_drp_resumen") or "")
     tdr_txt = str(raw.get("terminos_de_referencia_resumen") or "")
     fin3_txt = str(raw.get("desglose_tres_rubros_resumen") or "")
+
+    mlops_detalle = (
+        [
+            {
+                "componente_mlops": "Flujo No-Code / RAG y Gobernanza Semántica",
+                "parametro_entrada": f"Inferencias/mes: {ml_p.volumen_inferencias_mes}",
+                "dimensionamiento_y_flujo": "Indexación documental y validación de respuestas sin entrenamiento de modelos base.",
+                "consumo_y_esfuerzo_estimado": "Revisión mensual de grounding y calidad de respuestas.",
+            }
+        ]
+        if es_no_code
+        else [
+            {
+                "componente_mlops": "Pipeline ML y Data Drift",
+                "parametro_entrada": f"Casos: {ml_p.casos_uso_ml} · Inferencias/mes: {ml_p.volumen_inferencias_mes}",
+                "dimensionamiento_y_flujo": ml_p.pipeline_mlops_y_drift,
+                "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
+            }
+        ]
+    )
+
+    ciber_detalle = (
+        [
+            {
+                "linea_ciberseguridad": "Ciberseguridad Nativa Agéntica (IAM / DLP / Guardrails)",
+                "parametros_caso_negocio": f"Retención logs: {cs_p.retencion_logs_dias}d · Sin agentes EDR de endpoint",
+                "estandar_y_metodologia": "Zero-Trust de identidad, DLP y filtrado de prompts (Pentesting ofensivo no incluido en alcance No-Code).",
+                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
+                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
+            }
+        ]
+        if es_no_code
+        else [
+            {
+                "linea_ciberseguridad": "Ciberseguridad, Pentesting y Red/Blue/Purple Teams",
+                "parametros_caso_negocio": (
+                    f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
+                    f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
+                    f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
+                ),
+                "estandar_y_metodologia": (
+                    f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
+                    f"({cs_p.frecuencia_pentesting_y_ejercicios})"
+                ),
+                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
+                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
+            }
+        ]
+    )
+
+    resumen_rubros_consistente = (
+        f"{fin3_txt} | Totales calculados para {meses} meses: "
+        f"Implementación ${total_impl:,.2f}, Consumo Base ${total_cons_h:,.2f} "
+        f"(Blindado +15% ${cons_blindado_h:,.2f}), Soporte ${total_sop_h:,.2f} -> "
+        f"TCO Base ${tco_base:,.2f} / TCO Blindado ${tco_blindado:,.2f}."
+    ).strip(" |")
 
     return {
         "horizonte_meses": meses,
@@ -269,34 +327,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
                 f"Usuarios: {req.usuarios_estimados} | Horizonte: {meses}m | "
-                f"Inferencias ML/mes: {ml_p.volumen_inferencias_mes} | "
+                f"Inferencias/mes: {ml_p.volumen_inferencias_mes} | "
                 f"Endpoints/Servidores: {cs_p.endpoints_y_servidores} | Logs/día: {cs_p.ingesta_logs_gb_dia} GB"
             ),
             "filas": [f.model_dump() if hasattr(f, "model_dump") else f for f in (raw.get("dimensionamiento_filas") or [])],
-            "mlops_detalle": [
-                {
-                    "componente_mlops": "Pipeline ML y Data Drift",
-                    "parametro_entrada": f"Casos: {ml_p.casos_uso_ml} · Inferencias/mes: {ml_p.volumen_inferencias_mes}",
-                    "dimensionamiento_y_flujo": ml_p.pipeline_mlops_y_drift,
-                    "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
-                }
-            ],
-            "ciberseguridad_y_pentesting_detalle": [
-                {
-                    "linea_ciberseguridad": "Ciberseguridad, Pentesting y Red/Blue/Purple Teams",
-                    "parametros_caso_negocio": (
-                        f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
-                        f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
-                        f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
-                    ),
-                    "estandar_y_metodologia": (
-                        f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
-                        f"({cs_p.frecuencia_pentesting_y_ejercicios})"
-                    ),
-                    "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
-                    "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
-                }
-            ],
+            "mlops_detalle": mlops_detalle,
+            "ciberseguridad_y_pentesting_detalle": ciber_detalle,
         },
         "tdr_y_comparativa_licitacion": [
             c.model_dump() if hasattr(c, "model_dump") else c for c in (raw.get("comparativa_nubes") or [])
@@ -305,12 +341,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "objeto_y_alcance": tdr_txt,
             "entregables_obligatorios": [],
             "slas_exigidos": "Disponibilidad objetivo 99.9% y atención crítica 24/7 según criticidad.",
-            "perfil_equipo_y_criterios_aceptacion": "Arquitecto Principal, Especialista Cloud/Datos/ML, Ciberseguridad/Pentesting y PM.",
+            "perfil_equipo_y_criterios_aceptacion": "Arquitecto Principal, Especialista Cloud/Datos/IA, Seguridad y PM.",
         },
         "desglose_financiero_tres_rubros": {
-            "rubro_1_licenciamiento_herramientas": fin3_txt,
-            "rubro_2_consumo_opex_cloud_y_tokens": fin3_txt,
-            "rubro_3_implementacion_soporte_capex": fin3_txt,
+            "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
+            "rubro_2_consumo_opex_cloud_y_tokens": f"Consumo mensual base: ${total_cons_m:,.2f} USD · Horizonte ({meses}m): ${total_cons_h:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
+            "rubro_3_implementacion_soporte_capex": f"Implementación/Consultoría inicial: ${total_impl:,.2f} USD · Soporte en horizonte ({meses}m): ${total_sop_h:,.2f} USD.",
             "preguntas_parametros_recalculo": [
                 str(q) for q in (raw.get("preguntas_recalculo") or [])
             ],
