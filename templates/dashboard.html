@@ -428,7 +428,7 @@
             <label class="field-label" for="cs_pentest">Alcance de Pentesting (Web, API, Cloud, Red, Intrusión)</label>
             <input id="cs_pentest" type="text" value="Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)" />
           </div>
-          <div class="row-2" style="margin-bottom:0;">
+          <div class="row-2" style="margin-bottom:8px;">
             <div>
               <label class="field-label" for="cs_teams">Red / Blue / Purple Team</label>
               <input id="cs_teams" type="text" value="Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)" />
@@ -437,6 +437,10 @@
               <label class="field-label" for="cs_freq_pentest">Frecuencia Pentesting / Ejercicios</label>
               <input id="cs_freq_pentest" type="text" value="Pentesting semestral · Purple/Red trimestral" />
             </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="field-label" for="cs_soluciones_evaluar">Soluciones de Ciberseguridad a Evaluar / Implementar (Separadas por Coma)</label>
+            <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. CrowdStrike, Blackpoint Cyber, Google SecOps, Wiz, Wasabi, MSP360" />
           </div>
         </div>
 
@@ -467,8 +471,8 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="marcas_competencia">Marcas de Competencia a Contrastar (Opcional)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Copilot, Claude, Palo Alto, SentinelOne" />
+          <label class="field-label" for="marcas_competencia">Marcas a Comparar / Competencia (Opcional, Separadas por Coma)</label>
+          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Fortinet, Microsoft Defender, Copilot" />
         </div>
 
         <div class="row-2">
@@ -833,6 +837,8 @@
         cs_cloud: (document.getElementById("cs_cloud") && document.getElementById("cs_cloud").value) || 0,
         cs_logs_gb: (document.getElementById("cs_logs_gb") && document.getElementById("cs_logs_gb").value) || 0,
         cs_retencion: (document.getElementById("cs_retencion") && document.getElementById("cs_retencion").value) || 90,
+        cs_soluciones_evaluar: (document.getElementById("cs_soluciones_evaluar") && document.getElementById("cs_soluciones_evaluar").value) || "",
+        marcas_competencia: (document.getElementById("marcas_competencia") && document.getElementById("marcas_competencia").value) || "",
         contexto_cliente: (document.getElementById("contexto_cliente") && document.getElementById("contexto_cliente").value) || ""
       };
     }
@@ -1314,6 +1320,10 @@
       document.getElementById("btnGenerar").disabled = true;
 
       var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
+      var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value
+        .split(",")
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
       var marcas = document.getElementById("marcas_competencia").value
         .split(",")
         .map(function (m) { return m.trim(); })
@@ -1358,6 +1368,7 @@
         },
         agentes_ia: obtenerAgentesFormulario(),
         fundacion_cloud_y_permisos: fundResumen,
+        soluciones_ciberseguridad_evaluar: solucionesCiber,
         marcas_competencia: marcas,
         documento_levantamiento_o_rfp: document.getElementById("documento_levantamiento_o_rfp").value.trim(),
         usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
