@@ -94,6 +94,7 @@ class SolicitudConsultoria(BaseModel):
     )
     agentes_ia: List[AgenteIAInputItem] = Field(default_factory=list)
     fundacion_cloud_y_permisos: Optional[str] = ""
+    soluciones_ciberseguridad_evaluar: List[str] = Field(default_factory=list)
     marcas_competencia: List[str] = Field(default_factory=list)
     documento_levantamiento_o_rfp: Optional[str] = ""
     contexto_cliente: str = Field(..., min_length=5)
@@ -153,9 +154,10 @@ REGLAS ESTRICTAS:
 2. Respeta y detalla los modelos IA/ML y lenguajes/frameworks parametrizados a nivel base, por módulo y por agente (o recomienda la mejor opción si se dejan vacíos). Si el caso es Nivel 1 No-Code/Low-Code sin ML personalizado ni pentesting ofensivo, indícalo claramente como "No aplica en alcance No-Code" en vez de dejar campos vacíos o inventar entrenamiento ML.
 3. Redacción sin duplicación: cada sección y cada uno de los 3 rubros financieros debe aportar información distinta y específica (Rubro 1 = licenciamiento/herramientas, Rubro 2 = consumo OPEX cloud/tokens/inferencia, Rubro 3 = implementación, habilitación/consultoría y soporte). Nunca repitas el mismo párrafo en varios campos.
 4. Coherencia financiera: asegúrate de que los costos de 'herramientas_costos' reflejen el alcance real y sumen exactamente el TCO Base y el TCO Blindado (+15%) en el horizonte indicado.
-5. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes'.
+5. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes', e incluye también el contraste directo entre las soluciones de ciberseguridad seleccionadas y las marcas de competencia indicadas cuando aplique.
 6. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
 7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
+8. Evaluación de Ciberseguridad y Comparativa vs. Marcas Elegidas: cuando se indiquen 'soluciones_ciberseguridad_evaluar' o 'marcas_competencia' (o cuando el Módulo Principal sea Ciberseguridad), construye una comparativa clara contrastando las soluciones de ciberseguridad elegidas frente a las marcas a comparar, y dimensiona su implementación, diagramas (arquitectura y flujo) y TCO. Si se combinan otros módulos o complementos, integra ambos alcances de forma coherente sin perder las reglas anteriores.
 """
 
 
@@ -374,6 +376,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     client = _get_genai_client()
     conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
+    soluciones_ciber_txt = (
+        ", ".join(req.soluciones_ciberseguridad_evaluar)
+        if req.soluciones_ciberseguridad_evaluar
+        else "Según módulo y caso"
+    )
     competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Ninguna indicada"
     doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó RFP/levantamiento."
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
@@ -395,6 +402,8 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
+    Soluciones de Ciberseguridad a Evaluar / Implementar: {soluciones_ciber_txt}
+    Marcas a Comparar / Competencia: {competencia_txt}
     Conexión e Identidad: {conexion_txt}
     Nivel Agéntico / ML: {req.nivel_agente_ia}
     Modelos IA Base: {req.modelos_ia_base or "No especificado"}
@@ -407,7 +416,6 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     Agentes IA:
     {agentes_txt}
     Fundación Cloud / Migración / Permisos: {req.fundacion_cloud_y_permisos or "No especificada"}
-    Marcas de Competencia: {competencia_txt}
     Usuarios Estimados: {req.usuarios_estimados}
     Horizonte (Meses): {req.horizonte_meses}
     Levantamiento / RFP: {doc_txt}
