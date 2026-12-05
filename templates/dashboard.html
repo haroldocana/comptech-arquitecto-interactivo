@@ -80,6 +80,7 @@
       background: #0f172a; color: #fff; border: 0; border-radius: 8px;
       padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
+    .btn-add:hover { background: #1e293b; }
     .btn-remove {
       background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3;
       border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
@@ -201,7 +202,10 @@
 
     .mermaid-wrap {
       overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 14px; background: #ffffff; margin-bottom: 14px;
+      padding: 14px; background: #ffffff; margin-bottom: 8px;
+    }
+    .diagram-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
     }
     .white-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; }
 
@@ -537,10 +541,21 @@
             <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Agentes, ML/MLOps y Datos)</label>
             <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Arquitectura (Canvas)</div>
+
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Técnico de Arquitectura</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Visual de Flujo de Trabajo (Canvas)</div>
+          <div class="diagram-actions">
+            <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidContainer', 'diagrama-arquitectura.png')">Descargar PNG Arquitectura</button>
+            <button type="button" class="btn-add" onclick="descargarDiagramaSvg('mermaidContainer', 'diagrama-arquitectura.svg')">Descargar SVG Arquitectura</button>
+          </div>
+
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo de Trabajo</div>
           <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
+          <div class="diagram-actions">
+            <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidFlujoContainer', 'diagrama-flujo.png')">Descargar PNG Flujo</button>
+            <button type="button" class="btn-add" onclick="descargarDiagramaSvg('mermaidFlujoContainer', 'diagrama-flujo.svg')">Descargar SVG Flujo</button>
+          </div>
+
           <div class="white-box">
             <div class="font-bold">Prompt Maestro para Infografía Técnica (Inglés)</div>
             <p id="arte_validacion"></p>
@@ -726,6 +741,75 @@
         throw new Error((data && data.detail) || mensajePorDefecto || ("Error HTTP " + r.status));
       }
       return data;
+    }
+
+    function descargarDiagramaSvg(contenedorId, nombreArchivo) {
+      var cont = document.getElementById(contenedorId);
+      var svg = cont ? cont.querySelector("svg") : null;
+      if (!svg) {
+        alert("No hay un diagrama renderizado para descargar.");
+        return;
+      }
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(svg);
+      var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = nombreArchivo;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function descargarDiagramaPng(contenedorId, nombreArchivo) {
+      var cont = document.getElementById(contenedorId);
+      var svg = cont ? cont.querySelector("svg") : null;
+      if (!svg) {
+        alert("No hay un diagrama renderizado para descargar.");
+        return;
+      }
+      var rect = svg.getBoundingClientRect();
+      var width = Math.max(800, Math.round(rect.width || 1200));
+      var height = Math.max(500, Math.round(rect.height || 700));
+
+      var clon = svg.cloneNode(true);
+      clon.setAttribute("width", width);
+      clon.setAttribute("height", height);
+
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(clon);
+      var img = new Image();
+      var svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(svgBlob);
+
+      img.onload = function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = width * 2;
+        canvas.height = height * 2;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(2, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+
+        canvas.toBlob(function (pngBlob) {
+          if (!pngBlob) return;
+          var pngUrl = URL.createObjectURL(pngBlob);
+          var a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = nombreArchivo;
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(pngUrl); }, 1000);
+        }, "image/png");
+      };
+
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        alert("No se pudo convertir el diagrama a PNG; descarga el SVG en su lugar.");
+      };
+
+      img.src = url;
     }
 
     function cerrarTutor() {
