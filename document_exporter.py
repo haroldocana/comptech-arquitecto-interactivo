@@ -552,8 +552,10 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ("SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
         ("Equipo y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
     ])
-    for label, txt in tdr_items:
-        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+    if tdr_items:
+        story.append(Paragraph("7. Términos de Referencia (TDR)", h1))
+        for label, txt in tdr_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     story.append(Paragraph("8. Desglose Financiero y TCO", h1))
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
