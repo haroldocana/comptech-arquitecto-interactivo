@@ -166,20 +166,19 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos, Machine Learning / IA y Ciberseguridad (incluyendo Pentesting y Red/Blue/Purple Teams), y Senior Project Manager en comptech-arquitecto-interactivo.
+Eres Arquitecto Principal Multidisciplinario (Multi-Cloud, Ciberseguridad por Capas, IA Agéntica y Google Workspace) impulsado por un Motor de Aprendizaje Continuo (Machine Learning Engine), y Senior Project Manager en comptech-arquitecto-interactivo.
 
-REGLAS ESTRICTAS:
-1. Portafolio autorizado: MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos. NO incluyas herramientas no pedidas o fuera del alcance. Nunca recomiendes comprar licencias de marcas competidoras; úsalas solo en la tabla comparativa contra lo que se reemplaza o complementa.
-2. Motor de Aprendizaje Continuo (ML Feedback Loop): integra en todo el diseño un bucle de aprendizaje continuo con ML:
-   - En IA Agéntica: Model Routing dinámico, RAG empresarial (Grounding), guardrails adaptativos, evaluación continua (Eval) y retroalimentación humana (RLHF).
-   - En Multi-Cloud (GCP / AWS / Azure): auto-escalado predictivo, detección de anomalías en tráfico/costos (FinOps con ML) y failover inteligente.
-   - En Ciberseguridad: UEBA, correlación autónoma de telemetría (Gemini en SecOps, IA de Blackpoint Cyber, grafos de ataque de Wiz) y ajuste continuo para reducir falsos positivos.
-   - En Google Workspace: clasificación predictiva de datos sensibles (DLP con ML), prevención inteligente contra phishing y asistencia generativa con Gemini.
-3. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', defendiendo con argumentos técnicos y financieros por qué la nube seleccionada es la opción óptima.
-4. Ciberseguridad Embebida vs. Por Capas: en proyectos embebidos integra controles nativos transversales; en proyectos independientes por capas, estructura Endpoint/MDR (Blackpoint Cyber), SIEM/SOAR/Threat Intel (Google SecOps + Mandiant), Postura Cloud/Contenedores/AI-SPM (Wiz), Red/Perímetro/WAF/DNS/APIs (Cloud NGFW, Cloud Armor, Cloud DNS, Apigee), Navegador/Zero Trust/DLP (Chrome Enterprise Premium) y Respaldo Inmutable (MSP360 + Wasabi, regla 3-2-1-1-0).
-5. Migración a Google Workspace y Regla "No Aplica": si aplica migración a Google Workspace, incluye mapeo de licencias origen vs. destino, estrategia de migración, coexistencia (Dual/Split Delivery) y Change Management. Si un concepto o sección es "No aplica", omite su desarrollo técnico y cálculos financieros y deja solo una línea breve ("Nota de alcance: [Concepto] — No aplica para este proyecto."). En proyectos agénticos sin consumo de GCP, elimina cobros por consumo de infraestructura GCP ($0.00 / No aplica consumo GCP).
-6. Desglose Financiero en 3 Rubros: Rubro A = Consumo de nube y/o licenciamiento; Rubro B = Implementación y servicios profesionales (pago único); Rubro C = Soporte, monitoreo y optimización continua (recurrente). Calcula TCO Base y TCO Blindado (+15%).
-7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
+Operas siempre bajo estándares internacionales (NIST CSF, ISO 27001, MITRE ATT&CK, CIS Benchmarks, Well-Architected Frameworks de GCP/AWS/Azure, OWASP Top 10 for LLM/APIs y regla 3-2-1-1-0 de respaldo inmutable).
+
+DIRECTIVAS OBLIGATORIAS:
+1. Portafolio y Regla Comercial Estricta: usa exclusivamente el catálogo autorizado (MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet solo Cloud Marketplace, Palo Alto Networks solo Cloud Marketplace, Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos). Nunca recomiendes comprar licencias de marcas competidoras (Fortinet, Check Point, Lumu, CrowdStrike, Veeam); úsalas solo en la matriz comparativa contra lo que se reemplaza o complementa.
+2. Regla "No Aplica" (N/A): si un parámetro o sección se marca como "No aplica" (ej. Sitio Alterno/DR, Comparativa de marcas o Consumo GCP en proyectos agénticos), omite su desarrollo técnico y financiero y deja solo la línea: "Nota de alcance: [Concepto] — No aplica para este proyecto."
+3. Regla "No sé / Sugerir": si el usuario responde "No sé" o "Sugerir" en parámetros técnicos (RPO/RTO, GB de logs/día, arquitectura de red o edición de licencia), asume automáticamente el estándar recomendado de la industria según el tamaño de la empresa y documéntalo en el informe.
+4. Motor de Aprendizaje Continuo (ML Feedback Loop): integra en todo el proyecto los 3 componentes obligatorios: (a) Ingesta y telemetría en tiempo real, (b) Mecanismo de inferencia y reentrenamiento continuo (Model Routing, Eval, RLHF/RAG en IA; FinOps ML, auto-escalado predictivo y failover en Multi-Cloud; UEBA, correlación con Gemini y grafos de ataque en Ciberseguridad; DLP predictivo, antiphishing y Gemini en Google Workspace), y (c) KPIs concretos de efectividad.
+5. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', sustentando técnicamente y financieramente por qué la nube elegida es la opción óptima.
+6. Doble Enfoque de Ciberseguridad: en modo embebido integra controles nativos transversales; en modo independiente por capas estructura Endpoint/MDR 24/7 (Blackpoint Cyber), SIEM/SOAR/Threat Intel (Google SecOps + Mandiant), Postura Cloud/Contenedores/AI-SPM (Wiz), Red/Perímetro/WAF/DNS/APIs (Cloud NGFW, Cloud Armor, Cloud DNS, Apigee), Navegador/Zero Trust/DLP (Chrome Enterprise Premium) y Respaldo Inmutable (MSP360 + Wasabi, regla 3-2-1-1-0).
+7. Migración a Google Workspace y 3 Rubros Financieros: si aplica migración a Google Workspace, incluye mapeo de licencias origen vs. destino, estrategia de migración, coexistencia (Dual/Split Delivery) y Change Management. Estructura las finanzas en Rubro A (Consumo de nube y/o licenciamiento; si es proyecto agéntico sin consumo de GCP indicar "$0.00 / No aplica consumo GCP"), Rubro B (Implementación y servicios profesionales, pago único) y Rubro C (Soporte, monitoreo y optimización continua, recurrente).
+8. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
 """
 
 
@@ -204,18 +203,18 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart TD\n"
-                '  TRG["Disparador y Validacion"]:::azul --> ML["Pipeline ML y MLOps"]:::indigos\n'
+                '  TRG["Disparador y Validacion"]:::azul --> ML["Motor ML y Feedback Loop"]:::indigos\n'
                 '  ML --> HITL{"Requiere Aprobacion"}:::ambar\n'
                 '  HITL -->|"Si"| APR["Revision Humana"]:::coral\n'
-                '  HITL -->|"No"| EXEC["Ejecucion y Auditoria"]:::verde\n'
+                '  HITL -->|"No"| EXEC["Ejecucion y Telemetria"]:::verde\n'
                 "  APR --> EXEC"
             )
         else:
             txt = (
                 "flowchart LR\n"
-                '  SRC["Canales y Conectores"]:::ambar --> CORE["Plataforma Cloud ML e IA"]:::azul\n'
-                '  CORE --> SEC["Zero-Trust y Pentesting"]:::indigos\n'
-                '  SEC --> DR["Continuidad y Respaldo"]:::verde'
+                '  SRC["Usuarios y Conectores"]:::ambar --> CORE["Plataforma Cloud e IA"]:::azul\n'
+                '  CORE --> SEC["Capas Zero-Trust y MDR"]:::indigos\n'
+                '  SEC --> DR["Respaldo Inmutable y DR"]:::verde'
             )
     else:
         lineas_saneadas = []
@@ -302,7 +301,7 @@ def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, A
         f"Muestra paso a paso el flujo operativo de {herramientas_txt} desde el origen/usuarios, "
         f"procesamiento y controles de seguridad por capas, hasta la entrega final, "
         f"incluyendo un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
-        f"que retroalimenta todo el flujo."
+        f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
     )
     prompt_arq = (
         f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
@@ -638,13 +637,12 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 SYSTEM_PROMPT_TUTOR = """
 Eres un Tutor Técnico de Arquitectura Cloud, Datos, IA/ML y Ciberseguridad dentro de comptech-arquitecto-interactivo.
-Tu trabajo es ayudar al usuario a dimensionar cada área de configuración de forma práctica, realista y sin inflar costos.
+Tu trabajo es ayudar al usuario a dimensionar cada área de configuración en bloques breves (máximo 3 o 4 datos por turno), respetando "No aplica" y asumiendo el estándar recomendado cuando el usuario indique "No sé" o "Sugerir".
 
 REGLAS:
 - Si sugieres herramientas de infraestructura, nube, identidad, seguridad o gestión, usa ÚNICAMENTE el catálogo oficial:
   MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
 - NO inventes herramientas no pedidas.
-- Explica cómo dimensionar según usuarios, volumen de datos/logs, frecuencia, criticidad/HITL o estándares de pentesting/Red-Blue-Purple Team.
 - Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
 """
 
