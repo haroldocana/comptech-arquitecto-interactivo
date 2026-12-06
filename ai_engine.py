@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import time
 from typing import Any, List, Optional
 
@@ -171,6 +172,11 @@ def _get_genai_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
+def _sanear_etiqueta_mermaid(texto: str) -> str:
+    limpio = re.sub(r'["\(\)\[\]\{\}]', " ", texto or "")
+    return " ".join(limpio.split()).strip() or "Nodo"
+
+
 def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     txt = (raw_code or "").strip()
     if txt.startswith("```"):
@@ -193,6 +199,21 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
                 '  CORE --> SEC["Zero-Trust y Pentesting"]:::indigos\n'
                 '  SEC --> DR["Continuidad y Respaldo"]:::verde'
             )
+    else:
+        lineas_saneadas = []
+        for ln in txt.splitlines():
+            s_ln = ln.strip()
+            if not s_ln or s_ln.startswith(("flowchart ", "graph ", "classDef ", "class ", "style ", "subgraph ", "end")):
+                lineas_saneadas.append(ln)
+                continue
+            s_ln = re.sub(
+                r'\["([^"]*)"\]',
+                lambda m: f'["{_sanear_etiqueta_mermaid(m.group(1))}"]',
+                s_ln,
+            )
+            lineas_saneadas.append(s_ln)
+        txt = "\n".join(lineas_saneadas)
+
     if "classDef azul" not in txt:
         txt += (
             "\n  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;"
@@ -208,6 +229,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     meses = max(1, int(req.horizonte_meses or 12))
     herramientas_raw = raw.get("herramientas_costos") or []
 
+    paso2 = req.parametros_paso2 or {}
+    sin_consumo_gcp = any(
+        "no aplica" in str(v).lower() and ("gcp" in str(k).lower() or "consumo" in str(v).lower())
+        for k, v in paso2.items()
+    ) or ("sin consumo de gcp" in (req.contexto_cliente or "").lower())
+
     desglose_herramientas = []
     total_impl = 0.0
     total_cons_m = 0.0
@@ -218,15 +245,21 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     for h in herramientas_raw:
         if not isinstance(h, dict):
             continue
-        impl = round(float(h.get("costo_implementacion_usd") or 0.0), 2)
-        cons_m = round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2)
-        sop_m = round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2)
+        nombre_h = str(h.get("herramienta_o_servicio") or "")
+        modulo_h = str(h.get("modulo_y_nube") or "")
+        impl = max(0.0, round(float(h.get("costo_implementacion_usd") or 0.0), 2))
+        cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2))
+        sop_m = max(0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2))
+
+        if sin_consumo_gcp and ("gcp" in nombre_h.lower() or "gcp" in modulo_h.lower() or "google cloud" in nombre_h.lower()):
+            cons_m = 0.0
+
         sub_h = round(impl + (cons_m + sop_m) * meses, 2)
 
         desglose_herramientas.append({
-            "herramienta_o_servicio": str(h.get("herramienta_o_servicio") or ""),
-            "modulo_y_nube": str(h.get("modulo_y_nube") or ""),
-            "rol_y_proceso_implementacion": str(h.get("modulo_y_nube") or ""),
+            "herramienta_o_servicio": nombre_h,
+            "modulo_y_nube": modulo_h,
+            "rol_y_proceso_implementacion": modulo_h,
             "costo_implementacion_usd": impl,
             "costo_consumo_mensual_usd": cons_m,
             "costo_soporte_mensual_usd": sop_m,
@@ -302,8 +335,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ]
     )
 
+    nota_gcp = " (Sin consumo de infraestructura GCP)" if sin_consumo_gcp else ""
     resumen_rubros_consistente = (
-        f"{fin3_txt} | Totales calculados para {meses} meses: "
+        f"{fin3_txt}{nota_gcp} | Totales calculados para {meses} meses: "
         f"Implementación ${total_impl:,.2f}, Consumo Base ${total_cons_h:,.2f} "
         f"(Blindado +15% ${cons_blindado_h:,.2f}), Soporte ${total_sop_h:,.2f} -> "
         f"TCO Base ${tco_base:,.2f} / TCO Blindado ${tco_blindado:,.2f}."
@@ -450,7 +484,8 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
                     if not raw_text:
                         raise ValueError("Respuesta vacía del modelo.")
                     parsed = json.loads(raw_text)
-                    return _expandir_y_recalcular(parsed, req)
+                    validado = PropuestaEjecutivaCompactaJSON.model_validate(parsed).model_dump()
+                    return _expandir_y_recalcular(validado, req)
                 except Exception as exc:
                     ultimo_error = exc
                     msg = str(exc)
@@ -511,7 +546,8 @@ def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> 
                     raw_text = getattr(resp, "text", None) if resp else None
                     if not raw_text:
                         raise ValueError("Respuesta vacía del tutor.")
-                    return json.loads(raw_text)
+                    parsed = json.loads(raw_text)
+                    return RespuestaTutorDimensionamiento.model_validate(parsed).model_dump()
                 except Exception as exc:
                     ultimo_error = exc
                     msg = str(exc)
