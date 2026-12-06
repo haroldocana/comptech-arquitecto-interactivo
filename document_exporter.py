@@ -1,536 +1,583 @@
-import base64
-import json
-import os
-import time
-from typing import Any, List, Optional
+from io import BytesIO
+from typing import Any
+from xml.sax.saxutils import escape
 
-from google import genai
-from google.genai import types
-from pydantic import BaseModel, Field
-
-PRIMARY_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
-FALLBACK_MODELS = list(
-    dict.fromkeys([
-        PRIMARY_MODEL,
-        "gemini-4-hydrogen",
-        "gemini-3.6-flash",
-    ])
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.shared import Inches, Pt, RGBColor
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    Image as RLImage,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
 )
 
-CATALOGO_OFICIAL_PERMITIDO = [
-    "MSP360",
-    "Wasabi",
-    "CrowdStrike",
-    "Blackpoint Cyber",
-    "Google SecOps",
-    "Mandiant",
-    "Wiz",
-    "Fortinet (solo Cloud Marketplace)",
-    "Palo Alto Networks (solo Cloud Marketplace)",
-    "Google Cloud",
-    "AWS",
-    "Azure",
-    "GitLab",
-    "Datadog",
-    "Monday.com",
-    "Google Workspace",
-    "Microsoft 365",
-    "Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos",
-]
+from ai_engine import mermaid_a_png_bytes
 
 
-class ParametroModuloStackItem(BaseModel):
-    modulo: str
-    modelos_ia_y_ml: str = ""
-    lenguajes_frameworks_y_mlops: str = ""
+def _s(val: Any) -> str:
+    if val is None:
+        return ""
+    if isinstance(val, list):
+        return "; ".join(str(x).strip() for x in val if x is not None and str(x).strip())
+    return str(val).strip()
 
 
-class AgenteIAInputItem(BaseModel):
-    nombre_arquetipo: str = "Agente de Automatización"
-    disparador: str = "Evento / Webhook"
-    sistemas_conectores: str = "APIs / MCP"
-    modelo_ia_ml_agente: str = ""
-    stack_agente: str = ""
-    nivel_hitl: str = "HITL en desvíos críticos"
-    ejecuciones_mes: int = 500
+def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    vistos: set[str] = set()
+    resultado: list[tuple[str, str]] = []
+    for label, txt in items:
+        limpio = _s(txt)
+        if not limpio:
+            continue
+        clave = " ".join(limpio.lower().split())
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        resultado.append((label, limpio))
+    return resultado
 
 
-class ParametrosMLOpsInput(BaseModel):
-    casos_uso_ml: str = "Predicción/clasificación, anomalías y RAG"
-    pipeline_mlops_y_drift: str = "Ingestión, entrenamiento, validación, despliegue, drift y reentrenamiento"
-    frecuencia_entrenamiento_y_inferencia: str = "Mensual o por drift e inferencia continua"
-    volumen_inferencias_mes: int = 50000
+def _normalizar_propuesta(data: dict) -> dict:
+    if not isinstance(data, dict):
+        data = {}
 
+    meses = max(1, int(data.get("horizonte_meses") or 12))
+    data["horizonte_meses"] = meses
 
-class ParametrosCiberseguridadInput(BaseModel):
-    endpoints_y_servidores: int = 150
-    cargas_cloud_y_contenedores: int = 25
-    ingesta_logs_gb_dia: float = 60.0
-    retencion_logs_dias: int = 90
-    alcance_pentesting: str = "Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)"
-    equipos_ofensivos_defensivos: str = "Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)"
-    frecuencia_pentesting_y_ejercicios: str = "Pentesting semestral · Purple/Red trimestral"
-
-
-class SolicitudConsultoria(BaseModel):
-    cliente_nombre: str = Field(..., min_length=2)
-    pais_moneda: str = "USD · Guatemala / LATAM"
-    modulo_principal: str
-    tipo_proyecto_guiado: Optional[str] = ""
-    parametros_paso2: dict[str, Any] = Field(default_factory=dict)
-    modulos_adicionales: List[str] = Field(default_factory=list)
-    inyectar_ciberseguridad: bool = False
-    nivel_agente_ia: Optional[str] = (
-        "Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado"
-    )
-    metodo_conexion: Optional[str] = "VPN IPsec HA On-Premise + Google Workspace"
-    forma_conexion_identidad: Optional[str] = ""
-    modelos_ia_base: Optional[str] = ""
-    modelos_ml_base: Optional[str] = ""
-    lenguajes_frameworks_base: Optional[str] = ""
-    modelos_y_stack_preferidos: Optional[str] = ""
-    configuracion_por_modulo: List[ParametroModuloStackItem] = Field(default_factory=list)
-    parametros_mlops: Optional[ParametrosMLOpsInput] = Field(default_factory=ParametrosMLOpsInput)
-    parametros_ciberseguridad: Optional[ParametrosCiberseguridadInput] = Field(
-        default_factory=ParametrosCiberseguridadInput
-    )
-    agentes_ia: List[AgenteIAInputItem] = Field(default_factory=list)
-    fundacion_cloud_y_permisos: Optional[str] = ""
-    soluciones_ciberseguridad_evaluar: List[str] = Field(default_factory=list)
-    marcas_competencia: List[str] = Field(default_factory=list)
-    documento_levantamiento_o_rfp: Optional[str] = ""
-    contexto_cliente: str = Field(..., min_length=5)
-    usuarios_estimados: int = 100
-    horizonte_meses: int = 12
-
-
-class FilaDimensionamientoCompacta(BaseModel):
-    parametro_o_variable: str
-    valor_solicitado_o_base: str
-    dimensionamiento_aplicado: str
-    supuesto_o_validacion: str
-
-
-class FilaNubeComparativaCompacta(BaseModel):
-    opcion_o_proveedor: str
-    capacidades_clave: str
-    cumplimiento_seguridad_iso: str
-    modelo_costos_sla: str
-    recomendacion: str
-
-
-class FilaHerramientaCompacta(BaseModel):
-    herramienta_o_servicio: str
-    modulo_y_nube: str
-    costo_implementacion_usd: float = 0.0
-    costo_consumo_mensual_usd: float = 0.0
-    costo_soporte_mensual_usd: float = 0.0
-
-
-class PropuestaEjecutivaCompactaJSON(BaseModel):
-    titulo_propuesta: str
-    resumen_ejecutivo: str
-    clasificacion_modulo_y_nivel_ia: str
-    tarifario_fase0_diagnostico: str
-    arquitectura_tecnica_detallada: str
-    esquema_ciberseguridad_aplicado: str
-    sistemas_agenticos_mlops_y_datos: str
-    migracion_y_continuidad_drp_resumen: str
-    proceso_explicativo_implementacion: str
-    terminos_de_referencia_resumen: str
-    desglose_tres_rubros_resumen: str
-    preguntas_recalculo: List[str] = Field(default_factory=list)
-    dimensionamiento_filas: List[FilaDimensionamientoCompacta] = Field(default_factory=list)
-    comparativa_nubes: List[FilaNubeComparativaCompacta] = Field(default_factory=list)
-    herramientas_costos: List[FilaHerramientaCompacta] = Field(default_factory=list)
-    diagrama_mermaid: str
-    diagrama_flujo_mermaid: str
-    prompt_maestro_infografia_ingles: str
-
-
-SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos, Machine Learning / IA y Ciberseguridad (incluyendo Pentesting y Red/Blue/Purple Teams), y Senior Project Manager en comptech-arquitecto-interactivo.
-
-REGLAS ESTRICTAS:
-1. Portafolio autorizado: MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos. NO incluyas herramientas del catálogo que el usuario no haya pedido o que no correspondan al alcance marcado.
-2. Respeta y detalla los modelos IA/ML y lenguajes/frameworks parametrizados a nivel base, por módulo y por agente (o recomienda la mejor opción si se dejan vacíos). Si el caso es Nivel 1 No-Code/Low-Code sin ML personalizado ni pentesting ofensivo, indícalo claramente como "No aplica en alcance No-Code" en vez de dejar campos vacíos o inventar entrenamiento ML.
-3. Redacción sin duplicación: cada sección y cada uno de los 3 rubros financieros debe aportar información distinta y específica (Rubro 1 = licenciamiento/herramientas, Rubro 2 = consumo OPEX cloud/tokens/inferencia, Rubro 3 = implementación, habilitación/consultoría y soporte). Nunca repitas el mismo párrafo en varios campos.
-4. Coherencia financiera: asegúrate de que los costos de 'herramientas_costos' reflejen el alcance real y sumen exactamente el TCO Base y el TCO Blindado (+15%) en el horizonte indicado.
-5. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes', e incluye también el contraste directo entre las soluciones de ciberseguridad seleccionadas y las marcas de competencia indicadas cuando aplique.
-6. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
-7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
-8. Evaluación de Ciberseguridad y Comparativa vs. Marcas Elegidas: cuando se indiquen 'soluciones_ciberseguridad_evaluar' o 'marcas_competencia' (o cuando el Módulo Principal sea Ciberseguridad), construye una comparativa clara contrastando las soluciones de ciberseguridad elegidas frente a las marcas a comparar, y dimensiona su implementación, diagramas (arquitectura y flujo) y TCO. Si se combinan otros módulos o complementos, integra ambos alcances de forma coherente sin perder las reglas anteriores.
-9. Flujo Guiado y Regla "No Aplica": si se envía 'tipo_proyecto_guiado' o 'parametros_paso2', respeta estrictamente los parámetros indicados. Cualquier parámetro o sección marcada como "No aplica" debe omitirse en su desarrollo técnico y cálculos financieros, dejando únicamente una breve nota en el resumen de alcance ("Nota de alcance: [Concepto] — No aplica para este proyecto."). En proyectos agénticos sin consumo de GCP, elimina cualquier cobro por consumo de infraestructura GCP y enfoca licenciamiento, implementación y soporte. En migración a Google Workspace, incluye mapeo de licencias, migración/coexistencia y Change Management.
-"""
-
-
-def _get_genai_client() -> genai.Client:
-    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if not api_key:
-        raise RuntimeError("Falta configurar GEMINI_API_KEY en el entorno.")
-    return genai.Client(api_key=api_key)
-
-
-def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
-    txt = (raw_code or "").strip()
-    if txt.startswith("```"):
-        lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
-        txt = "\n".join(lines).strip()
-    if not txt.startswith(("flowchart ", "graph ")):
-        if fallback_type == "flujo":
-            txt = (
-                "flowchart TD\n"
-                '  TRG["Disparador y Validacion"]:::azul --> ML["Pipeline ML y MLOps"]:::indigos\n'
-                '  ML --> HITL{"Requiere Aprobacion"}:::ambar\n'
-                '  HITL -->|"Si"| APR["Revision Humana"]:::coral\n'
-                '  HITL -->|"No"| EXEC["Ejecucion y Auditoria"]:::verde\n'
-                "  APR --> EXEC"
-            )
-        else:
-            txt = (
-                "flowchart LR\n"
-                '  SRC["Canales y Conectores"]:::ambar --> CORE["Plataforma Cloud ML e IA"]:::azul\n'
-                '  CORE --> SEC["Zero-Trust y Pentesting"]:::indigos\n'
-                '  SEC --> DR["Continuidad y Respaldo"]:::verde'
-            )
-    if "classDef azul" not in txt:
-        txt += (
-            "\n  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;"
-            "\n  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;"
-            "\n  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;"
-            "\n  classDef coral fill:#FEF2F2,stroke:#EF4444,stroke-width:2px,color:#0F172A;"
-            "\n  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;"
-        )
-    return txt
-
-
-def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> dict[str, Any]:
-    meses = max(1, int(req.horizonte_meses or 12))
-    herramientas_raw = raw.get("herramientas_costos") or []
-
-    desglose_herramientas = []
+    herramientas = data.get("desglose_herramientas_y_soporte") or []
     total_impl = 0.0
     total_cons_m = 0.0
     total_sop_m = 0.0
     total_cons_h = 0.0
     total_sop_h = 0.0
 
-    for h in herramientas_raw:
+    for h in herramientas:
         if not isinstance(h, dict):
             continue
-        impl = round(float(h.get("costo_implementacion_usd") or 0.0), 2)
-        cons_m = round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2)
-        sop_m = round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2)
+        impl = float(h.get("costo_implementacion_usd") or 0.0)
+        cons_m = float(h.get("costo_consumo_mensual_usd") or 0.0)
+        sop_m = float(h.get("costo_soporte_mensual_usd") or 0.0)
         sub_h = round(impl + (cons_m + sop_m) * meses, 2)
 
-        desglose_herramientas.append({
-            "herramienta_o_servicio": str(h.get("herramienta_o_servicio") or ""),
-            "modulo_y_nube": str(h.get("modulo_y_nube") or ""),
-            "rol_y_proceso_implementacion": str(h.get("modulo_y_nube") or ""),
-            "costo_implementacion_usd": impl,
-            "costo_consumo_mensual_usd": cons_m,
-            "costo_soporte_mensual_usd": sop_m,
-            "subtotal_horizonte_usd": sub_h,
-            "dictamen_auditoria_herramienta": "Dimensionado según parámetros del caso y alcance.",
-        })
+        h["costo_implementacion_usd"] = round(impl, 2)
+        h["costo_consumo_mensual_usd"] = round(cons_m, 2)
+        h["costo_soporte_mensual_usd"] = round(sop_m, 2)
+        h["subtotal_horizonte_usd"] = sub_h
+
         total_impl += impl
         total_cons_m += cons_m
         total_sop_m += sop_m
         total_cons_h += cons_m * meses
         total_sop_h += sop_m * meses
 
-    tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
-    cons_blindado_m = round(total_cons_m * 1.15, 2)
-    cons_blindado_h = round(total_cons_h * 1.15, 2)
-    tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
+    rubros = data.get("rubros_financieros") or []
+    total_rubros = 0.0
+    for r in rubros:
+        if not isinstance(r, dict):
+            continue
+        cant = float(r.get("cantidad_o_horas") or 0.0)
+        unit = float(r.get("costo_unitario_usd") or 0.0)
+        sub = round(cant * unit, 2)
+        r["cantidad_o_horas"] = cant
+        r["costo_unitario_usd"] = unit
+        r["subtotal_usd"] = sub
+        total_rubros += sub
 
-    ml_p = req.parametros_mlops or ParametrosMLOpsInput()
-    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
-    es_no_code = "nivel 1" in (req.nivel_agente_ia or "").lower() or "no-code" in (req.nivel_agente_ia or "").lower()
+    if herramientas:
+        tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
+        cons_blindado_m = round(total_cons_m * 1.15, 2)
+        cons_blindado_h = round(total_cons_h * 1.15, 2)
+        tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
 
-    sistemas_txt = str(raw.get("sistemas_agenticos_mlops_y_datos") or "")
-    mig_txt = str(raw.get("migracion_y_continuidad_drp_resumen") or "")
-    tdr_txt = str(raw.get("terminos_de_referencia_resumen") or "")
-    fin3_txt = str(raw.get("desglose_tres_rubros_resumen") or "")
+        data["total_implementacion_usd"] = round(total_impl, 2)
+        data["consumo_base_mensual_usd"] = round(total_cons_m, 2)
+        data["consumo_blindado_mensual_usd"] = cons_blindado_m
+        data["total_consumo_horizonte_usd"] = round(total_cons_h, 2)
+        data["total_consumo_blindado_horizonte_usd"] = cons_blindado_h
+        data["total_soporte_horizonte_usd"] = round(total_sop_h, 2)
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_blindado
+    else:
+        tco_base = round(total_rubros, 2)
+        data["total_implementacion_usd"] = tco_base
+        data["consumo_base_mensual_usd"] = 0.0
+        data["consumo_blindado_mensual_usd"] = 0.0
+        data["total_consumo_horizonte_usd"] = 0.0
+        data["total_consumo_blindado_horizonte_usd"] = 0.0
+        data["total_soporte_horizonte_usd"] = 0.0
+        data["tco_total_usd"] = tco_base
+        data["tco_blindado_total_usd"] = tco_base
 
-    mlops_detalle = (
+    return data
+
+
+def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) -> None:
+    if not rows:
+        return
+    tbl = doc.add_table(rows=1, cols=len(headers))
+    tbl.style = "Table Grid"
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for idx, h in enumerate(headers):
+        cell = tbl.rows[0].cells[idx]
+        cell.text = h
+        for p in cell.paragraphs:
+            for run in p.runs:
+                run.bold = True
+                run.font.size = Pt(9.5)
+                run.font.color.rgb = RGBColor(15, 23, 42)
+    for row in rows:
+        cells = tbl.add_row().cells
+        for idx, val in enumerate(row):
+            cells[idx].text = _s(val)
+            for p in cells[idx].paragraphs:
+                for run in p.runs:
+                    run.font.size = Pt(9.5)
+                    run.font.color.rgb = RGBColor(30, 41, 59)
+    doc.add_paragraph()
+
+
+def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
+    prop = _normalizar_propuesta(dict(data or {}))
+    meses = prop["horizonte_meses"]
+    doc = Document()
+
+    normal_style = doc.styles["Normal"]
+    normal_style.font.name = "Calibri"
+    normal_style.font.size = Pt(10.5)
+    normal_style.font.color.rgb = RGBColor(30, 41, 59)
+
+    p_kicker = doc.add_paragraph()
+    r_k = p_kicker.add_run("INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH")
+    r_k.bold = True
+    r_k.font.size = Pt(10)
+    r_k.font.color.rgb = RGBColor(29, 78, 216)
+
+    p_tit = doc.add_paragraph()
+    r_t = p_tit.add_run(_s(prop.get("titulo_propuesta")) or "Arquitectura Empresarial, Cloud, Datos, ML e IA")
+    r_t.bold = True
+    r_t.font.size = Pt(21)
+    r_t.font.color.rgb = RGBColor(15, 23, 42)
+
+    meta_parts = []
+    if meta_cliente and meta_cliente.get("cliente_nombre"):
+        meta_parts.append(f"Cliente: {_s(meta_cliente['cliente_nombre'])}")
+    if meta_cliente and meta_cliente.get("pais_moneda"):
+        meta_parts.append(f"País / Moneda: {_s(meta_cliente['pais_moneda'])}")
+    if meta_cliente and meta_cliente.get("usuario_email"):
+        meta_parts.append(f"Elaborado por: {_s(meta_cliente['usuario_email'])}")
+    meta_parts.append(f"Horizonte: {meses} meses")
+    p_m = doc.add_paragraph(" | ".join(meta_parts))
+    p_m.runs[0].font.size = Pt(9.5)
+    p_m.runs[0].font.color.rgb = RGBColor(100, 116, 139)
+
+    doc.add_heading("1. Resumen Ejecutivo, Alcance y Tarifario Fase 0", level=1)
+    resumen_items = _deduplicar_textos([
+        ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
+        ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
+        ("Fase 0 · Diagnóstico y Tarifario Referencial", prop.get("tarifario_fase0_diagnostico")),
+    ])
+    for label, txt in resumen_items:
+        p = doc.add_paragraph()
+        if label != "Resumen Ejecutivo":
+            p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
+
+    doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
+    png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+    if png_arq:
+        p_img = doc.add_paragraph()
+        p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
+        doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+    elif prop.get("diagrama_mermaid"):
+        doc.add_paragraph(f"Fuente de Diagrama de Arquitectura (Mermaid):\n{_s(prop.get('diagrama_mermaid'))}")
+
+    arq_det = prop.get("arquitectura_solucion_detallada") or {}
+    arq_items = _deduplicar_textos([
+        ("Diseño Técnico (Alto y Bajo Nivel)", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Ciberseguridad Zero-Trust y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Procesamiento de Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+    ])
+    for label, txt in arq_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
+
+    dim = prop.get("dimensionamiento_estructurado") or {}
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
+        doc.add_heading("3. Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting", level=1)
+        if dim.get("resumen_dimensionamiento"):
+            doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
+
+        filas_d = [
+            [
+                _s(fd.get("parametro_o_variable")),
+                _s(fd.get("valor_solicitado_o_base")),
+                _s(fd.get("dimensionamiento_aplicado")),
+                _s(fd.get("supuesto_o_validacion")),
+            ]
+            for fd in (dim.get("filas") or [])
+            if isinstance(fd, dict)
+        ]
+        _add_styled_table(
+            doc,
+            ["Parámetro / Variable", "Valor Solicitado / Base", "Dimensionamiento", "Supuesto / Validación"],
+            filas_d,
+        )
+
+        ml_rows = [
+            [
+                _s(ml.get("componente_mlops")),
+                _s(ml.get("parametro_entrada")),
+                _s(ml.get("dimensionamiento_y_flujo")),
+                _s(ml.get("consumo_y_esfuerzo_estimado")),
+            ]
+            for ml in (dim.get("mlops_detalle") or [])
+            if isinstance(ml, dict)
+        ]
+        _add_styled_table(
+            doc,
+            ["Componente ML / MLOps", "Parámetro de Entrada", "Dimensionamiento y Flujo", "Consumo y Esfuerzo"],
+            ml_rows,
+        )
+
+        cs_rows = [
+            [
+                _s(cs.get("linea_ciberseguridad")),
+                _s(cs.get("parametros_caso_negocio")),
+                _s(cs.get("estandar_y_metodologia")),
+                f"${float(cs.get('costo_implementacion_o_consultoria_usd') or 0):,.2f}",
+                f"${float(cs.get('costo_consumo_u_operacion_mensual_usd') or 0):,.2f}",
+            ]
+            for cs in (dim.get("ciberseguridad_y_pentesting_detalle") or [])
+            if isinstance(cs, dict)
+        ]
+        _add_styled_table(
+            doc,
+            ["Línea Ciber / Pentesting / Teams", "Parámetros", "Estándar / Metodología", "Impl./Consultoría", "Consumo/Op. Mes"],
+            cs_rows,
+        )
+
+    comp_items = prop.get("tdr_y_comparativa_licitacion") or []
+    if comp_items:
+        doc.add_heading("4. Comparativa Multi-Cloud Obligatoria (AWS vs. Azure vs. GCP)", level=1)
+        filas_c = [
+            [
+                _s(row.get("opcion_o_proveedor")),
+                _s(row.get("capacidades_clave")),
+                _s(row.get("cumplimiento_seguridad_iso")),
+                _s(row.get("modelo_costos_sla")),
+                _s(row.get("recomendacion")),
+            ]
+            for row in comp_items
+            if isinstance(row, dict)
+        ]
+        _add_styled_table(
+            doc,
+            ["Proveedor / Nube", "Capacidades y Escalabilidad", "Seguridad / Cumplimiento", "Costos / SLA", "Recomendación"],
+            filas_c,
+        )
+
+    mig = prop.get("migracion_y_continuidad_drp") or {}
+    mig_items = _deduplicar_textos([
+        ("Migración Colaborativa (Google Workspace ↔ Microsoft 365)", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
+        ("Migración de Infraestructura (7 Rs y Cutover)", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
+        ("DRP (RTO / RPO y Respaldo Inmutable)", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
+    ])
+    if mig_items:
+        doc.add_heading("5. Escenarios de Migración y Continuidad de Negocio (DRP)", level=1)
+        for label, txt in mig_items:
+            p = doc.add_paragraph()
+            p.add_run(f"{label}: ").bold = True
+            p.add_run(txt)
+
+    doc.add_heading("6. Procesos, Flujos de Trabajo y TDR", level=1)
+    png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
+    if png_flujo:
+        p_img_f = doc.add_paragraph()
+        p_img_f.add_run("Diagrama de Flujo de Trabajo:").bold = True
+        doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+    elif prop.get("diagrama_flujo_mermaid"):
+        doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
+
+    if prop.get("proceso_explicativo_implementacion"):
+        doc.add_paragraph(_s(prop.get("proceso_explicativo_implementacion")))
+
+    tdr = prop.get("terminos_de_referencia_tdr") or {}
+    tdr_items = _deduplicar_textos([
+        ("TDR · Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("TDR · Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("TDR · SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("TDR · Equipo Técnico y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+    ])
+    for label, txt in tdr_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
+
+    arte = prop.get("arte_y_diagramas_specs") or {}
+    if isinstance(arte, dict) and arte.get("prompt_maestro_infografia_ingles"):
+        p_pr = doc.add_paragraph()
+        p_pr.add_run("Prompt Maestro para Infografía Técnica (Inglés): ").bold = True
+        p_pr.add_run(_s(arte.get("prompt_maestro_infografia_ingles")))
+
+    doc.add_heading("7. Desglose Financiero y TCO (Base vs. Blindado +15%)", level=1)
+    fin3 = prop.get("desglose_financiero_tres_rubros") or {}
+    fin_items = _deduplicar_textos([
+        ("1. Costo por Herramienta / Licenciamiento", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
+        ("2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia)", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
+        ("3. Costo de Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+    ])
+    for label, txt in fin_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
+
+    herramientas = [
         [
-            {
-                "componente_mlops": "Flujo No-Code / RAG y Gobernanza Semántica",
-                "parametro_entrada": f"Inferencias/mes: {ml_p.volumen_inferencias_mes}",
-                "dimensionamiento_y_flujo": "Indexación documental y validación de respuestas sin entrenamiento de modelos base.",
-                "consumo_y_esfuerzo_estimado": "Revisión mensual de grounding y calidad de respuestas.",
-            }
+            _s(item.get("herramienta_o_servicio")),
+            _s(item.get("modulo_y_nube")),
+            f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
+            f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
+            f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}",
+            f"${float(item.get('subtotal_horizonte_usd') or 0):,.2f}",
         ]
-        if es_no_code
-        else [
-            {
-                "componente_mlops": "Pipeline ML y Data Drift",
-                "parametro_entrada": f"Casos: {ml_p.casos_uso_ml} · Inferencias/mes: {ml_p.volumen_inferencias_mes}",
-                "dimensionamiento_y_flujo": ml_p.pipeline_mlops_y_drift,
-                "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
-            }
-        ]
+        for item in (prop.get("desglose_herramientas_y_soporte") or [])
+        if isinstance(item, dict)
+    ]
+    _add_styled_table(
+        doc,
+        ["Herramienta / Servicio", "Módulo / Nube", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        herramientas,
     )
 
-    ciber_detalle = (
-        [
-            {
-                "linea_ciberseguridad": "Ciberseguridad Nativa Agéntica (IAM / DLP / Guardrails)",
-                "parametros_caso_negocio": f"Retención logs: {cs_p.retencion_logs_dias}d · Sin agentes EDR de endpoint",
-                "estandar_y_metodologia": "Zero-Trust de identidad, DLP y filtrado de prompts (Pentesting ofensivo no incluido en alcance No-Code).",
-                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
-                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
-            }
-        ]
-        if es_no_code
-        else [
-            {
-                "linea_ciberseguridad": "Ciberseguridad, Pentesting y Red/Blue/Purple Teams",
-                "parametros_caso_negocio": (
-                    f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
-                    f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
-                    f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
-                ),
-                "estandar_y_metodologia": (
-                    f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
-                    f"({cs_p.frecuencia_pentesting_y_ejercicios})"
-                ),
-                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
-                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
-            }
-        ]
+    p_tco = doc.add_paragraph()
+    r_tco = p_tco.add_run(
+        f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD | "
+        f"Consumo Base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
+        f"Consumo Blindado +15% ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
+        f"Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD\n"
+        f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
+        f"TCO Blindado +15% ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
+    )
+    r_tco.bold = True
+
+    if isinstance(fin3, dict) and (fin3.get("preguntas_parametros_recalculo") or []):
+        doc.add_heading("8. Parámetros Sugeridos para Recalcular", level=1)
+        for q in (fin3.get("preguntas_parametros_recalculo") or []):
+            doc.add_paragraph(_s(q), style="List Bullet")
+
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
+    prop = _normalizar_propuesta(dict(data or {}))
+    meses = prop["horizonte_meses"]
+    buf = BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=letter,
+        leftMargin=0.6 * inch,
+        rightMargin=0.6 * inch,
+        topMargin=0.6 * inch,
+        bottomMargin=0.6 * inch,
+    )
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle(
+        "H1Consultoria",
+        parent=styles["Heading1"],
+        fontSize=12.5,
+        spaceBefore=12,
+        spaceAfter=5,
+        textColor=colors.HexColor("#0f172a"),
+    )
+    body = ParagraphStyle(
+        "BodyConsultoria",
+        parent=styles["Normal"],
+        fontSize=9.5,
+        leading=13.5,
+        spaceAfter=6,
+        textColor=colors.HexColor("#1e293b"),
+    )
+    cell_style = ParagraphStyle(
+        "CellConsultoria",
+        parent=styles["Normal"],
+        fontSize=8.0,
+        leading=10.5,
+        textColor=colors.HexColor("#1e293b"),
+    )
+    hdr_style = ParagraphStyle(
+        "HdrConsultoria",
+        parent=styles["Normal"],
+        fontSize=8.2,
+        leading=10.5,
+        textColor=colors.white,
     )
 
-    resumen_rubros_consistente = (
-        f"{fin3_txt} | Totales calculados para {meses} meses: "
-        f"Implementación ${total_impl:,.2f}, Consumo Base ${total_cons_h:,.2f} "
-        f"(Blindado +15% ${cons_blindado_h:,.2f}), Soporte ${total_sop_h:,.2f} -> "
-        f"TCO Base ${tco_base:,.2f} / TCO Blindado ${tco_blindado:,.2f}."
-    ).strip(" |")
-
-    return {
-        "horizonte_meses": meses,
-        "titulo_propuesta": str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}"),
-        "resumen_ejecutivo": str(raw.get("resumen_ejecutivo") or ""),
-        "clasificacion_modulo_y_nivel_ia": str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or ""),
-        "tarifario_fase0_diagnostico": str(raw.get("tarifario_fase0_diagnostico") or ""),
-        "arquitectura_tecnica_detallada": str(raw.get("arquitectura_tecnica_detallada") or ""),
-        "esquema_ciberseguridad_aplicado": str(raw.get("esquema_ciberseguridad_aplicado") or ""),
-        "proceso_explicativo_implementacion": str(raw.get("proceso_explicativo_implementacion") or ""),
-        "arquitectura_solucion_detallada": {
-            "diseno_tecnico_alto_y_bajo_nivel": str(raw.get("arquitectura_tecnica_detallada") or ""),
-            "ciberseguridad_zero_trust_y_cumplimiento": str(raw.get("esquema_ciberseguridad_aplicado") or ""),
-            "sistemas_agenticos_ia_y_mlops": sistemas_txt,
-            "procesamiento_datos_y_gobernanza": sistemas_txt,
-        },
-        "migracion_y_continuidad_drp": {
-            "migracion_colaborativa_workspace_m365": mig_txt,
-            "migracion_infraestructura_7rs_y_cutover": mig_txt,
-            "drp_rto_rpo_y_respaldo_inmutable": mig_txt,
-        },
-        "dimensionamiento_estructurado": {
-            "resumen_dimensionamiento": (
-                f"Usuarios: {req.usuarios_estimados} | Horizonte: {meses}m | "
-                f"Inferencias/mes: {ml_p.volumen_inferencias_mes} | "
-                f"Endpoints/Servidores: {cs_p.endpoints_y_servidores} | Logs/día: {cs_p.ingesta_logs_gb_dia} GB"
-            ),
-            "filas": [f.model_dump() if hasattr(f, "model_dump") else f for f in (raw.get("dimensionamiento_filas") or [])],
-            "mlops_detalle": mlops_detalle,
-            "ciberseguridad_y_pentesting_detalle": ciber_detalle,
-        },
-        "tdr_y_comparativa_licitacion": [
-            c.model_dump() if hasattr(c, "model_dump") else c for c in (raw.get("comparativa_nubes") or [])
-        ],
-        "terminos_de_referencia_tdr": {
-            "objeto_y_alcance": tdr_txt,
-            "entregables_obligatorios": [],
-            "slas_exigidos": "Disponibilidad objetivo 99.9% y atención crítica 24/7 según criticidad.",
-            "perfil_equipo_y_criterios_aceptacion": "Arquitecto Principal, Especialista Cloud/Datos/IA, Seguridad y PM.",
-        },
-        "desglose_financiero_tres_rubros": {
-            "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
-            "rubro_2_consumo_opex_cloud_y_tokens": f"Consumo mensual base: ${total_cons_m:,.2f} USD · Horizonte ({meses}m): ${total_cons_h:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
-            "rubro_3_implementacion_soporte_capex": f"Implementación/Consultoría inicial: ${total_impl:,.2f} USD · Soporte en horizonte ({meses}m): ${total_sop_h:,.2f} USD.",
-            "preguntas_parametros_recalculo": [
-                str(q) for q in (raw.get("preguntas_recalculo") or [])
-            ],
-        },
-        "desglose_herramientas_y_soporte": desglose_herramientas,
-        "diagrama_mermaid": _limpiar_mermaid(str(raw.get("diagrama_mermaid") or ""), "arquitectura"),
-        "diagrama_flujo_mermaid": _limpiar_mermaid(str(raw.get("diagrama_flujo_mermaid") or ""), "flujo"),
-        "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Diagramas tipo canvas/flujo generados sin ASCII y listos para visualización y exportación.",
-            "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
-            "regla_mejora_sugerida": "Ajustar etiquetas y parámetros al confirmar nube, modelos/stack y volúmenes.",
-        },
-        "total_implementacion_usd": round(total_impl, 2),
-        "consumo_base_mensual_usd": round(total_cons_m, 2),
-        "consumo_blindado_mensual_usd": cons_blindado_m,
-        "total_consumo_horizonte_usd": round(total_cons_h, 2),
-        "total_consumo_blindado_horizonte_usd": cons_blindado_h,
-        "total_soporte_horizonte_usd": round(total_sop_h, 2),
-        "tco_total_usd": tco_base,
-        "tco_blindado_total_usd": tco_blindado,
-        "notas_validacion_financiera": "Cálculo normalizado sobre horizonte solicitado; consumo blindado aplicado al +15%.",
-    }
-
-
-def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
-    client = _get_genai_client()
-    conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
-    soluciones_ciber_txt = (
-        ", ".join(req.soluciones_ciberseguridad_evaluar)
-        if req.soluciones_ciberseguridad_evaluar
-        else "Según módulo y caso"
+    story = []
+    story.append(Paragraph("<b>INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH</b>", body))
+    story.append(
+        Paragraph(
+            f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Arquitectura Empresarial, Cloud, Datos, ML e IA')}</b>",
+            styles["Title"],
+        )
     )
-    competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Ninguna indicada"
-    doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó RFP/levantamiento."
-    ml_p = req.parametros_mlops or ParametrosMLOpsInput()
-    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
+    meta_parts = []
+    if meta_cliente and meta_cliente.get("cliente_nombre"):
+        meta_parts.append(f"<b>Cliente:</b> {escape(_s(meta_cliente['cliente_nombre']))}")
+    if meta_cliente and meta_cliente.get("pais_moneda"):
+        meta_parts.append(f"<b>País / Moneda:</b> {escape(_s(meta_cliente['pais_moneda']))}")
+    meta_parts.append(f"<b>Horizonte:</b> {meses} meses")
+    story.append(Paragraph(" | ".join(meta_parts), body))
+    story.append(Spacer(1, 8))
 
-    paso2_txt = (
-        json.dumps(req.parametros_paso2, ensure_ascii=False)
-        if req.parametros_paso2
-        else "Sin parámetros adicionales de Paso 2."
-    )
+    story.append(Paragraph("1. Resumen Ejecutivo", h1))
+    story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
-    modulos_stack_txt = "\n".join(
-        f"- {m.modulo}: Modelos IA/ML='{m.modelos_ia_y_ml or 'Base/Recomendar'}' | Stack/MLOps='{m.lenguajes_frameworks_y_mlops or 'Base/Recomendar'}'"
-        for m in (req.configuracion_por_modulo or [])
-    ) or "Aplicar valores base o recomendar por módulo."
+    story.append(Paragraph("2. Arquitectura de la Solución y Diagrama Técnico", h1))
+    arq_det = prop.get("arquitectura_solucion_detallada") or {}
+    arq_items = _deduplicar_textos([
+        ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Procesamiento de Datos", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+    ])
+    for label, txt in arq_items:
+        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    agentes_txt = "\n".join(
-        f"- {ag.nombre_arquetipo} | Disparador: {ag.disparador} | Conectores: {ag.sistemas_conectores} | Modelo IA/ML: {ag.modelo_ia_ml_agente or 'Base/Recomendar'} | Stack: {ag.stack_agente or 'Base/Recomendar'} | HITL: {ag.nivel_hitl} | Ejec./mes: {ag.ejecuciones_mes}"
-        for ag in (req.agentes_ia or [])
-    ) or "Sin agentes adicionales listados."
+    png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+    if png_arq:
+        story.append(RLImage(BytesIO(png_arq), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Spacer(1, 6))
 
-    prompt_usuario = f"""
-    Cliente / Entidad: {req.cliente_nombre}
-    Moneda / País: {req.pais_moneda}
-    Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
-    Parámetros Guiados (Paso 2): {paso2_txt}
-    Módulo Principal: {req.modulo_principal}
-    Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
-    Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
-    Soluciones de Ciberseguridad a Evaluar / Implementar: {soluciones_ciber_txt}
-    Marcas a Comparar / Competencia: {competencia_txt}
-    Conexión e Identidad: {conexion_txt}
-    Nivel Agéntico / ML: {req.nivel_agente_ia}
-    Modelos IA Base: {req.modelos_ia_base or "No especificado"}
-    Modelos ML Base: {req.modelos_ml_base or "No especificado"}
-    Lenguajes y Frameworks Base: {req.lenguajes_frameworks_base or req.modelos_y_stack_preferidos or "No especificado"}
-    Parametrización por Módulo:
-    {modulos_stack_txt}
-    ML y MLOps: casos='{ml_p.casos_uso_ml}', pipeline/drift='{ml_p.pipeline_mlops_y_drift}', frecuencia='{ml_p.frecuencia_entrenamiento_y_inferencia}', inferencias/mes={ml_p.volumen_inferencias_mes}
-    Ciberseguridad y Pentesting: endpoints/servidores={cs_p.endpoints_y_servidores}, cargas cloud={cs_p.cargas_cloud_y_contenedores}, logs GB/día={cs_p.ingesta_logs_gb_dia}, retención días={cs_p.retencion_logs_dias}, pentesting='{cs_p.alcance_pentesting}', teams='{cs_p.equipos_ofensivos_defensivos}', frecuencia='{cs_p.frecuencia_pentesting_y_ejercicios}'
-    Agentes IA:
-    {agentes_txt}
-    Fundación Cloud / Migración / Permisos: {req.fundacion_cloud_y_permisos or "No especificada"}
-    Usuarios Estimados: {req.usuarios_estimados}
-    Horizonte (Meses): {req.horizonte_meses}
-    Levantamiento / RFP: {doc_txt}
-    Caso del Cliente: {req.contexto_cliente}
-    """
+    dim = prop.get("dimensionamiento_estructurado") or {}
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
+        story.append(Paragraph("3. Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting", h1))
+        if dim.get("resumen_dimensionamiento"):
+            story.append(Paragraph(escape(_s(dim.get("resumen_dimensionamiento"))), body))
+        for fd in (dim.get("filas") or []):
+            if isinstance(fd, dict):
+                story.append(
+                    Paragraph(
+                        f"• <b>{escape(_s(fd.get('parametro_o_variable')))}:</b> "
+                        f"{escape(_s(fd.get('valor_solicitado_o_base')))} → "
+                        f"{escape(_s(fd.get('dimensionamiento_aplicado')))} "
+                        f"(<i>{escape(_s(fd.get('supuesto_o_validacion')))}</i>)",
+                        body,
+                    )
+                )
+        for ml in (dim.get("mlops_detalle") or []):
+            if isinstance(ml, dict):
+                story.append(
+                    Paragraph(
+                        f"• <b>ML/MLOps ({escape(_s(ml.get('componente_mlops')))}):</b> "
+                        f"{escape(_s(ml.get('parametro_entrada')))} → {escape(_s(ml.get('dimensionamiento_y_flujo')))} "
+                        f"(<i>{escape(_s(ml.get('consumo_y_esfuerzo_estimado')))}</i>)",
+                        body,
+                    )
+                )
+        for cs in (dim.get("ciberseguridad_y_pentesting_detalle") or []):
+            if isinstance(cs, dict):
+                story.append(
+                    Paragraph(
+                        f"• <b>Ciber/Pentest ({escape(_s(cs.get('linea_ciberseguridad')))}):</b> "
+                        f"{escape(_s(cs.get('parametros_caso_negocio')))} | <i>{escape(_s(cs.get('estandar_y_metodologia')))}</i> | "
+                        f"Impl./Consultoría: ${float(cs.get('costo_implementacion_o_consultoria_usd') or 0):,.2f} | "
+                        f"Op./Mes: ${float(cs.get('costo_consumo_u_operacion_mensual_usd') or 0):,.2f}",
+                        body,
+                    )
+                )
 
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT_COMPTECH,
-        temperature=0.2,
-        response_mime_type="application/json",
-        response_schema=PropuestaEjecutivaCompactaJSON,
-    )
+    comp_items = prop.get("tdr_y_comparativa_licitacion") or []
+    if comp_items:
+        story.append(Paragraph("4. Comparativa Multi-Cloud (AWS vs. Azure vs. GCP)", h1))
+        filas_c = [[
+            Paragraph("<b>Proveedor / Nube</b>", hdr_style),
+            Paragraph("<b>Capacidades</b>", hdr_style),
+            Paragraph("<b>Seguridad / ISO</b>", hdr_style),
+            Paragraph("<b>Recomendación</b>", hdr_style),
+        ]]
+        for row in comp_items:
+            if isinstance(row, dict):
+                filas_c.append([
+                    Paragraph(escape(_s(row.get("opcion_o_proveedor"))), cell_style),
+                    Paragraph(escape(_s(row.get("capacidades_clave"))), cell_style),
+                    Paragraph(escape(_s(row.get("cumplimiento_seguridad_iso"))), cell_style),
+                    Paragraph(escape(_s(row.get("recomendacion"))), cell_style),
+                ])
+        tbl_c = Table(filas_c, colWidths=[1.35 * inch, 2.15 * inch, 1.65 * inch, 1.65 * inch])
+        tbl_c.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ]
+            )
+        )
+        story.append(tbl_c)
+        story.append(Spacer(1, 8))
 
-    ultimo_error = None
-    for ronda in range(2):
-        for modelo in FALLBACK_MODELS:
-            for intento in range(2):
-                try:
-                    resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
-                    raw_text = getattr(resp, "text", None) if resp else None
-                    if not raw_text:
-                        raise ValueError("Respuesta vacía del modelo.")
-                    parsed = json.loads(raw_text)
-                    return _expandir_y_recalcular(parsed, req)
-                except Exception as exc:
-                    ultimo_error = exc
-                    msg = str(exc)
-                    if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
-                        continue
-                    break
-    raise RuntimeError(
-        f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_MODELS)}): {ultimo_error}"
+    mig = prop.get("migracion_y_continuidad_drp") or {}
+    mig_items = _deduplicar_textos([
+        ("Migración Colaborativa", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
+        ("Migración de Infraestructura", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
+        ("DRP / RTO / RPO", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
+    ])
+    if mig_items:
+        story.append(Paragraph("5. Migración y Continuidad de Negocio (DRP)", h1))
+        for label, txt in mig_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+
+    png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
+    if png_flujo:
+        story.append(Paragraph("6. Diagrama de Flujo de Trabajo", h1))
+        story.append(RLImage(BytesIO(png_flujo), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Spacer(1, 6))
+
+    tdr = prop.get("terminos_de_referencia_tdr") or {}
+    tdr_items = _deduplicar_textos([
+        ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("Equipo y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+    ])
+    if tdr_items:
+        story.append(Paragraph("7. Términos de Referencia (TDR)", h1))
+        for label, txt in tdr_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+
+    story.append(Paragraph("8. Desglose Financiero y TCO", h1))
+    fin3 = prop.get("desglose_financiero_tres_rubros") or {}
+    fin_items = _deduplicar_textos([
+        ("1. Licenciamiento / Herramientas", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
+        ("2. Consumo OPEX Cloud / Tokens", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
+        ("3. Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+    ])
+    for label, txt in fin_items:
+        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+
+    story.append(
+        Paragraph(
+            f"<b>Implementación:</b> ${prop['total_implementacion_usd']:,.2f} USD | "
+            f"<b>Consumo Base ({meses}m):</b> ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
+            f"<b>Consumo Blindado +15% ({meses}m):</b> ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
+            f"<b>Soporte ({meses}m):</b> ${prop['total_soporte_horizonte_usd']:,.2f} USD<br/>"
+            f"<b>TCO Base ({meses}m):</b> ${prop['tco_total_usd']:,.2f} USD | "
+            f"<b>TCO Blindado +15% ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
+            body,
+        )
     )
 
-
-class SugerenciaCampoTutorItem(BaseModel):
-    campo_id: str = Field(description="ID del input/select/textarea en dashboard.html")
-    valor_sugerido: str = Field(description="Valor o texto recomendado para dimensionar el campo")
-    motivo: str = Field(description="Breve justificación técnica o de dimensionamiento")
-
-
-class RespuestaTutorDimensionamiento(BaseModel):
-    area_evaluada: str
-    guia_dimensionamiento: str
-    preguntas_clave_dimensionamiento: List[str] = Field(default_factory=list)
-    sugerencias_campos: List[SugerenciaCampoTutorItem] = Field(default_factory=list)
-
-
-SYSTEM_PROMPT_TUTOR = """
-Eres un Tutor Técnico de Arquitectura Cloud, Datos, IA/ML y Ciberseguridad dentro de comptech-arquitecto-interactivo.
-Tu trabajo es ayudar al usuario a dimensionar cada área de configuración de forma práctica, realista y sin inflar costos.
-
-REGLAS:
-- Si sugieres herramientas de infraestructura, nube, identidad, seguridad o gestión, usa ÚNICAMENTE el catálogo oficial:
-  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
-- NO inventes herramientas no pedidas.
-- Explica cómo dimensionar según usuarios, volumen de datos/logs, frecuencia, criticidad/HITL o estándares de pentesting/Red-Blue-Purple Team.
-- Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
-"""
-
-
-def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> dict[str, Any]:
-    client = _get_genai_client()
-    prompt = f"""
-    Área a dimensionar: {area}
-    Contexto y valores actuales del formulario:
-    {json.dumps(borrador_actual or {}, ensure_ascii=False, indent=2)}
-    """
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT_TUTOR,
-        temperature=0.2,
-        response_mime_type="application/json",
-        response_schema=RespuestaTutorDimensionamiento,
-    )
-    ultimo_error = None
-    for ronda in range(2):
-        for modelo in FALLBACK_MODELS:
-            for intento in range(2):
-                try:
-                    resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
-                    raw_text = getattr(resp, "text", None) if resp else None
-                    if not raw_text:
-                        raise ValueError("Respuesta vacía del tutor.")
-                    return json.loads(raw_text)
-                except Exception as exc:
-                    ultimo_error = exc
-                    msg = str(exc)
-                    if any(code in msg for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")):
-                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
-                        continue
-                    break
-    raise RuntimeError(f"Error en tutor de dimensionamiento: {ultimo_error}")
-
-
-def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") -> bytes | None:
-    import requests
-
-    limpio = _limpiar_mermaid(mermaid_code, fallback_type)
-    encoded = base64.urlsafe_b64encode(limpio.encode("utf-8")).decode("ascii")
-    try:
-        r = requests.get(f"[https://mermaid.ink/img/](https://mermaid.ink/img/){encoded}", timeout=12)
-        if r.status_code == 200 and r.content:
-            return r.content
-    except Exception:
-        return None
-    return None
+    doc.build(story)
+    return buf.getvalue()
