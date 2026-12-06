@@ -76,7 +76,7 @@ class Usuario(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(180), unique=True, nullable=False, index=True)
     nombre = Column(String(160), nullable=False)
-    rol = Column(String(32), default="consultor", nullable=False)
+    rol = Column(String(32), default="tenant_user", nullable=False)
     empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     creado_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -134,15 +134,15 @@ def init_db():
                 db.add(
                     Usuario(
                         email=super_email,
-                        nombre="Super Admin comptech-arquitecto-interactivo",
-                        rol="super_admin",
+                        nombre="Master Admin comptech-arquitecto-interactivo",
+                        rol="master_admin",
                         empresa_id=None,
                         is_active=True,
                     )
                 )
                 db.commit()
-            elif existente.rol != "super_admin" or not existente.is_active:
-                existente.rol = "super_admin"
+            elif existente.rol not in ("master_admin", "super_admin") or not existente.is_active:
+                existente.rol = "master_admin"
                 existente.is_active = True
                 db.commit()
     finally:
