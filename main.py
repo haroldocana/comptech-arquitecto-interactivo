@@ -1,11 +1,13 @@
 import json
 import os
+import smtplib
 from datetime import datetime
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Optional
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -15,6 +17,7 @@ load_dotenv()
 
 APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+NOTIFY_EMAIL = (os.getenv("NOTIFY_EMAIL") or "haroldocana@comptech.lat").strip()
 
 from ai_engine import SolicitudConsultoria, asesorar_dimensionamiento_ia, generar_propuesta_ia
 from auth import (
@@ -67,6 +70,64 @@ def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
     for k, v in merged.items():
         html = html.replace(f"{{{{{k}}}}}", str(v))
     return HTMLResponse(content=html)
+
+
+def _enviar_correo_notificacion(asunto: str, cuerpo: str) -> None:
+    host = (os.getenv("SMTP_HOST") or "").strip()
+    puerto = int(os.getenv("SMTP_PORT") or "587")
+    usuario = (os.getenv("SMTP_USER") or "").strip()
+    clave = (os.getenv("SMTP_PASSWORD") or "").strip()
+    destino = NOTIFY_EMAIL or "haroldocana@comptech.lat"
+
+    if not host or not usuario or not clave:
+        return
+
+    msg = EmailMessage()
+    msg["Subject"] = asunto
+    msg["From"] = usuario
+    msg["To"] = destino
+    msg.set_content(cuerpo)
+
+    try:
+        with smtplib.SMTP(host, puerto, timeout=15) as server:
+            server.starttls()
+            server.login(usuario, clave)
+            server.send_message(msg)
+    except Exception:
+        pass
+
+
+def _encolar_notificacion_consultoria(
+    background_tasks: Optional[BackgroundTasks],
+    usuario: dict,
+    cliente_nombre: str,
+    modulo_principal: str,
+    horizonte_meses: int,
+    propuesta_dict: dict,
+    consulta_id: int,
+) -> None:
+    if not background_tasks:
+        return
+    tco_base = float(propuesta_dict.get("tco_total_usd") or 0.0)
+    tco_blind = float(propuesta_dict.get("tco_blindado_total_usd") or 0.0)
+    cons_mes = float(propuesta_dict.get("consumo_base_mensual_usd") or 0.0)
+    titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()
+
+    asunto = f"[{APP_NAME}] Consultoría #{consulta_id} · {cliente_nombre}"
+    cuerpo = (
+        f"Se generó y guardó una consultoría en {APP_NAME}.\n\n"
+        f"ID Consulta: {consulta_id}\n"
+        f"Organización (Tenant): {usuario.get('empresa_nombre') or 'N/A'}\n"
+        f"Usuario: {usuario.get('email') or 'N/A'}\n"
+        f"Cliente de la Consultoría: {cliente_nombre}\n"
+        f"Título: {titulo}\n"
+        f"Módulo Principal: {modulo_principal}\n"
+        f"Horizonte: {horizonte_meses} meses\n"
+        f"Consumo Base / Mes: ${cons_mes:,.2f} USD\n"
+        f"TCO Base: ${tco_base:,.2f} USD\n"
+        f"TCO Blindado (+15%): ${tco_blind:,.2f} USD\n"
+    )
+    background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
 
 
 @app.middleware("http")
@@ -632,6 +693,7 @@ async def api_tutor_dimensionamiento(req: TutorDimensionamientoReq, usuario: dic
 @app.post("/api/consultoria/generar")
 async def api_generar_consultoria(
     req: SolicitudConsultoria,
+    background_tasks: BackgroundTasks,
     usuario: dict = Depends(requerir_usuario),
     db: Session = Depends(get_db),
 ):
@@ -646,6 +708,15 @@ async def api_generar_consultoria(
             horizonte_meses=req.horizonte_meses,
             solicitud_obj=req,
             propuesta_dict=resultado,
+        )
+        _encolar_notificacion_consultoria(
+            background_tasks=background_tasks,
+            usuario=usuario,
+            cliente_nombre=req.cliente_nombre,
+            modulo_principal=req.modulo_principal,
+            horizonte_meses=req.horizonte_meses,
+            propuesta_dict=resultado,
+            consulta_id=guardada.id,
         )
         return {
             "tenant": usuario.get("empresa_nombre"),
@@ -663,6 +734,7 @@ async def api_generar_consultoria(
 @app.post("/api/consultoria/consultas", status_code=201)
 async def api_guardar_consulta_manual(
     payload: GuardarConsultaManualReq,
+    background_tasks: BackgroundTasks,
     usuario: dict = Depends(requerir_usuario),
     db: Session = Depends(get_db),
 ):
@@ -676,11 +748,21 @@ async def api_guardar_consulta_manual(
         solicitud_obj=payload.solicitud,
         propuesta_dict=payload.propuesta,
     )
+    _encolar_notificacion_consultoria(
+        background_tasks=background_tasks,
+        usuario=usuario,
+        cliente_nombre=payload.cliente_nombre,
+        modulo_principal=payload.modulo_principal,
+        horizonte_meses=payload.horizonte_meses,
+        propuesta_dict=payload.propuesta,
+        consulta_id=guardada.id,
+    )
     return {"id": guardada.id, "titulo_propuesta": guardada.titulo_propuesta}
 
 
 @app.get("/api/consultoria/consultas")
 async def api_listar_consultas(
+    cliente_nombre: Optional[str] = None,
     usuario: dict = Depends(requerir_usuario),
     db: Session = Depends(get_db),
 ):
@@ -690,10 +772,13 @@ async def api_listar_consultas(
             q = q.filter(ConsultaGuardada.empresa_id == usuario["empresa_id"])
         else:
             q = q.filter(ConsultaGuardada.usuario_email == usuario.get("email", ""))
-    items = q.order_by(ConsultaGuardada.id.desc()).limit(50).all()
+    if cliente_nombre and cliente_nombre.strip():
+        q = q.filter(ConsultaGuardada.cliente_nombre.ilike(f"%{cliente_nombre.strip()}%"))
+    items = q.order_by(ConsultaGuardada.id.desc()).limit(100).all()
     return [
         {
             "id": c.id,
+            "empresa_id": c.empresa_id,
             "cliente_nombre": c.cliente_nombre,
             "pais_moneda": c.pais_moneda,
             "modulo_principal": c.modulo_principal,
