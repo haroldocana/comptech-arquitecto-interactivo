@@ -18,6 +18,8 @@ load_dotenv()
 APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 NOTIFY_EMAIL = (os.getenv("NOTIFY_EMAIL") or "haroldocana@comptech.lat").strip()
+MAX_USUARIOS_ADMIN_CLIENTE = 3
+MAX_INFORMES_POR_ORGANIZACION = 60
 
 from ai_engine import SolicitudConsultoria, asesorar_dimensionamiento_ia, generar_propuesta_ia
 from auth import (
@@ -207,7 +209,8 @@ def requerir_admin_cliente(usuario: dict = Depends(requerir_usuario)) -> dict:
 class EmpresaCrearIn(BaseModel):
     nombre_empresa: str = Field(..., min_length=2, max_length=160)
     dominio_corporativo: Optional[str] = Field(default=None, max_length=120)
-    max_usuarios: int = Field(default=5, ge=1, le=5000)
+    max_usuarios: int = Field(default=MAX_USUARIOS_ADMIN_CLIENTE, ge=1, le=5000)
+    max_informes: int = Field(default=MAX_INFORMES_POR_ORGANIZACION, ge=1, le=100000)
     fecha_vencimiento: Optional[str] = None
     admin_email: EmailStr
     admin_nombre: Optional[str] = None
@@ -218,6 +221,7 @@ class EmpresaActualizarIn(BaseModel):
     dominio_corporativo: Optional[str] = Field(default=None, max_length=120)
     estado_pago: Optional[bool] = None
     max_usuarios: Optional[int] = Field(default=None, ge=1, le=5000)
+    max_informes: Optional[int] = Field(default=None, ge=1, le=100000)
     fecha_vencimiento: Optional[str] = None
 
 
@@ -270,6 +274,42 @@ def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
     return datetime.fromisoformat(fecha_str.strip())
 
 
+def _limite_usuarios_efectivo(empresa: Empresa, actor_rol: str) -> int:
+    base = empresa.max_usuarios if empresa.max_usuarios is not None else MAX_USUARIOS_ADMIN_CLIENTE
+    if actor_rol == "admin_cliente":
+        return min(base, MAX_USUARIOS_ADMIN_CLIENTE)
+    return base
+
+
+def _limite_informes_efectivo(empresa: Empresa, actor_rol: str) -> int:
+    base = getattr(empresa, "max_informes", None)
+    if base is None:
+        base = MAX_INFORMES_POR_ORGANIZACION
+    if actor_rol == "admin_cliente":
+        return min(base, MAX_INFORMES_POR_ORGANIZACION)
+    return base
+
+
+def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
+    if usuario.get("rol") == "super_admin":
+        return
+    empresa_id = usuario.get("empresa_id")
+    if not empresa_id:
+        return
+    empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
+    if not empresa:
+        return
+    if not empresa.estado_pago:
+        raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago.")
+    limite_informes = _limite_informes_efectivo(empresa, usuario.get("rol", "consultor"))
+    usados = db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa.id).count()
+    if usados >= limite_informes:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Se alcanzó el límite total de informes de la organización ({usados} de {limite_informes}).",
+        )
+
+
 def _preparar_propuesta_export(req: ExportarDocumentoReq) -> dict:
     prop = dict(req.propuesta or {})
     if req.horizonte_meses is not None:
@@ -289,6 +329,7 @@ def _guardar_consulta_en_bd(
     solicitud_obj: Any,
     propuesta_dict: dict,
 ) -> ConsultaGuardada:
+    _validar_cuota_informes_o_error(db, usuario)
     sol_dict = solicitud_obj.model_dump() if hasattr(solicitud_obj, "model_dump") else (solicitud_obj or {})
     titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()[:255]
     tco_base = f"{float(propuesta_dict.get('tco_total_usd') or 0.0):,.2f}"
@@ -496,6 +537,8 @@ async def listar_empresas(_admin: dict = Depends(requerir_super_admin), db: Sess
             "dominio_corporativo": e.dominio_corporativo,
             "estado_pago": e.estado_pago,
             "max_usuarios": e.max_usuarios,
+            "max_informes": getattr(e, "max_informes", MAX_INFORMES_POR_ORGANIZACION),
+            "informes_usados": db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == e.id).count(),
             "usuarios_activos": db.query(Usuario).filter(Usuario.empresa_id == e.id, Usuario.is_active == True).count(),
             "usuarios_totales": db.query(Usuario).filter(Usuario.empresa_id == e.id).count(),
             "admins": [u.email for u in db.query(Usuario).filter(Usuario.empresa_id == e.id, Usuario.rol == "admin_cliente").all()],
@@ -515,6 +558,7 @@ async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir
         dominio_corporativo=(payload.dominio_corporativo or "").strip().lower() or None,
         estado_pago=True,
         max_usuarios=payload.max_usuarios,
+        max_informes=payload.max_informes,
         fecha_vencimiento=parsear_fecha(payload.fecha_vencimiento),
     )
     db.add(empresa)
@@ -535,6 +579,7 @@ async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir
         "nombre_empresa": empresa.nombre_empresa,
         "admin_email": admin_email,
         "max_usuarios": empresa.max_usuarios,
+        "max_informes": empresa.max_informes,
         "estado_pago": empresa.estado_pago,
     }
 
@@ -557,6 +602,8 @@ async def actualizar_empresa(
         empresa.estado_pago = payload.estado_pago
     if payload.max_usuarios is not None:
         empresa.max_usuarios = payload.max_usuarios
+    if payload.max_informes is not None:
+        empresa.max_informes = payload.max_informes
     if payload.fecha_vencimiento is not None:
         empresa.fecha_vencimiento = parsear_fecha(payload.fecha_vencimiento)
     db.commit()
@@ -566,6 +613,7 @@ async def actualizar_empresa(
         "nombre_empresa": empresa.nombre_empresa,
         "estado_pago": empresa.estado_pago,
         "max_usuarios": empresa.max_usuarios,
+        "max_informes": empresa.max_informes,
     }
 
 
@@ -600,15 +648,24 @@ async def listar_usuarios_cliente(
 ):
     empresa = resolver_empresa_objetivo(usuario, db, empresa_id)
     usuarios = db.query(Usuario).filter(Usuario.empresa_id == empresa.id).order_by(Usuario.id.asc()).all()
+    total_usuarios = len(usuarios)
     activos = sum(1 for u in usuarios if u.is_active)
+    limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
+    limite_informes = _limite_informes_efectivo(empresa, usuario["rol"])
+    informes_usados = db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa.id).count()
+
     return {
         "empresa": {
             "id": empresa.id,
             "nombre_empresa": empresa.nombre_empresa,
             "estado_pago": empresa.estado_pago,
-            "max_usuarios": empresa.max_usuarios,
+            "max_usuarios": limite_usuarios,
+            "usuarios_creados": total_usuarios,
             "licencias_usadas": activos,
-            "cupos_disponibles": max(0, empresa.max_usuarios - activos),
+            "cupos_disponibles": max(0, limite_usuarios - total_usuarios),
+            "max_informes": limite_informes,
+            "informes_usados": informes_usados,
+            "informes_disponibles": max(0, limite_informes - informes_usados),
         },
         "usuarios": [
             {"id": u.id, "email": u.email, "nombre": u.nombre, "rol": u.rol, "is_active": u.is_active}
@@ -632,9 +689,14 @@ async def crear_usuario_cliente(
     email_limpio = payload.email.strip().lower()
     if db.query(Usuario).filter(Usuario.email == email_limpio).first():
         raise HTTPException(status_code=400, detail="Ese correo ya está registrado.")
-    activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
-    if activos >= empresa.max_usuarios:
-        raise HTTPException(status_code=400, detail=f"Se alcanzó el límite de licencias ({activos} de {empresa.max_usuarios}).")
+
+    limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
+    totales = db.query(Usuario).filter(Usuario.empresa_id == empresa.id).count()
+    if totales >= limite_usuarios:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Solo se permiten hasta {limite_usuarios} usuarios en la organización ({totales} de {limite_usuarios}).",
+        )
     nuevo = Usuario(
         email=email_limpio,
         nombre=payload.nombre.strip(),
@@ -668,9 +730,10 @@ async def actualizar_usuario_cliente(
         raise HTTPException(status_code=403, detail="No puedes modificar usuarios de otra empresa.")
     empresa = db.query(Empresa).filter(Empresa.id == objetivo.empresa_id).first()
     if payload.is_active is True and not objetivo.is_active and empresa:
+        limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
         activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
-        if activos >= empresa.max_usuarios:
-            raise HTTPException(status_code=400, detail=f"No hay cupos disponibles ({activos} de {empresa.max_usuarios}).")
+        if activos >= limite_usuarios:
+            raise HTTPException(status_code=400, detail=f"No hay cupos activos disponibles ({activos} de {limite_usuarios}).")
     if payload.is_active is not None:
         objetivo.is_active = payload.is_active
     if payload.rol is not None and payload.rol in ("consultor", "admin_cliente"):
@@ -761,6 +824,7 @@ async def api_generar_consultoria(
     usuario: dict = Depends(requerir_usuario),
     db: Session = Depends(get_db),
 ):
+    _validar_cuota_informes_o_error(db, usuario)
     try:
         resultado = generar_propuesta_ia(req)
         guardada = _guardar_consulta_en_bd(
@@ -789,6 +853,8 @@ async def api_generar_consultoria(
             "consulta_id": guardada.id,
             "propuesta": resultado,
         }
+    except HTTPException:
+        raise
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
