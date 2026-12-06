@@ -85,6 +85,11 @@
       background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3;
       border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
+    .btn-na {
+      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+      border-radius: 7px; padding: 3px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-na:hover { background: #e2e8f0; }
     .btn-primary-lg {
       width: 100%; padding: 12px 16px; border-radius: 12px;
       background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
@@ -170,6 +175,21 @@
     .sub-violet { border-color: #ddd6fe; background: #f5f3ff; }
     .sub-rose { border-color: #fecdd3; background: #fff1f2; }
     .sub-blue { border-color: #bae6fd; background: #f0f9ff; }
+    .sub-guide { border-color: #c7d2fe; background: #eef2ff; }
+
+    .step-badge {
+      display: inline-block; background: #4f46e5; color: #fff;
+      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .step-item {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 9px 10px; margin-top: 8px;
+    }
+    .step-item-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 4px;
+    }
 
     .agent-card, .mod-stack-card {
       border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff;
@@ -271,8 +291,32 @@
   <main class="main-grid">
     <section class="panel theme-indigo">
       <div class="form-group">
-        <div class="kicker">Parámetros y Dimensionamiento</div>
+        <div class="kicker">Asistente Paso 1 → Paso 2 y Parámetros</div>
         <h2>Configuración de Consultoría</h2>
+      </div>
+
+      <div id="asistenteGuiadoBox" class="sub-box sub-guide">
+        <span class="step-badge">PASO 1 · Selección de Módulo</span>
+        <div class="font-bold" style="margin-bottom:6px;">¿Qué tipo de proyecto o consultoría estructurarás hoy?</div>
+        <select id="paso1_modulo" onchange="seleccionarPaso1Modulo()">
+          <option value="Módulo 1: IA & Plataformas Agénticas">[Módulo 1: IA & Plataformas Agénticas]</option>
+          <option value="Módulo 2: Infraestructura Cloud & DR">[Módulo 2: Infraestructura Cloud & DR]</option>
+          <option value="Módulo 3: Ciberseguridad & Respaldo Inmutable">[Módulo 3: Ciberseguridad & Respaldo Inmutable]</option>
+          <option value="Módulo 4: Migración a Google Workspace">[Módulo 4: Migración a Google Workspace]</option>
+          <option value="Módulo 5: Proyecto Híbrido / Integral">[Módulo 5: Proyecto Híbrido / Integral]</option>
+        </select>
+
+        <div id="paso2Box" style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;">
+          <span class="step-badge" style="background:#0284c7;">PASO 2 · Parámetros Dinámicos</span>
+          <div style="font-size:11.5px;color:#334155;margin-bottom:6px;">
+            Completa solo lo que aplique. Si un punto no aplica, haz clic en <b>No aplica</b> o escribe <b>No aplica</b>.
+          </div>
+          <div id="paso2CamposDinamicos"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-blue" onclick="aplicarPaso2AFormulario()">Sincronizar al Formulario</button>
+            <button type="button" class="btn btn-emerald" onclick="aplicarYGenerarDesdePaso2()">Aplicar y Generar Informe</button>
+          </div>
+        </div>
       </div>
 
       <form id="formConsultoria">
@@ -440,7 +484,7 @@
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label class="field-label" for="cs_soluciones_evaluar">Soluciones de Ciberseguridad a Evaluar / Implementar (Separadas por Coma)</label>
-            <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. CrowdStrike, Blackpoint Cyber, Google SecOps, Wiz, Wasabi, MSP360" />
+            <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. Blackpoint Cyber, Google SecOps, Mandiant, Wiz, MSP360, Wasabi" />
           </div>
         </div>
 
@@ -472,7 +516,7 @@
 
         <div class="form-group">
           <label class="field-label" for="marcas_competencia">Marcas a Comparar / Competencia (Opcional, Separadas por Coma)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Fortinet, Microsoft Defender, Copilot" />
+          <input id="marcas_competencia" type="text" placeholder="Ej. Lumu, Fortinet, Check Point, Veeam, Palo Alto, M365" />
         </div>
 
         <div class="row-2">
@@ -507,14 +551,19 @@
     <section>
       <div id="historialConsultasBox" class="panel theme-indigo" style="margin-bottom:18px;">
         <div class="flex-between" style="margin-bottom:6px;">
-          <span class="font-bold">Consultas Guardadas</span>
-          <button type="button" class="btn-add" onclick="cargarConsultasGuardadas()">Actualizar</button>
+          <span class="font-bold">Consultas Guardadas por Cliente</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="filtroClienteHistorial" onchange="cargarConsultasGuardadas()" style="width:auto;padding:4px 8px;font-size:11px;">
+              <option value="">Todos los clientes</option>
+            </select>
+            <button type="button" class="btn-add" onclick="cargarConsultasGuardadas()">Actualizar</button>
+          </div>
         </div>
         <div id="listaConsultasGuardadas" style="font-size:12px;color:#475569;">Cargando historial...</div>
       </div>
 
       <div id="vacioBox" class="panel empty-box">
-        Completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para explorar el esquema por colores, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+        Usa el <b>Paso 1 → Paso 2</b> o completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para explorar el esquema por colores, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
@@ -717,6 +766,139 @@
     var contadorAgentes = 0;
     var valoresModulosGuardados = {};
     var sugerenciasTutorActuales = [];
+    var clientesConocidosHistorial = [];
+
+    var PREGUNTAS_PASO2_POR_MODULO = {
+      "Módulo 1: IA & Plataformas Agénticas": [
+        { key: "caso_uso", label: "1. Caso de uso principal (atención, RAG, automatización, ventas)", placeholder: "Ej. Atención interna, análisis documental RAG y automatización" },
+        { key: "ecosistema_ia", label: "2. Ecosistema y modelos (Gemini Enterprise, Vertex AI Agent Builder, multi-modelo)", placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder" },
+        { key: "consumo_gcp", label: "3. ¿Incluye consumo de infraestructura GCP o No aplica consumo de GCP?", placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado" },
+        { key: "volumen_integraciones", label: "4. Usuarios / interacciones al mes e integraciones", placeholder: "Ej. 150 usuarios, 50,000 inferencias/mes, APIs/MCP" },
+        { key: "comparativa_ia", label: "5. ¿Reemplaza alguna solución actual o No aplica?", placeholder: "Ej. No aplica / Reemplaza bot legado" }
+      ],
+      "Módulo 2: Infraestructura Cloud & DR": [
+        { key: "nube_destino", label: "1. Nube destino (Google Cloud, AWS o Azure)", placeholder: "Ej. Google Cloud" },
+        { key: "cargas_trabajo", label: "2. Cargas de trabajo (VMs/contenedores, DB, TB de datos)", placeholder: "Ej. 25 cargas cloud, 2.5 TB DB/archivos" },
+        { key: "conectividad_red", label: "3. Conectividad y red (VPN, Interconnect, Zero Trust)", placeholder: "Ej. Federación SAML/OIDC + conectividad privada" },
+        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / DR (RPO, RTO, topología) o No aplica", placeholder: "Ej. RPO 15 min, RTO 2h, respaldo inmutable o No aplica" },
+        { key: "origen_comparativa", label: "5. Origen o nube a comparar o No aplica", placeholder: "Ej. Comparar AWS vs. Azure vs. GCP" }
+      ],
+      "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
+        { key: "soluciones_portafolio", label: "1. Soluciones a evaluar/posicionar (Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Google Cloud Security, MSP360 + Wasabi)", placeholder: "Ej. Blackpoint Cyber, Google SecOps, Mandiant, Wiz, MSP360 + Wasabi" },
+        { key: "dimensiones_ciber", label: "2. Endpoints, cargas cloud, GB/día de logs y TB a respaldar", placeholder: "Ej. 150 endpoints, 25 cargas cloud, 60 GB/día logs, 2.5 TB backup" },
+        { key: "marca_reemplazar", label: "3. Marca actual a reemplazar / comparar o No aplica", placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam o No aplica" },
+        { key: "recuperacion_aislada", label: "4. Recuperación ante ransomware / Sitio Alterno o No aplica", placeholder: "Ej. Respaldo inmutable Wasabi + MSP360" }
+      ],
+      "Módulo 4: Migración a Google Workspace": [
+        { key: "entorno_origen", label: "1. Entorno de origen (Microsoft 365, Exchange, Zimbra, Zoho)", placeholder: "Ej. Microsoft 365" },
+        { key: "usuarios_licencias", label: "2. Cantidad de usuarios/buzones y edición de Google Workspace", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise" },
+        { key: "volumen_datos_ws", label: "3. Volumen de correo y TB en Drive / OneDrive / SharePoint", placeholder: "Ej. 2.5 TB en correo y archivos" },
+        { key: "coexistencia_dominios", label: "4. Dominios y coexistencia (Dual/Split Delivery) o No aplica", placeholder: "Ej. 2 dominios con Dual Delivery durante corte" }
+      ],
+      "Módulo 5: Proyecto Híbrido / Integral": [
+        { key: "modulos_combinados", label: "1. Módulos combinados y objetivo integral", placeholder: "Ej. IA Agéntica + Datos/ML + Ciberseguridad + DRP" },
+        { key: "usuarios_cargas", label: "2. Usuarios, cargas cloud, logs/día y TB de datos", placeholder: "Ej. 150 usuarios, 25 cargas cloud, 60 GB/día, 2.5 TB" },
+        { key: "consumo_gcp_dr", label: "3. Consumo GCP y Sitio Alterno/DR (o No aplica)", placeholder: "Ej. Sí con consumo GCP y DRP RTO 2h / RPO 15m" },
+        { key: "marcas_comparar", label: "4. Soluciones a evaluar y marcas a comparar o No aplica", placeholder: "Ej. Evaluar Wiz/SecOps/Blackpoint vs. Palo Alto/Fortinet" }
+      ]
+    };
+
+    function seleccionarPaso1Modulo() {
+      var sel = document.getElementById("paso1_modulo");
+      var moduloGuiado = sel ? sel.value : "Módulo 1: IA & Plataformas Agénticas";
+      var modPrincipal = document.getElementById("modulo_principal");
+      var inyCiber = document.getElementById("inyectar_ciberseguridad");
+
+      if (modPrincipal) {
+        if (moduloGuiado.indexOf("Módulo 1") === 0) {
+          modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
+        } else if (moduloGuiado.indexOf("Módulo 2") === 0) {
+          modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        } else if (moduloGuiado.indexOf("Módulo 3") === 0) {
+          modPrincipal.value = "Módulo 5: Ciberseguridad";
+          if (inyCiber) inyCiber.checked = true;
+        } else if (moduloGuiado.indexOf("Módulo 4") === 0) {
+          modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        } else {
+          modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
+          if (inyCiber) inyCiber.checked = true;
+        }
+        modPrincipal.dispatchEvent(new Event("change"));
+      }
+
+      renderizarPaso2Preguntas(moduloGuiado);
+    }
+
+    function renderizarPaso2Preguntas(moduloGuiado) {
+      var cont = document.getElementById("paso2CamposDinamicos");
+      if (!cont) return;
+      var preguntas = PREGUNTAS_PASO2_POR_MODULO[moduloGuiado] || PREGUNTAS_PASO2_POR_MODULO["Módulo 1: IA & Plataformas Agénticas"];
+
+      cont.innerHTML = preguntas.map(function (q, idx) {
+        var inputId = "p2_campo_" + idx;
+        return (
+          '<div class="step-item">' +
+            '<div class="step-item-head">' +
+              '<label class="field-label" for="' + inputId + '" style="margin-bottom:0;">' + q.label + '</label>' +
+              '<button type="button" class="btn-na" onclick="marcarNoAplica(\'' + inputId + '\')">No aplica</button>' +
+            '</div>' +
+            '<input id="' + inputId + '" data-p2-key="' + q.key + '" type="text" placeholder="' + q.placeholder.replace(/"/g, "&quot;") + '" />' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function marcarNoAplica(inputId) {
+      var el = document.getElementById(inputId);
+      if (el) {
+        el.value = "No aplica";
+      }
+    }
+
+    function recolectarRespuestasPaso2() {
+      var res = {};
+      Array.from(document.querySelectorAll("#paso2CamposDinamicos input[data-p2-key]")).forEach(function (inp) {
+        var k = inp.getAttribute("data-p2-key");
+        var v = inp.value.trim();
+        if (k && v) res[k] = v;
+      });
+      return res;
+    }
+
+    function aplicarPaso2AFormulario() {
+      var moduloGuiado = (document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "";
+      var resp = recolectarRespuestasPaso2();
+
+      var resumenLineas = ["[Paso 1: " + moduloGuiado + "]"];
+      Object.keys(resp).forEach(function (k) {
+        resumenLineas.push(k + ": " + resp[k]);
+      });
+
+      if (resp.soluciones_portafolio && resp.soluciones_portafolio.toLowerCase() !== "no aplica") {
+        var solEl = document.getElementById("cs_soluciones_evaluar");
+        if (solEl) solEl.value = resp.soluciones_portafolio;
+      }
+      if (resp.marca_reemplazar && resp.marca_reemplazar.toLowerCase() !== "no aplica") {
+        var compEl = document.getElementById("marcas_competencia");
+        if (compEl) compEl.value = resp.marca_reemplazar;
+      } else if (resp.marcas_comparar && resp.marcas_comparar.toLowerCase() !== "no aplica") {
+        var compEl2 = document.getElementById("marcas_competencia");
+        if (compEl2) compEl2.value = resp.marcas_comparar;
+      }
+
+      var ctxEl = document.getElementById("contexto_cliente");
+      if (ctxEl && resumenLineas.length > 1) {
+        ctxEl.value = resumenLineas.join(" · ");
+      }
+    }
+
+    function aplicarYGenerarDesdePaso2() {
+      aplicarPaso2AFormulario();
+      var form = document.getElementById("formConsultoria");
+      if (form) {
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      }
+    }
 
     if (typeof mermaid !== "undefined") {
       try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
@@ -1210,258 +1392,4 @@
       document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
         return (
           '<tr>' +
-            '<td class="font-bold">' + (c.opcion_o_proveedor || "") + '</td>' +
-            '<td>' + (c.capacidades_clave || "") + '</td>' +
-            '<td>' + (c.cumplimiento_seguridad_iso || "") + '</td>' +
-            '<td>' + (c.modelo_costos_sla || "") + '</td>' +
-            '<td class="font-semibold">' + (c.recomendacion || "") + '</td>' +
-          '</tr>'
-        );
-      }).join("");
-
-      var mig = propuestaActual.migracion_y_continuidad_drp || {};
-      document.getElementById("bloqueMigracionDrp").innerHTML =
-        '<div><b>Migración y Continuidad (DRP):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
-
-      var arte = propuestaActual.arte_y_diagramas_specs || {};
-      document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
-      document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
-
-      var tdr = propuestaActual.terminos_de_referencia_tdr || {};
-      document.getElementById("bloqueTdr").innerHTML =
-        '<div><b>TDR · Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>SLAs:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
-
-      var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
-      document.getElementById("bloqueTresRubros").innerHTML =
-        '<div><b>1. Herramientas / Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
-
-      var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
-      document.getElementById("bloquePreguntasRecalculo").innerHTML =
-        '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
-        (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
-
-      recalcularTablasFinancieras();
-      renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
-      renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
-      filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
-      document.getElementById("resultadoBox").classList.remove("hidden");
-      document.getElementById("btnDescDocx").classList.remove("hidden");
-      document.getElementById("btnDescPdf").classList.remove("hidden");
-    }
-
-    async function cargarConsultasGuardadas() {
-      var cont = document.getElementById("listaConsultasGuardadas");
-      if (!cont) return;
-      try {
-        var r = await fetch("/api/consultoria/consultas", { credentials: "include" });
-        var lista = await leerRespuestaJsonSegura(r, "No se pudo cargar el historial.");
-        if (!lista) return;
-        if (!lista || lista.length === 0) {
-          cont.textContent = "Aún no hay consultas guardadas.";
-          return;
-        }
-        cont.innerHTML = lista.map(function (c) {
-          return (
-            '<div class="flex-between" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;background:#f8fafc;">' +
-              '<div>' +
-                '<div class="font-bold">' + (c.cliente_nombre || "") + ' · ' + (c.titulo_propuesta || "") + '</div>' +
-                '<div style="font-size:11px;color:#64748b;">' + (c.modulo_principal || "") + ' · TCO Base: $' + (c.tco_total_usd || "0.00") + ' · Blindado: $' + (c.tco_blindado_total_usd || "0.00") + '</div>' +
-              '</div>' +
-              '<div style="display:flex;gap:6px;">' +
-                '<button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + c.id + ')">Abrir</button>' +
-                '<button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + c.id + ')">Borrar</button>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join("");
-      } catch (e) {
-        cont.textContent = "Error al consultar historial: " + e.message;
-      }
-    }
-
-    async function cargarConsultaEnDashboard(id) {
-      try {
-        var r = await fetch("/api/consultoria/consultas/" + id, { credentials: "include" });
-        var data = await leerRespuestaJsonSegura(r, "No se pudo abrir la consulta.");
-        if (!data) return;
-        propuestaActual = data.propuesta || {};
-        propuestaActual.horizonte_meses = data.horizonte_meses || 12;
-        if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
-        if (data.pais_moneda) document.getElementById("pais_moneda").value = data.pais_moneda;
-        if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
-        document.getElementById("vacioBox").classList.add("hidden");
-        pintarPropuestaEnPantalla();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    async function eliminarConsultaGuardada(id) {
-      if (!confirm("¿Eliminar esta consulta guardada?")) return;
-      try {
-        var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE", credentials: "include" });
-        var res = await leerRespuestaJsonSegura(r, "No se pudo eliminar la consulta.");
-        if (res) cargarConsultasGuardadas();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    document.getElementById("formConsultoria").addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      document.getElementById("estadoError").classList.add("hidden");
-      document.getElementById("vacioBox").classList.add("hidden");
-      document.getElementById("resultadoBox").classList.add("hidden");
-      document.getElementById("cargandoBox").classList.remove("hidden");
-      document.getElementById("btnGenerar").disabled = true;
-
-      var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
-      var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value
-        .split(",")
-        .map(function (s) { return s.trim(); })
-        .filter(Boolean);
-      var marcas = document.getElementById("marcas_competencia").value
-        .split(",")
-        .map(function (m) { return m.trim(); })
-        .filter(Boolean);
-
-      var conexionActiva = obtenerConexionSeleccionada();
-      var fundResumen = [
-        "Conexión/Identidad: " + conexionActiva,
-        document.getElementById("fund_org").value.trim(),
-        document.getElementById("fund_datos").value.trim(),
-        document.getElementById("fund_iam").value.trim()
-      ].filter(Boolean).join(" | ");
-
-      var payload = {
-        cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
-        pais_moneda: document.getElementById("pais_moneda").value.trim(),
-        modulo_principal: document.getElementById("modulo_principal").value,
-        forma_conexion_identidad: conexionActiva,
-        metodo_conexion: conexionActiva,
-        modulos_adicionales: adicionales,
-        inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
-        nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
-        modelos_ia_base: document.getElementById("modelos_ia_base").value.trim(),
-        modelos_ml_base: document.getElementById("modelos_ml_base").value.trim(),
-        lenguajes_frameworks_base: document.getElementById("lenguajes_frameworks_base").value.trim(),
-        modelos_y_stack_preferidos: document.getElementById("lenguajes_frameworks_base").value.trim(),
-        configuracion_por_modulo: obtenerConfiguracionPorModulo(),
-        parametros_mlops: {
-          casos_uso_ml: document.getElementById("ml_casos").value.trim(),
-          pipeline_mlops_y_drift: document.getElementById("ml_drift").value.trim(),
-          frecuencia_entrenamiento_y_inferencia: document.getElementById("ml_freq").value.trim(),
-          volumen_inferencias_mes: parseInt(document.getElementById("ml_inferencias").value, 10) || 0
-        },
-        parametros_ciberseguridad: {
-          endpoints_y_servidores: parseInt(document.getElementById("cs_endpoints").value, 10) || 0,
-          cargas_cloud_y_contenedores: parseInt(document.getElementById("cs_cloud").value, 10) || 0,
-          ingesta_logs_gb_dia: parseFloat(document.getElementById("cs_logs_gb").value) || 0,
-          retencion_logs_dias: parseInt(document.getElementById("cs_retencion").value, 10) || 90,
-          alcance_pentesting: document.getElementById("cs_pentest").value.trim(),
-          equipos_ofensivos_defensivos: document.getElementById("cs_teams").value.trim(),
-          frecuencia_pentesting_y_ejercicios: document.getElementById("cs_freq_pentest").value.trim()
-        },
-        agentes_ia: obtenerAgentesFormulario(),
-        fundacion_cloud_y_permisos: fundResumen,
-        soluciones_ciberseguridad_evaluar: solucionesCiber,
-        marcas_competencia: marcas,
-        documento_levantamiento_o_rfp: document.getElementById("documento_levantamiento_o_rfp").value.trim(),
-        usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
-        horizonte_meses: parseInt(document.getElementById("horizonte_meses").value, 10) || 12,
-        contexto_cliente: document.getElementById("contexto_cliente").value.trim()
-      };
-
-      try {
-        var r = await fetch("/api/consultoria/generar", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        var data = await leerRespuestaJsonSegura(r, "Error al generar propuesta.");
-        if (!data) return;
-
-        propuestaActual = data.propuesta || {};
-        propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
-        pintarPropuestaEnPantalla();
-        cargarConsultasGuardadas();
-      } catch (err) {
-        var box = document.getElementById("estadoError");
-        box.textContent = err.message;
-        box.classList.remove("hidden");
-        document.getElementById("vacioBox").classList.remove("hidden");
-      } finally {
-        document.getElementById("cargandoBox").classList.add("hidden");
-        document.getElementById("btnGenerar").disabled = false;
-      }
-    });
-
-    function sincronizarEdiciones() {
-      if (!propuestaActual) return null;
-      recalcularTablasFinancieras();
-      var artePrev = propuestaActual.arte_y_diagramas_specs || {};
-      return Object.assign({}, propuestaActual, {
-        titulo_propuesta: document.getElementById("edit_titulo").value,
-        resumen_ejecutivo: document.getElementById("edit_resumen").value,
-        arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
-        esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
-        arte_y_diagramas_specs: Object.assign({}, artePrev, {
-          prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value
-        })
-      });
-    }
-
-    async function descargarArchivo(endpoint, nombreArchivo) {
-      var editada = sincronizarEdiciones();
-      if (!editada) return;
-      var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
-      var r = await fetch(endpoint, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          propuesta: editada,
-          cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
-          pais_moneda: document.getElementById("pais_moneda").value.trim(),
-          horizonte_meses: meses
-        })
-      });
-      if (!r.ok) {
-        var txt = await r.text();
-        var detalle = "Error al exportar documento.";
-        try {
-          var parsed = JSON.parse(txt);
-          if (parsed && parsed.detail) detalle = parsed.detail;
-        } catch (e) {}
-        alert(detalle);
-        return;
-      }
-      var blob = await r.blob();
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = nombreArchivo;
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }
-
-    renderizarParametrosPorModulo();
-    agregarAgente({
-      nombre_arquetipo: "Agente Operativo y ML",
-      disparador: "Evento / Webhook",
-      sistemas_conectores: "APIs / MCP",
-      modelo_ia_ml_agente: "",
-      stack_agente: "",
-      nivel_hitl: "HITL en desvíos",
-      ejecuciones_mes: 500
-    });
-    cargarSesion();
-    cargarConsultasGuardadas();
-  </script>
-</body>
-</html>
+            '<td class="font-bold">' + (c.opcion_o_proveedor ||
