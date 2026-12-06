@@ -76,6 +76,8 @@ class SolicitudConsultoria(BaseModel):
     cliente_nombre: str = Field(..., min_length=2)
     pais_moneda: str = "USD · Guatemala / LATAM"
     modulo_principal: str
+    tipo_proyecto_guiado: Optional[str] = ""
+    parametros_paso2: dict[str, Any] = Field(default_factory=dict)
     modulos_adicionales: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = False
     nivel_agente_ia: Optional[str] = (
@@ -158,6 +160,7 @@ REGLAS ESTRICTAS:
 6. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
 7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
 8. Evaluación de Ciberseguridad y Comparativa vs. Marcas Elegidas: cuando se indiquen 'soluciones_ciberseguridad_evaluar' o 'marcas_competencia' (o cuando el Módulo Principal sea Ciberseguridad), construye una comparativa clara contrastando las soluciones de ciberseguridad elegidas frente a las marcas a comparar, y dimensiona su implementación, diagramas (arquitectura y flujo) y TCO. Si se combinan otros módulos o complementos, integra ambos alcances de forma coherente sin perder las reglas anteriores.
+9. Flujo Guiado y Regla "No Aplica": si se envía 'tipo_proyecto_guiado' o 'parametros_paso2', respeta estrictamente los parámetros indicados. Cualquier parámetro o sección marcada como "No aplica" debe omitirse en su desarrollo técnico y cálculos financieros, dejando únicamente una breve nota en el resumen de alcance ("Nota de alcance: [Concepto] — No aplica para este proyecto."). En proyectos agénticos sin consumo de GCP, elimina cualquier cobro por consumo de infraestructura GCP y enfoca licenciamiento, implementación y soporte. En migración a Google Workspace, incluye mapeo de licencias, migración/coexistencia y Change Management.
 """
 
 
@@ -386,6 +389,12 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
 
+    paso2_txt = (
+        json.dumps(req.parametros_paso2, ensure_ascii=False)
+        if req.parametros_paso2
+        else "Sin parámetros adicionales de Paso 2."
+    )
+
     modulos_stack_txt = "\n".join(
         f"- {m.modulo}: Modelos IA/ML='{m.modelos_ia_y_ml or 'Base/Recomendar'}' | Stack/MLOps='{m.lenguajes_frameworks_y_mlops or 'Base/Recomendar'}'"
         for m in (req.configuracion_por_modulo or [])
@@ -399,6 +408,8 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
     prompt_usuario = f"""
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
+    Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
+    Parámetros Guiados (Paso 2): {paso2_txt}
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
