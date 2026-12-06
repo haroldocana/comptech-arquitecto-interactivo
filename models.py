@@ -45,7 +45,8 @@ class Empresa(Base):
     nombre_empresa = Column(String(160), nullable=False, index=True)
     dominio_corporativo = Column(String(120), nullable=True, index=True)
     estado_pago = Column(Boolean, default=True, nullable=False)
-    max_usuarios = Column(Integer, default=5, nullable=False)
+    max_usuarios = Column(Integer, default=3, nullable=False)
+    max_informes = Column(Integer, default=60, nullable=False)
     fecha_vencimiento = Column(DateTime(timezone=True), nullable=True)
     creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
