@@ -34,7 +34,7 @@ from auth import (
     verificar_state_firmado,
 )
 from document_exporter import generar_docx_bytes, generar_pdf_bytes
-from models import ConsultaGuardada, Empresa, SessionLocal, Usuario, init_db
+from models import ConsultaGuardada, Empresa, SessionLocal, SuscripcionPago, Usuario, init_db
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -126,6 +126,28 @@ def _encolar_notificacion_consultoria(
         f"Consumo Base / Mes: ${cons_mes:,.2f} USD\n"
         f"TCO Base: ${tco_base:,.2f} USD\n"
         f"TCO Blindado (+15%): ${tco_blind:,.2f} USD\n"
+    )
+    background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
+
+
+def _encolar_notificacion_suscripcion(
+    background_tasks: Optional[BackgroundTasks],
+    usuario: dict,
+    subscription_id: str,
+    plan_id: str,
+    registro_id: int,
+) -> None:
+    if not background_tasks:
+        return
+    asunto = f"[{APP_NAME}] Nueva Suscripción PayPal #{registro_id} · {usuario.get('empresa_nombre') or usuario.get('email')}"
+    cuerpo = (
+        f"Se aprobó y registró una suscripción en PayPal desde {APP_NAME}.\n\n"
+        f"Registro ID: {registro_id}\n"
+        f"Subscription ID: {subscription_id}\n"
+        f"Plan ID: {plan_id}\n"
+        f"Organización (Tenant): {usuario.get('empresa_nombre') or 'N/A'}\n"
+        f"Usuario: {usuario.get('email') or 'N/A'}\n"
+        f"Fecha UTC: {datetime.utcnow().isoformat()}\n"
     )
     background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
 
@@ -230,6 +252,11 @@ class ExportarDocumentoReq(BaseModel):
     cliente_nombre: Optional[str] = ""
     pais_moneda: Optional[str] = "USD"
     horizonte_meses: Optional[int] = Field(default=None, ge=1, le=60)
+
+
+class PaypalSuscripcionReq(BaseModel):
+    subscription_id: str = Field(..., min_length=3, max_length=160)
+    plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160)
 
 
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
@@ -547,6 +574,8 @@ async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_supe
     empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa_id).delete(synchronize_session=False)
+    db.query(SuscripcionPago).filter(SuscripcionPago.empresa_id == empresa_id).delete(synchronize_session=False)
     db.delete(empresa)
     db.commit()
     return {"eliminada": True, "id": empresa_id}
@@ -673,6 +702,41 @@ async def eliminar_usuario_cliente(
     db.delete(objetivo)
     db.commit()
     return {"eliminado": True, "id": user_id}
+
+
+@app.post("/api/pagos/paypal-suscripcion")
+async def api_registrar_suscripcion_paypal(
+    payload: PaypalSuscripcionReq,
+    background_tasks: BackgroundTasks,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    registro = SuscripcionPago(
+        empresa_id=usuario.get("empresa_id"),
+        usuario_id=usuario.get("id"),
+        usuario_email=usuario.get("email", ""),
+        proveedor="paypal",
+        subscription_id=payload.subscription_id.strip()[:160],
+        plan_id=payload.plan_id.strip()[:160],
+        estado="aprobada",
+    )
+    db.add(registro)
+    db.commit()
+    db.refresh(registro)
+
+    _encolar_notificacion_suscripcion(
+        background_tasks=background_tasks,
+        usuario=usuario,
+        subscription_id=registro.subscription_id,
+        plan_id=registro.plan_id,
+        registro_id=registro.id,
+    )
+    return {
+        "registrada": True,
+        "id": registro.id,
+        "subscription_id": registro.subscription_id,
+        "plan_id": registro.plan_id,
+    }
 
 
 @app.post("/api/consultoria/tutor")
