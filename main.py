@@ -318,7 +318,10 @@ def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
 
 
 def _preparar_propuesta_export(req: ExportarDocumentoReq) -> dict:
-    prop = dict(req.propuesta or {})
+    prop = {
+        k: v for k, v in (req.propuesta or {}).items()
+        if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
+    }
     if req.horizonte_meses is not None:
         prop["horizonte_meses"] = req.horizonte_meses
     elif not prop.get("horizonte_meses"):
@@ -338,9 +341,13 @@ def _guardar_consulta_en_bd(
 ) -> ConsultaGuardada:
     _validar_cuota_informes_o_error(db, usuario)
     sol_dict = solicitud_obj.model_dump() if hasattr(solicitud_obj, "model_dump") else (solicitud_obj or {})
-    titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()[:255]
-    tco_base = f"{float(propuesta_dict.get('tco_total_usd') or 0.0):,.2f}"
-    tco_blind = f"{float(propuesta_dict.get('tco_blindado_total_usd') or 0.0):,.2f}"
+    propuesta_limpia = {
+        k: v for k, v in (propuesta_dict or {}).items()
+        if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
+    }
+    titulo = str(propuesta_limpia.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()[:255]
+    tco_base = f"{float(propuesta_limpia.get('tco_total_usd') or 0.0):,.2f}"
+    tco_blind = f"{float(propuesta_limpia.get('tco_blindado_total_usd') or 0.0):,.2f}"
 
     registro = ConsultaGuardada(
         empresa_id=usuario.get("empresa_id"),
@@ -354,7 +361,7 @@ def _guardar_consulta_en_bd(
         tco_total_usd=tco_base,
         tco_blindado_total_usd=tco_blind,
         solicitud_json=json.dumps(sol_dict, ensure_ascii=False),
-        propuesta_json=json.dumps(propuesta_dict, ensure_ascii=False),
+        propuesta_json=json.dumps(propuesta_limpia, ensure_ascii=False),
     )
     db.add(registro)
     db.commit()
@@ -833,7 +840,7 @@ async def api_generar_consultoria(
 ):
     _validar_cuota_informes_o_error(db, usuario)
     try:
-        resultado = generar_propuesta_ia(req)
+        resultado = generar_propuesta_ia(req, incluir_imagenes=True)
         guardada = _guardar_consulta_en_bd(
             db=db,
             usuario=usuario,
@@ -853,12 +860,16 @@ async def api_generar_consultoria(
             propuesta_dict=resultado,
             consulta_id=guardada.id,
         )
+        propuesta_respuesta = {
+            k: v for k, v in (resultado or {}).items()
+            if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
+        }
         return {
             "tenant": usuario.get("empresa_nombre"),
             "generado_por": usuario.get("email"),
             "horizonte_meses": req.horizonte_meses,
             "consulta_id": guardada.id,
-            "propuesta": resultado,
+            "propuesta": propuesta_respuesta,
         }
     except HTTPException:
         raise
@@ -910,7 +921,10 @@ async def api_actualizar_consulta(
     if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para editar esta consulta.")
 
-    prop_dict = dict(payload.propuesta or {})
+    prop_dict = {
+        k: v for k, v in (payload.propuesta or {}).items()
+        if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
+    }
     if payload.cliente_nombre and payload.cliente_nombre.strip():
         c.cliente_nombre = payload.cliente_nombre.strip()[:180]
     if payload.pais_moneda and payload.pais_moneda.strip():
