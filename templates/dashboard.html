@@ -574,7 +574,10 @@
     <section>
       <div id="historialConsultasBox" class="panel theme-indigo" style="margin-bottom:18px;">
         <div class="flex-between" style="margin-bottom:6px;">
-          <span class="font-bold">Consultas Guardadas por Cliente</span>
+          <div>
+            <span class="font-bold">Consultas Guardadas por Cliente</span>
+            <span id="lblCuotaInformes" style="margin-left:8px;font-size:11px;color:#475569;"></span>
+          </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select id="filtroClienteHistorial" onchange="cargarConsultasGuardadas()" style="width:auto;padding:4px 8px;font-size:11px;">
               <option value="">Todos los clientes</option>
@@ -739,11 +742,11 @@
 
           <div class="kpi-grid-4">
             <div class="kpi-card">
-              <div class="kpi-label">Implementación / Consultoría</div>
+              <div class="kpi-label">Rubro B · Implementación</div>
               <div id="lblTotalImpl" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Consumo Base / Mes</div>
+              <div class="kpi-label">Rubro A · Consumo Base / Mes</div>
               <div id="lblConsumoBaseMes" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
@@ -751,7 +754,7 @@
               <div id="lblConsumoBlindadoMes" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Soporte Horizonte</div>
+              <div class="kpi-label">Rubro C · Soporte Horizonte</div>
               <div id="lblTotalSop" class="kpi-val">$0.00</div>
             </div>
           </div>
@@ -852,10 +855,17 @@
       reader.readAsText(file, "utf-8");
     }
 
-    function inicializarBotonPaypal() {
+    function inicializarBotonPaypal(reintentos) {
+      var left = typeof reintentos === "number" ? reintentos : 5;
       var cont = document.getElementById("paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
       var msgEl = document.getElementById("paypalEstadoMsg");
-      if (!cont || typeof paypal === "undefined" || typeof paypal.Buttons !== "function") return;
+      if (!cont) return;
+      if (typeof paypal === "undefined" || typeof paypal.Buttons !== "function") {
+        if (left > 0) {
+          setTimeout(function () { inicializarBotonPaypal(left - 1); }, 400);
+        }
+        return;
+      }
       if (cont.getAttribute("data-rendered") === "true") return;
       cont.setAttribute("data-rendered", "true");
 
@@ -1536,9 +1546,9 @@
 
       var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
       document.getElementById("bloqueTresRubros").innerHTML =
-        '<div><b>1. Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>2. Rubro B · Implementación y Servicios Profesionales:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>3. Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
+        '<div><b>Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Rubro B · Implementación y Servicios Profesionales:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
 
       var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
       document.getElementById("bloquePreguntasRecalculo").innerHTML =
@@ -1575,6 +1585,12 @@
       }).join("");
     }
 
+    function actualizarIndicadorCuotaInformes(totalVisible) {
+      var lbl = document.getElementById("lblCuotaInformes");
+      if (!lbl) return;
+      lbl.textContent = "· Cuota organización: hasta 60 informes (máx. 3 usuarios)";
+    }
+
     async function cargarConsultasGuardadas() {
       var cont = document.getElementById("listaConsultasGuardadas");
       var sel = document.getElementById("filtroClienteHistorial");
@@ -1589,6 +1605,7 @@
         if (!clienteFiltro) {
           actualizarSelectorClientes(lista);
         }
+        actualizarIndicadorCuotaInformes(lista.length);
         if (!lista || lista.length === 0) {
           cont.textContent = clienteFiltro
             ? ("No hay consultas guardadas para el cliente " + clienteFiltro + ".")
@@ -1831,8 +1848,8 @@
     });
     cargarSesion();
     cargarConsultasGuardadas();
-    window.addEventListener("load", inicializarBotonPaypal);
-    inicializarBotonPaypal();
+    window.addEventListener("load", function () { inicializarBotonPaypal(5); });
+    inicializarBotonPaypal(5);
   </script>
 </body>
 </html>
