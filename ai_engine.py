@@ -9,12 +9,22 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-PRIMARY_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
-FALLBACK_MODELS = list(
+TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or "gemini-2.5-flash").strip()
+PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro").strip()
+IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-2.5-flash-image").strip()
+
+FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
-        PRIMARY_MODEL,
-        "gemini-4-hydrogen",
-        "gemini-3.6-flash",
+        PROPOSAL_MODEL,
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+    ])
+)
+
+FALLBACK_TUTOR_MODELS = list(
+    dict.fromkeys([
+        TUTOR_MODEL,
+        "gemini-2.5-flash",
     ])
 )
 
@@ -26,6 +36,12 @@ CATALOGO_OFICIAL_PERMITIDO = [
     "Google SecOps",
     "Mandiant",
     "Wiz",
+    "Cloud NGFW",
+    "Cloud Armor",
+    "Cloud DNS",
+    "Apigee",
+    "Chrome Enterprise Premium",
+    "Google Cloud Security",
     "Fortinet (solo Cloud Marketplace)",
     "Palo Alto Networks (solo Cloud Marketplace)",
     "Google Cloud",
@@ -153,15 +169,17 @@ SYSTEM_PROMPT_COMPTECH = """
 Eres Arquitecto Principal de Soluciones Empresariales, Cloud, Datos, Machine Learning / IA y Ciberseguridad (incluyendo Pentesting y Red/Blue/Purple Teams), y Senior Project Manager en comptech-arquitecto-interactivo.
 
 REGLAS ESTRICTAS:
-1. Portafolio autorizado: MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos. NO incluyas herramientas del catálogo que el usuario no haya pedido o que no correspondan al alcance marcado.
-2. Respeta y detalla los modelos IA/ML y lenguajes/frameworks parametrizados a nivel base, por módulo y por agente (o recomienda la mejor opción si se dejan vacíos). Si el caso es Nivel 1 No-Code/Low-Code sin ML personalizado ni pentesting ofensivo, indícalo claramente como "No aplica en alcance No-Code" en vez de dejar campos vacíos o inventar entrenamiento ML.
-3. Redacción sin duplicación: cada sección y cada uno de los 3 rubros financieros debe aportar información distinta y específica (Rubro 1 = licenciamiento/herramientas, Rubro 2 = consumo OPEX cloud/tokens/inferencia, Rubro 3 = implementación, habilitación/consultoría y soporte). Nunca repitas el mismo párrafo en varios campos.
-4. Coherencia financiera: asegúrate de que los costos de 'herramientas_costos' reflejen el alcance real y sumen exactamente el TCO Base y el TCO Blindado (+15%) en el horizonte indicado.
-5. Compara siempre AWS, Azure y Google Cloud Platform en 'comparativa_nubes', e incluye también el contraste directo entre las soluciones de ciberseguridad seleccionadas y las marcas de competencia indicadas cuando aplique.
-6. Detalla migración colaborativa (Google Workspace <-> Microsoft 365), migración de infraestructura (7 Rs y cutover) y DRP (RTO/RPO + respaldo inmutable + failover).
+1. Portafolio autorizado: MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos. NO incluyas herramientas no pedidas o fuera del alcance. Nunca recomiendes comprar licencias de marcas competidoras; úsalas solo en la tabla comparativa contra lo que se reemplaza o complementa.
+2. Motor de Aprendizaje Continuo (ML Feedback Loop): integra en todo el diseño un bucle de aprendizaje continuo con ML:
+   - En IA Agéntica: Model Routing dinámico, RAG empresarial (Grounding), guardrails adaptativos, evaluación continua (Eval) y retroalimentación humana (RLHF).
+   - En Multi-Cloud (GCP / AWS / Azure): auto-escalado predictivo, detección de anomalías en tráfico/costos (FinOps con ML) y failover inteligente.
+   - En Ciberseguridad: UEBA, correlación autónoma de telemetría (Gemini en SecOps, IA de Blackpoint Cyber, grafos de ataque de Wiz) y ajuste continuo para reducir falsos positivos.
+   - En Google Workspace: clasificación predictiva de datos sensibles (DLP con ML), prevención inteligente contra phishing y asistencia generativa con Gemini.
+3. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', defendiendo con argumentos técnicos y financieros por qué la nube seleccionada es la opción óptima.
+4. Ciberseguridad Embebida vs. Por Capas: en proyectos embebidos integra controles nativos transversales; en proyectos independientes por capas, estructura Endpoint/MDR (Blackpoint Cyber), SIEM/SOAR/Threat Intel (Google SecOps + Mandiant), Postura Cloud/Contenedores/AI-SPM (Wiz), Red/Perímetro/WAF/DNS/APIs (Cloud NGFW, Cloud Armor, Cloud DNS, Apigee), Navegador/Zero Trust/DLP (Chrome Enterprise Premium) y Respaldo Inmutable (MSP360 + Wasabi, regla 3-2-1-1-0).
+5. Migración a Google Workspace y Regla "No Aplica": si aplica migración a Google Workspace, incluye mapeo de licencias origen vs. destino, estrategia de migración, coexistencia (Dual/Split Delivery) y Change Management. Si un concepto o sección es "No aplica", omite su desarrollo técnico y cálculos financieros y deja solo una línea breve ("Nota de alcance: [Concepto] — No aplica para este proyecto."). En proyectos agénticos sin consumo de GCP, elimina cobros por consumo de infraestructura GCP ($0.00 / No aplica consumo GCP).
+6. Desglose Financiero en 3 Rubros: Rubro A = Consumo de nube y/o licenciamiento; Rubro B = Implementación y servicios profesionales (pago único); Rubro C = Soporte, monitoreo y optimización continua (recurrente). Calcula TCO Base y TCO Blindado (+15%).
 7. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
-8. Evaluación de Ciberseguridad y Comparativa vs. Marcas Elegidas: cuando se indiquen 'soluciones_ciberseguridad_evaluar' o 'marcas_competencia' (o cuando el Módulo Principal sea Ciberseguridad), construye una comparativa clara contrastando las soluciones de ciberseguridad elegidas frente a las marcas a comparar, y dimensiona su implementación, diagramas (arquitectura y flujo) y TCO. Si se combinan otros módulos o complementos, integra ambos alcances de forma coherente sin perder las reglas anteriores.
-9. Flujo Guiado y Regla "No Aplica": si se envía 'tipo_proyecto_guiado' o 'parametros_paso2', respeta estrictamente los parámetros indicados. Cualquier parámetro o sección marcada como "No aplica" debe omitirse en su desarrollo técnico y cálculos financieros, dejando únicamente una breve nota en el resumen de alcance ("Nota de alcance: [Concepto] — No aplica para este proyecto."). En proyectos agénticos sin consumo de GCP, elimina cualquier cobro por consumo de infraestructura GCP y enfoca licenciamiento, implementación y soporte. En migración a Google Workspace, incluye mapeo de licencias, migración/coexistencia y Change Management.
 """
 
 
@@ -223,6 +241,99 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
             "\n  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;"
         )
     return txt
+
+
+def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
+    nube = "Google Cloud"
+    ctx_low = (req.contexto_cliente or "").lower()
+    paso2_str = json.dumps(req.parametros_paso2 or {}, ensure_ascii=False).lower()
+    if "aws" in ctx_low or "aws" in paso2_str:
+        nube = "AWS"
+    elif "azure" in ctx_low or "azure" in paso2_str:
+        nube = "Azure"
+
+    herramientas = []
+    if req.soluciones_ciberseguridad_evaluar:
+        herramientas.extend(req.soluciones_ciberseguridad_evaluar)
+    if req.inyectar_ciberseguridad and not req.soluciones_ciberseguridad_evaluar:
+        herramientas.extend(["Blackpoint Cyber", "Google SecOps", "Mandiant", "Wiz", "MSP360 + Wasabi"])
+    if nube not in [h.strip() for h in herramientas]:
+        herramientas.append(nube)
+
+    resumen_h = ", ".join(dict.fromkeys([h.strip() for h in herramientas if h.strip()]))
+    return nube, resumen_h
+
+
+def generar_imagen_nano_banana(prompt: str) -> bytes | None:
+    client = _get_genai_client()
+    modelos_img = list(dict.fromkeys([IMAGE_GEN_MODEL, "gemini-2.5-flash-image"]))
+    for mod in modelos_img:
+        try:
+            resp = client.models.generate_content(
+                model=mod,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
+                ),
+            )
+            candidates = getattr(resp, "candidates", None) or []
+            for cand in candidates:
+                content = getattr(cand, "content", None)
+                parts = getattr(content, "parts", None) or []
+                for part in parts:
+                    inline = getattr(part, "inline_data", None)
+                    data = getattr(inline, "data", None) if inline else None
+                    if data:
+                        if isinstance(data, bytes):
+                            return data
+                        if isinstance(data, str):
+                            return base64.b64decode(data)
+        except Exception:
+            continue
+    return None
+
+
+def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, Any]:
+    nube, herramientas_txt = _resumir_herramientas_y_nube(req)
+    prompt_flujo = (
+        f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
+        f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
+        f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
+        f"Muestra paso a paso el flujo operativo de {herramientas_txt} desde el origen/usuarios, "
+        f"procesamiento y controles de seguridad por capas, hasta la entrega final, "
+        f"incluyendo un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
+        f"que retroalimenta todo el flujo."
+    )
+    prompt_arq = (
+        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
+        f"estilo plano de ingeniería de soluciones (Solutions Architecture) limpio sobre fondo claro, "
+        f"organizado en capas bien etiquetadas. Muestra exactamente {nube} y las herramientas "
+        f"{herramientas_txt}, con líneas de conectividad segura (VPN/Interconnect/Zero Trust), "
+        f"capas de protección (Endpoint, Red, APIs, DNS, Postura, Respaldo) y flujo de datos cifrado."
+    )
+
+    png_flujo = generar_imagen_nano_banana(prompt_flujo)
+    png_arq = generar_imagen_nano_banana(prompt_arq)
+
+    img_flujo_url = (
+        f"data:image/png;base64,{base64.b64encode(png_flujo).decode('ascii')}"
+        if png_flujo
+        else ""
+    )
+    img_arquitectura_url = (
+        f"data:image/png;base64,{base64.b64encode(png_arq).decode('ascii')}"
+        if png_arq
+        else ""
+    )
+
+    return {
+        "img_flujo_url": img_flujo_url,
+        "img_arquitectura_url": img_arquitectura_url,
+        "png_flujo_bytes": png_flujo,
+        "png_arquitectura_bytes": png_arq,
+        "prompt_flujo_espanol": prompt_flujo,
+        "prompt_arquitectura_espanol": prompt_arq,
+    }
 
 
 def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> dict[str, Any]:
@@ -298,7 +409,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         if es_no_code
         else [
             {
-                "componente_mlops": "Pipeline ML y Data Drift",
+                "componente_mlops": "Pipeline ML y Motor de Aprendizaje Continuo (ML Feedback Loop)",
                 "parametro_entrada": f"Casos: {ml_p.casos_uso_ml} · Inferencias/mes: {ml_p.volumen_inferencias_mes}",
                 "dimensionamiento_y_flujo": ml_p.pipeline_mlops_y_drift,
                 "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
@@ -319,7 +430,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         if es_no_code
         else [
             {
-                "linea_ciberseguridad": "Ciberseguridad, Pentesting y Red/Blue/Purple Teams",
+                "linea_ciberseguridad": "Ciberseguridad por Capas, Pentesting y Red/Blue/Purple Teams",
                 "parametros_caso_negocio": (
                     f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
                     f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
@@ -335,12 +446,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ]
     )
 
-    nota_gcp = " (Sin consumo de infraestructura GCP)" if sin_consumo_gcp else ""
+    nota_gcp = "$0.00 / No aplica consumo GCP" if sin_consumo_gcp else f"${total_cons_h:,.2f} USD ({meses}m)"
     resumen_rubros_consistente = (
-        f"{fin3_txt}{nota_gcp} | Totales calculados para {meses} meses: "
-        f"Implementación ${total_impl:,.2f}, Consumo Base ${total_cons_h:,.2f} "
-        f"(Blindado +15% ${cons_blindado_h:,.2f}), Soporte ${total_sop_h:,.2f} -> "
-        f"TCO Base ${tco_base:,.2f} / TCO Blindado ${tco_blindado:,.2f}."
+        f"{fin3_txt} | Rubro A (Consumo/Licenciamiento): {nota_gcp} · "
+        f"Rubro B (Implementación): ${total_impl:,.2f} USD · "
+        f"Rubro C (Soporte/Optimización {meses}m): ${total_sop_h:,.2f} USD -> "
+        f"TCO Base ${tco_base:,.2f} USD / TCO Blindado +15% ${tco_blindado:,.2f} USD."
     ).strip(" |")
 
     return {
@@ -384,8 +495,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         },
         "desglose_financiero_tres_rubros": {
             "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
-            "rubro_2_consumo_opex_cloud_y_tokens": f"Consumo mensual base: ${total_cons_m:,.2f} USD · Horizonte ({meses}m): ${total_cons_h:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
-            "rubro_3_implementacion_soporte_capex": f"Implementación/Consultoría inicial: ${total_impl:,.2f} USD · Soporte en horizonte ({meses}m): ${total_sop_h:,.2f} USD.",
+            "rubro_2_consumo_opex_cloud_y_tokens": f"Rubro A (Consumo/Licenciamiento): {nota_gcp} · Mensual base: ${total_cons_m:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
+            "rubro_3_implementacion_soporte_capex": f"Rubro B (Implementación): ${total_impl:,.2f} USD · Rubro C (Soporte y Optimización {meses}m): ${total_sop_h:,.2f} USD.",
             "preguntas_parametros_recalculo": [
                 str(q) for q in (raw.get("preguntas_recalculo") or [])
             ],
@@ -393,6 +504,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "desglose_herramientas_y_soporte": desglose_herramientas,
         "diagrama_mermaid": _limpiar_mermaid(str(raw.get("diagrama_mermaid") or ""), "arquitectura"),
         "diagrama_flujo_mermaid": _limpiar_mermaid(str(raw.get("diagrama_flujo_mermaid") or ""), "flujo"),
+        "activos_visuales_patch_v21": {
+            "img_flujo_url": "",
+            "img_arquitectura_url": "",
+        },
         "arte_y_diagramas_specs": {
             "validacion_autocritica": "Diagramas tipo canvas/flujo generados sin ASCII y listos para visualización y exportación.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
@@ -410,7 +525,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     }
 
 
-def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
+def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = True) -> dict[str, Any]:
     client = _get_genai_client()
     conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
     soluciones_ciber_txt = (
@@ -476,7 +591,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
 
     ultimo_error = None
     for ronda in range(2):
-        for modelo in FALLBACK_MODELS:
+        for modelo in FALLBACK_PROPOSAL_MODELS:
             for intento in range(2):
                 try:
                     resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
@@ -485,7 +600,17 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
                         raise ValueError("Respuesta vacía del modelo.")
                     parsed = json.loads(raw_text)
                     validado = PropuestaEjecutivaCompactaJSON.model_validate(parsed).model_dump()
-                    return _expandir_y_recalcular(validado, req)
+                    resultado = _expandir_y_recalcular(validado, req)
+
+                    if incluir_imagenes:
+                        visuales = generar_activos_visuales_patch_v21(req)
+                        resultado["activos_visuales_patch_v21"] = {
+                            "img_flujo_url": visuales["img_flujo_url"],
+                            "img_arquitectura_url": visuales["img_arquitectura_url"],
+                        }
+                        resultado["_png_flujo_bytes"] = visuales["png_flujo_bytes"]
+                        resultado["_png_arquitectura_bytes"] = visuales["png_arquitectura_bytes"]
+                    return resultado
                 except Exception as exc:
                     ultimo_error = exc
                     msg = str(exc)
@@ -494,7 +619,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria) -> dict[str, Any]:
                         continue
                     break
     raise RuntimeError(
-        f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_MODELS)}): {ultimo_error}"
+        f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_PROPOSAL_MODELS)}): {ultimo_error}"
     )
 
 
@@ -517,7 +642,7 @@ Tu trabajo es ayudar al usuario a dimensionar cada área de configuración de fo
 
 REGLAS:
 - Si sugieres herramientas de infraestructura, nube, identidad, seguridad o gestión, usa ÚNICAMENTE el catálogo oficial:
-  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
+  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
 - NO inventes herramientas no pedidas.
 - Explica cómo dimensionar según usuarios, volumen de datos/logs, frecuencia, criticidad/HITL o estándares de pentesting/Red-Blue-Purple Team.
 - Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
@@ -539,7 +664,7 @@ def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> 
     )
     ultimo_error = None
     for ronda in range(2):
-        for modelo in FALLBACK_MODELS:
+        for modelo in FALLBACK_TUTOR_MODELS:
             for intento in range(2):
                 try:
                     resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
