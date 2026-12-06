@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -289,7 +289,7 @@
       </div>
       <div class="nav-actions">
         <button type="button" onclick="abrirTutorArea('General')" class="btn btn-light">Tutor Dimensionamiento</button>
-        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Super-Admin</a>
+        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Master Admin</a>
         <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">Admin Equipo</a>
         <button id="btnGuardarEdicion" onclick="guardarEdicionConsulta()" class="btn btn-light hidden">Guardar Cambios</button>
         <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">Descargar .DOCX</button>
@@ -796,11 +796,12 @@
     <div id="tutorContenido" style="margin-top:8px;"></div>
   </div>
 
-  <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
+  <script src="[https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription](https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription)" data-sdk-integration-source="button-factory"></script>
   <script>
     var agentesConfig = [];
     var propuestaActual = null;
     var consultaActivaId = null;
+    var usuarioSesion = null;
     var contadorAgentes = 0;
     var valoresModulosGuardados = {};
     var sugerenciasTutorActuales = [];
@@ -1349,18 +1350,33 @@
       return "$" + (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function actualizarIndicadorCuotaInformes() {
+      var lbl = document.getElementById("lblCuotaInformes");
+      if (!lbl) return;
+      if (usuarioSesion && usuarioSesion.es_master_admin) {
+        lbl.textContent = "· Rol: master_admin (Acceso ilimitado sin cuotas)";
+      } else if (usuarioSesion && typeof usuarioSesion.informes_usados === "number" && typeof usuarioSesion.max_informes === "number") {
+        lbl.textContent = "· Rol: tenant_user · Informes: " + usuarioSesion.informes_usados + " de " + usuarioSesion.max_informes;
+      } else {
+        lbl.textContent = "· Cuota organización: hasta 60 informes (máx. 3 usuarios)";
+      }
+    }
+
     async function cargarSesion() {
       try {
         var r = await fetch("/api/me", { credentials: "include" });
         var u = await leerRespuestaJsonSegura(r, "Sesión no válida.");
         if (!u) return;
-        document.getElementById("sesionInfo").textContent = u.email + " · " + u.empresa_nombre + " · Rol: " + u.rol;
-        if (u.rol === "super_admin") {
+        usuarioSesion = u;
+        var rolLabel = u.es_master_admin ? "master_admin (FULL ACCESS)" : (u.rol_efectivo || u.rol);
+        document.getElementById("sesionInfo").textContent = u.email + " · " + u.empresa_nombre + " · Rol: " + rolLabel;
+        if (u.es_master_admin) {
           document.getElementById("linkSuperAdmin").classList.remove("hidden");
           document.getElementById("linkAdminCliente").classList.remove("hidden");
         } else if (u.rol === "admin_cliente") {
           document.getElementById("linkAdminCliente").classList.remove("hidden");
         }
+        actualizarIndicadorCuotaInformes();
       } catch (e) {
         document.getElementById("sesionInfo").textContent = "Sesión activa";
       }
@@ -1585,12 +1601,6 @@
       }).join("");
     }
 
-    function actualizarIndicadorCuotaInformes(totalVisible) {
-      var lbl = document.getElementById("lblCuotaInformes");
-      if (!lbl) return;
-      lbl.textContent = "· Cuota organización: hasta 60 informes (máx. 3 usuarios)";
-    }
-
     async function cargarConsultasGuardadas() {
       var cont = document.getElementById("listaConsultasGuardadas");
       var sel = document.getElementById("filtroClienteHistorial");
@@ -1605,7 +1615,7 @@
         if (!clienteFiltro) {
           actualizarSelectorClientes(lista);
         }
-        actualizarIndicadorCuotaInformes(lista.length);
+        actualizarIndicadorCuotaInformes();
         if (!lista || lista.length === 0) {
           cont.textContent = clienteFiltro
             ? ("No hay consultas guardadas para el cliente " + clienteFiltro + ".")
@@ -1719,7 +1729,10 @@
         document.getElementById("fund_iam").value.trim()
       ].filter(Boolean).join(" | ");
 
+      var rolOp = (usuarioSesion && (usuarioSesion.es_master_admin ? "master_admin" : (usuarioSesion.rol_efectivo || usuarioSesion.rol))) || "tenant_user";
+
       var payload = {
+        rol_operador: rolOp,
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
         modulo_principal: document.getElementById("modulo_principal").value,
@@ -1774,6 +1787,7 @@
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
         pintarPropuestaEnPantalla();
+        await cargarSesion();
         cargarConsultasGuardadas();
       } catch (err) {
         var box = document.getElementById("estadoError");
