@@ -1,3 +1,4 @@
+import base64
 from io import BytesIO
 from typing import Any
 from xml.sax.saxutils import escape
@@ -27,6 +28,37 @@ def _s(val: Any) -> str:
     if isinstance(val, list):
         return "; ".join(str(x).strip() for x in val if x is not None and str(x).strip())
     return str(val).strip()
+
+
+def _data_url_a_bytes(data_url: str) -> bytes | None:
+    txt = _s(data_url)
+    if not txt:
+        return None
+    if txt.startswith("data:image/") and ";base64," in txt:
+        b64_part = txt.split(";base64,", 1)[1].strip()
+        try:
+            return base64.b64decode(b64_part)
+        except Exception:
+            return None
+    return None
+
+
+def _obtener_imagen_arquitectura_bytes(prop: dict) -> bytes | None:
+    visuales = prop.get("activos_visuales_patch_v21") or {}
+    if isinstance(visuales, dict):
+        img_bytes = _data_url_a_bytes(visuales.get("img_arquitectura_url"))
+        if img_bytes:
+            return img_bytes
+    return mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+
+
+def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
+    visuales = prop.get("activos_visuales_patch_v21") or {}
+    if isinstance(visuales, dict):
+        img_bytes = _data_url_a_bytes(visuales.get("img_flujo_url"))
+        if img_bytes:
+            return img_bytes
+    return mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
 
 
 def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
@@ -190,7 +222,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(txt)
 
     doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
-    png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+    png_arq = _obtener_imagen_arquitectura_bytes(prop)
     if png_arq:
         p_img = doc.add_paragraph()
         p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
@@ -267,7 +299,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        doc.add_heading("4. Comparativa Multi-Cloud Obligatoria (AWS vs. Azure vs. GCP)", level=1)
+        doc.add_heading("4. Comparativa Multi-Cloud (AWS vs. Azure vs. GCP)", level=1)
         filas_c = [
             [
                 _s(row.get("opcion_o_proveedor")),
@@ -299,7 +331,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p.add_run(txt)
 
     doc.add_heading("6. Procesos, Flujos de Trabajo y TDR", level=1)
-    png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
+    png_flujo = _obtener_imagen_flujo_bytes(prop)
     if png_flujo:
         p_img_f = doc.add_paragraph()
         p_img_f.add_run("Diagrama de Flujo de Trabajo:").bold = True
@@ -454,7 +486,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     for label, txt in arq_items:
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    png_arq = mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+    png_arq = _obtener_imagen_arquitectura_bytes(prop)
     if png_arq:
         story.append(RLImage(BytesIO(png_arq), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
@@ -539,7 +571,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for label, txt in mig_items:
             story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    png_flujo = mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
+    png_flujo = _obtener_imagen_flujo_bytes(prop)
     if png_flujo:
         story.append(Paragraph("6. Diagrama de Flujo de Trabajo", h1))
         story.append(RLImage(BytesIO(png_flujo), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
