@@ -224,6 +224,11 @@
       overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;
       padding: 14px; background: #ffffff; margin-bottom: 8px;
     }
+    .visual-gen-img {
+      display: block; width: 100%; max-height: 440px; object-fit: contain;
+      border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;
+      padding: 8px; margin-bottom: 8px;
+    }
     .diagram-actions {
       display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
     }
@@ -585,7 +590,7 @@
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Generando arquitectura, ML/MLOps, ciberseguridad y pentesting, comparativa multi-cloud, migración/DRP, TDR y modelo financiero...
+        Generando arquitectura, ML/MLOps, ciberseguridad y pentesting, comparativa multi-cloud, migración/DRP, TDR, modelo financiero e imágenes...
       </div>
 
       <div id="resultadoBox" class="hidden">
@@ -613,14 +618,24 @@
             <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
 
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Técnico de Arquitectura</div>
+          <div id="bloqueImgArquitectura" class="hidden" style="margin-bottom:10px;">
+            <div class="font-semibold" style="margin-bottom:6px;">Arquitectura Técnica Visual (Nano Banana)</div>
+            <img id="imgArquitecturaGenerada" class="visual-gen-img" alt="Diagrama de Arquitectura Técnica" />
+          </div>
+
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Técnico de Arquitectura (Mermaid)</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidContainer', 'diagrama-arquitectura.png')">Descargar PNG Arquitectura</button>
             <button type="button" class="btn-add" onclick="descargarDiagramaSvg('mermaidContainer', 'diagrama-arquitectura.svg')">Descargar SVG Arquitectura</button>
           </div>
 
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo de Trabajo</div>
+          <div id="bloqueImgFlujo" class="hidden" style="margin-bottom:10px;">
+            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Procesos y Motor ML Visual (Nano Banana)</div>
+            <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos y Motor ML" />
+          </div>
+
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo de Trabajo (Mermaid)</div>
           <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidFlujoContainer', 'diagrama-flujo.png')">Descargar PNG Flujo</button>
@@ -1411,6 +1426,36 @@
       }
     }
 
+    function pintarActivosVisualesPatchV21() {
+      var visuales = (propuestaActual && propuestaActual.activos_visuales_patch_v21) || {};
+      var arqUrl = visuales.img_arquitectura_url || "";
+      var flujoUrl = visuales.img_flujo_url || "";
+
+      var bloqueArq = document.getElementById("bloqueImgArquitectura");
+      var imgArq = document.getElementById("imgArquitecturaGenerada");
+      if (bloqueArq && imgArq) {
+        if (arqUrl) {
+          imgArq.src = arqUrl;
+          bloqueArq.classList.remove("hidden");
+        } else {
+          imgArq.removeAttribute("src");
+          bloqueArq.classList.add("hidden");
+        }
+      }
+
+      var bloqueFlujo = document.getElementById("bloqueImgFlujo");
+      var imgFlujo = document.getElementById("imgFlujoGenerada");
+      if (bloqueFlujo && imgFlujo) {
+        if (flujoUrl) {
+          imgFlujo.src = flujoUrl;
+          bloqueFlujo.classList.remove("hidden");
+        } else {
+          imgFlujo.removeAttribute("src");
+          bloqueFlujo.classList.add("hidden");
+        }
+      }
+    }
+
     function pintarPropuestaEnPantalla() {
       if (!propuestaActual) return;
       var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
@@ -1491,9 +1536,9 @@
 
       var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
       document.getElementById("bloqueTresRubros").innerHTML =
-        '<div><b>1. Herramientas / Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>2. Consumo OPEX Cloud / Tokens / Inferencia ML:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>3. Implementación, Pentesting/Teams y Soporte:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
+        '<div><b>1. Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>2. Rubro B · Implementación y Servicios Profesionales:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>3. Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
 
       var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
       document.getElementById("bloquePreguntasRecalculo").innerHTML =
@@ -1501,6 +1546,7 @@
         (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
 
       recalcularTablasFinancieras();
+      pintarActivosVisualesPatchV21();
       renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
       renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
       filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
