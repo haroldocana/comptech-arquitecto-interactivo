@@ -55,6 +55,18 @@ class Empresa(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    consultas = relationship(
+        "ConsultaGuardada",
+        back_populates="empresa",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    suscripciones = relationship(
+        "SuscripcionPago",
+        back_populates="empresa",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class Usuario(Base):
@@ -91,7 +103,23 @@ class ConsultaGuardada(Base):
     propuesta_json = Column(Text, nullable=False)
     creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
-    empresa = relationship("Empresa")
+    empresa = relationship("Empresa", back_populates="consultas")
+
+
+class SuscripcionPago(Base):
+    __tablename__ = "suscripciones_pago"
+
+    id = Column(Integer, primary_key=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True)
+    usuario_email = Column(String(180), nullable=False, index=True)
+    proveedor = Column(String(40), default="paypal", nullable=False)
+    subscription_id = Column(String(160), nullable=False, index=True)
+    plan_id = Column(String(160), nullable=False)
+    estado = Column(String(40), default="aprobada", nullable=False)
+    creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+    empresa = relationship("Empresa", back_populates="suscripciones")
 
 
 def init_db():
