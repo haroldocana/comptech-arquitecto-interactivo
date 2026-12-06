@@ -251,6 +251,13 @@ class GuardarConsultaManualReq(BaseModel):
     propuesta: dict
 
 
+class ActualizarConsultaReq(BaseModel):
+    cliente_nombre: Optional[str] = None
+    pais_moneda: Optional[str] = None
+    horizonte_meses: Optional[int] = Field(default=None, ge=1, le=60)
+    propuesta: dict
+
+
 class ExportarDocumentoReq(BaseModel):
     propuesta: dict
     cliente_nombre: Optional[str] = ""
@@ -888,6 +895,38 @@ async def api_guardar_consulta_manual(
         consulta_id=guardada.id,
     )
     return {"id": guardada.id, "titulo_propuesta": guardada.titulo_propuesta}
+
+
+@app.patch("/api/consultoria/consultas/{consulta_id}")
+async def api_actualizar_consulta(
+    consulta_id: int,
+    payload: ActualizarConsultaReq,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada.")
+    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No tienes permiso para editar esta consulta.")
+
+    prop_dict = dict(payload.propuesta or {})
+    if payload.cliente_nombre and payload.cliente_nombre.strip():
+        c.cliente_nombre = payload.cliente_nombre.strip()[:180]
+    if payload.pais_moneda and payload.pais_moneda.strip():
+        c.pais_moneda = payload.pais_moneda.strip()[:100]
+    if payload.horizonte_meses is not None:
+        c.horizonte_meses = max(1, int(payload.horizonte_meses))
+        prop_dict["horizonte_meses"] = c.horizonte_meses
+
+    c.titulo_propuesta = str(prop_dict.get("titulo_propuesta") or c.titulo_propuesta).strip()[:255]
+    c.tco_total_usd = f"{float(prop_dict.get('tco_total_usd') or 0.0):,.2f}"
+    c.tco_blindado_total_usd = f"{float(prop_dict.get('tco_blindado_total_usd') or 0.0):,.2f}"
+    c.propuesta_json = json.dumps(prop_dict, ensure_ascii=False)
+
+    db.commit()
+    db.refresh(c)
+    return {"actualizada": True, "id": c.id, "titulo_propuesta": c.titulo_propuesta}
 
 
 @app.get("/api/consultoria/consultas")
