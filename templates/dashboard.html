@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -284,7 +284,7 @@
         <div class="brand-logo">C</div>
         <div>
           <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Interactiva</div>
-          <div class="brand-sub" id="sesionInfo">Verificando sesión...</div>
+          <div class="brand-sub" id="sesionInfo">Verificando sesión (Google / Microsoft ID)...</div>
         </div>
       </div>
       <div class="nav-actions">
@@ -559,8 +559,8 @@
         </button>
       </form>
 
-      <div id="paypalPlanBox" class="paypal-box">
-        <div class="font-bold" style="margin-bottom:4px;">Suscripción / Plan PayPal</div>
+      <div id="paypalPlanBox" class="paypal-box hidden">
+        <div class="font-bold" style="margin-bottom:4px;">Suscripción / Plan PayPal (Organización)</div>
         <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">
           Activa o renueva tu suscripción vinculada a la plataforma.
         </div>
@@ -796,7 +796,7 @@
     <div id="tutorContenido" style="margin-top:8px;"></div>
   </div>
 
-  <script src="[https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription](https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription)" data-sdk-integration-source="button-factory"></script>
+  <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
     var agentesConfig = [];
     var propuestaActual = null;
@@ -856,51 +856,96 @@
       reader.readAsText(file, "utf-8");
     }
 
+    function actualizarVisibilidadPaypalPorRol() {
+      var box = document.getElementById("paypalPlanBox");
+      if (!box) return;
+      var esMaster = Boolean(usuarioSesion && usuarioSesion.es_master_admin);
+      var esAdminCliente = Boolean(usuarioSesion && usuarioSesion.rol === "admin_cliente");
+      if (esMaster || esAdminCliente) {
+        box.classList.add("hidden");
+      } else {
+        box.classList.remove("hidden");
+        inicializarBotonPaypal(8);
+      }
+    }
+
     function inicializarBotonPaypal(reintentos) {
-      var left = typeof reintentos === "number" ? reintentos : 5;
+      var left = typeof reintentos === "number" ? reintentos : 8;
       var cont = document.getElementById("paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
       var msgEl = document.getElementById("paypalEstadoMsg");
       if (!cont) return;
       if (typeof paypal === "undefined" || typeof paypal.Buttons !== "function") {
         if (left > 0) {
-          setTimeout(function () { inicializarBotonPaypal(left - 1); }, 400);
+          setTimeout(function () { inicializarBotonPaypal(left - 1); }, 500);
+        } else if (msgEl) {
+          msgEl.style.color = "#b45309";
+          msgEl.innerHTML =
+            'El botón de PayPal no cargó (revisa bloqueadores de anuncios, red o consola F12). ' +
+            '<button type="button" class="btn-na" onclick="contResetAndRetry()">Reintentar</button>';
         }
         return;
       }
       if (cont.getAttribute("data-rendered") === "true") return;
       cont.setAttribute("data-rendered", "true");
 
-      paypal.Buttons({
-        style: {
-          shape: "pill",
-          color: "blue",
-          layout: "vertical",
-          label: "subscribe"
-        },
-        createSubscription: function(data, actions) {
-          return actions.subscription.create({
-            plan_id: "P-3YY47806UU570990YNMKQ3NA"
-          });
-        },
-        onApprove: async function(data, actions) {
-          var subId = (data && data.subscriptionID) || "";
-          if (msgEl) {
-            msgEl.textContent = "Suscripción aprobada: " + subId;
-          }
-          try {
-            await fetch("/api/pagos/paypal-suscripcion", {
-              method: "POST",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                subscription_id: subId,
-                plan_id: "P-3YY47806UU570990YNMKQ3NA"
-              })
+      try {
+        paypal.Buttons({
+          style: {
+            shape: "pill",
+            color: "blue",
+            layout: "vertical",
+            label: "subscribe"
+          },
+          createSubscription: function(data, actions) {
+            return actions.subscription.create({
+              plan_id: "P-3YY47806UU570990YNMKQ3NA"
             });
-          } catch (e) {}
-          alert(subId);
+          },
+          onApprove: async function(data, actions) {
+            var subId = (data && data.subscriptionID) || "";
+            if (msgEl) {
+              msgEl.style.color = "#059669";
+              msgEl.textContent = "Suscripción aprobada: " + subId;
+            }
+            try {
+              await fetch("/api/pagos/paypal-suscripcion", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  subscription_id: subId,
+                  plan_id: "P-3YY47806UU570990YNMKQ3NA"
+                })
+              });
+            } catch (e) {}
+            alert(subId);
+          },
+          onError: function(err) {
+            if (msgEl) {
+              msgEl.style.color = "#be123c";
+              msgEl.textContent = "Error al inicializar suscripción en PayPal. Verifica el Plan ID y el Client ID.";
+            }
+            console.error("PayPal Buttons error:", err);
+          }
+        }).render("#paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
+      } catch (e) {
+        if (msgEl) {
+          msgEl.style.color = "#be123c";
+          msgEl.textContent = "No se pudo renderizar el botón de PayPal.";
         }
-      }).render("#paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
+        console.error("PayPal render exception:", e);
+      }
+    }
+
+    function contResetAndRetry() {
+      var cont = document.getElementById("paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
+      var msgEl = document.getElementById("paypalEstadoMsg");
+      if (cont) {
+        cont.innerHTML = "";
+        cont.removeAttribute("data-rendered");
+      }
+      if (msgEl) msgEl.textContent = "Reintentando cargar PayPal...";
+      inicializarBotonPaypal(6);
     }
 
     function seleccionarPaso1Modulo() {
@@ -1354,11 +1399,13 @@
       var lbl = document.getElementById("lblCuotaInformes");
       if (!lbl) return;
       if (usuarioSesion && usuarioSesion.es_master_admin) {
-        lbl.textContent = "· Rol: master_admin (Acceso ilimitado sin cuotas)";
+        lbl.textContent = "· Rol: master_admin (FULL ACCESS sin cuotas)";
+      } else if (usuarioSesion && usuarioSesion.rol === "admin_cliente") {
+        lbl.textContent = "· Rol: admin_cliente · Organización: hasta 3 usuarios / 60 informes";
       } else if (usuarioSesion && typeof usuarioSesion.informes_usados === "number" && typeof usuarioSesion.max_informes === "number") {
         lbl.textContent = "· Rol: tenant_user · Informes: " + usuarioSesion.informes_usados + " de " + usuarioSesion.max_informes;
       } else {
-        lbl.textContent = "· Cuota organización: hasta 60 informes (máx. 3 usuarios)";
+        lbl.textContent = "· Rol: tenant_user · Cuota organización: hasta 60 informes";
       }
     }
 
@@ -1377,6 +1424,7 @@
           document.getElementById("linkAdminCliente").classList.remove("hidden");
         }
         actualizarIndicadorCuotaInformes();
+        actualizarVisibilidadPaypalPorRol();
       } catch (e) {
         document.getElementById("sesionInfo").textContent = "Sesión activa";
       }
@@ -1862,8 +1910,11 @@
     });
     cargarSesion();
     cargarConsultasGuardadas();
-    window.addEventListener("load", function () { inicializarBotonPaypal(5); });
-    inicializarBotonPaypal(5);
+    window.addEventListener("load", function () {
+      if (usuarioSesion && !usuarioSesion.es_master_admin && usuarioSesion.rol !== "admin_cliente") {
+        inicializarBotonPaypal(8);
+      }
+    });
   </script>
 </body>
 </html>
