@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -286,6 +286,7 @@
         <button type="button" onclick="abrirTutorArea('General')" class="btn btn-light">Tutor Dimensionamiento</button>
         <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Super-Admin</a>
         <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">Admin Equipo</a>
+        <button id="btnGuardarEdicion" onclick="guardarEdicionConsulta()" class="btn btn-light hidden">Guardar Cambios</button>
         <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">Descargar .DOCX</button>
         <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">Descargar .PDF</button>
         <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
@@ -536,8 +537,11 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="documento_levantamiento_o_rfp">Extracto de Levantamiento / RFP (Word / PDF / Excel)</label>
-          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP del cliente..."></textarea>
+          <div class="flex-between" style="margin-bottom:4px;">
+            <label class="field-label" for="documento_levantamiento_o_rfp" style="margin-bottom:0;">Extracto de Levantamiento / RFP</label>
+            <input id="archivo_rfp_input" type="file" accept=".txt,.md,.csv,.json,.log" onchange="cargarArchivoRfp(event)" style="width:auto;font-size:11px;padding:3px;" />
+          </div>
+          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP o adjunta un archivo .txt/.md/.csv/.json..."></textarea>
         </div>
 
         <div class="form-group">
@@ -774,10 +778,11 @@
     <div id="tutorContenido" style="margin-top:8px;"></div>
   </div>
 
-  <script src="[https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription](https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription)" data-sdk-integration-source="button-factory"></script>
+  <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
     var agentesConfig = [];
     var propuestaActual = null;
+    var consultaActivaId = null;
     var contadorAgentes = 0;
     var valoresModulosGuardados = {};
     var sugerenciasTutorActuales = [];
@@ -817,6 +822,20 @@
         { key: "marcas_comparar", label: "4. Soluciones a evaluar y marcas a comparar o No aplica", placeholder: "Ej. Evaluar Wiz/SecOps/Blackpoint vs. Palo Alto/Fortinet" }
       ]
     };
+
+    function cargarArchivoRfp(ev) {
+      var file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var txt = (e && e.target && e.target.result) || "";
+        var area = document.getElementById("documento_levantamiento_o_rfp");
+        if (area) {
+          area.value = txt.slice(0, 50000);
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
 
     function inicializarBotonPaypal() {
       var cont = document.getElementById("paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
@@ -1488,6 +1507,9 @@
       document.getElementById("resultadoBox").classList.remove("hidden");
       document.getElementById("btnDescDocx").classList.remove("hidden");
       document.getElementById("btnDescPdf").classList.remove("hidden");
+      if (consultaActivaId) {
+        document.getElementById("btnGuardarEdicion").classList.remove("hidden");
+      }
     }
 
     function actualizarSelectorClientes(lista) {
@@ -1551,6 +1573,7 @@
         var r = await fetch("/api/consultoria/consultas/" + id, { credentials: "include" });
         var data = await leerRespuestaJsonSegura(r, "No se pudo abrir la consulta.");
         if (!data) return;
+        consultaActivaId = data.id;
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || 12;
         if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
@@ -1563,12 +1586,45 @@
       }
     }
 
+    async function guardarEdicionConsulta() {
+      if (!consultaActivaId) return;
+      var editada = sincronizarEdiciones();
+      if (!editada) return;
+      var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
+      try {
+        var r = await fetch("/api/consultoria/consultas/" + consultaActivaId, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
+            pais_moneda: document.getElementById("pais_moneda").value.trim(),
+            horizonte_meses: meses,
+            propuesta: editada
+          })
+        });
+        var res = await leerRespuestaJsonSegura(r, "No se pudieron guardar los cambios.");
+        if (res) {
+          alert("Cambios guardados en la consulta #" + consultaActivaId + ".");
+          cargarConsultasGuardadas();
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
     async function eliminarConsultaGuardada(id) {
       if (!confirm("¿Eliminar esta consulta guardada?")) return;
       try {
         var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE", credentials: "include" });
         var res = await leerRespuestaJsonSegura(r, "No se pudo eliminar la consulta.");
-        if (res) cargarConsultasGuardadas();
+        if (res) {
+          if (consultaActivaId === id) {
+            consultaActivaId = null;
+            document.getElementById("btnGuardarEdicion").classList.add("hidden");
+          }
+          cargarConsultasGuardadas();
+        }
       } catch (e) {
         alert(e.message);
       }
@@ -1651,6 +1707,7 @@
         var data = await leerRespuestaJsonSegura(r, "Error al generar propuesta.");
         if (!data) return;
 
+        consultaActivaId = data.consulta_id || null;
         propuestaActual = data.propuesta || {};
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
         pintarPropuestaEnPantalla();
