@@ -51,6 +51,20 @@ app.add_middleware(
 )
 
 
+def _es_master_admin(usuario: dict | None) -> bool:
+    if not usuario:
+        return False
+    return usuario.get("rol") in ("master_admin", "super_admin")
+
+
+def _rol_normalizado(rol: str | None) -> str:
+    if rol in ("master_admin", "super_admin"):
+        return "master_admin"
+    if rol == "admin_cliente":
+        return "admin_cliente"
+    return "tenant_user"
+
+
 @app.on_event("startup")
 def on_startup():
     init_db()
@@ -189,18 +203,21 @@ def requerir_usuario(request: Request, db: Session = Depends(get_db)) -> dict:
     usuario = getattr(request.state, "usuario", None) or obtener_usuario_actual_en_vivo(request, db)
     if not usuario:
         raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago o usuario deshabilitado")
-    return usuario
+    enriquecido = dict(usuario)
+    enriquecido["rol_efectivo"] = _rol_normalizado(enriquecido.get("rol"))
+    enriquecido["es_master_admin"] = _es_master_admin(enriquecido)
+    return enriquecido
 
 
-def requerir_super_admin(usuario: dict = Depends(requerir_usuario)) -> dict:
-    if usuario["rol"] != "super_admin":
-        raise HTTPException(status_code=403, detail="Acceso restringido a Super-Admin.")
+def requerir_master_admin(usuario: dict = Depends(requerir_usuario)) -> dict:
+    if not _es_master_admin(usuario):
+        raise HTTPException(status_code=403, detail="Acceso restringido a Master Admin.")
     return usuario
 
 
 def requerir_admin_cliente(usuario: dict = Depends(requerir_usuario)) -> dict:
-    if usuario["rol"] not in ("admin_cliente", "super_admin"):
-        raise HTTPException(status_code=403, detail="Acceso restringido a Admin Cliente.")
+    if usuario["rol"] not in ("admin_cliente", "master_admin", "super_admin"):
+        raise HTTPException(status_code=403, detail="Acceso restringido a Admin Cliente o Master Admin.")
     if usuario["rol"] == "admin_cliente" and not usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="El usuario no tiene una empresa asignada.")
     return usuario
@@ -228,7 +245,7 @@ class EmpresaActualizarIn(BaseModel):
 class UsuarioClienteCrearIn(BaseModel):
     email: EmailStr
     nombre: str = Field(..., min_length=2, max_length=160)
-    rol: str = Field(default="consultor")
+    rol: str = Field(default="tenant_user")
 
 
 class UsuarioClienteActualizarIn(BaseModel):
@@ -298,7 +315,7 @@ def _limite_informes_efectivo(empresa: Empresa, actor_rol: str) -> int:
 
 
 def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
-    if usuario.get("rol") == "super_admin":
+    if _es_master_admin(usuario):
         return
     empresa_id = usuario.get("empresa_id")
     if not empresa_id:
@@ -308,7 +325,7 @@ def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
         return
     if not empresa.estado_pago:
         raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago.")
-    limite_informes = _limite_informes_efectivo(empresa, usuario.get("rol", "consultor"))
+    limite_informes = _limite_informes_efectivo(empresa, usuario.get("rol", "tenant_user"))
     usados = db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa.id).count()
     if usados >= limite_informes:
         raise HTTPException(
@@ -431,7 +448,7 @@ async def google_callback(
         resp = render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
         resp.delete_cookie(SESSION_COOKIE_NAME)
         return resp
-    destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
+    destino = "/super-admin" if _es_master_admin({"rol": usuario.rol}) else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
     resp.set_cookie(
@@ -494,7 +511,7 @@ async def microsoft_callback(
             else "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa"
         )
         return render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
-    destino = "/super-admin" if usuario.rol == "super_admin" else "/dashboard"
+    destino = "/super-admin" if _es_master_admin({"rol": usuario.rol}) else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
     resp.set_cookie(
@@ -518,11 +535,11 @@ async def logout():
 
 @app.get("/", response_class=HTMLResponse)
 async def ruta_raiz(usuario: dict = Depends(requerir_usuario)):
-    return RedirectResponse(url="/super-admin" if usuario["rol"] == "super_admin" else "/dashboard", status_code=302)
+    return RedirectResponse(url="/super-admin" if _es_master_admin(usuario) else "/dashboard", status_code=302)
 
 
 @app.get("/super-admin", response_class=HTMLResponse)
-async def vista_super_admin(usuario: dict = Depends(requerir_super_admin)):
+async def vista_super_admin(usuario: dict = Depends(requerir_master_admin)):
     return render_template("super_admin.html")
 
 
@@ -537,12 +554,75 @@ async def vista_dashboard(usuario: dict = Depends(requerir_usuario)):
 
 
 @app.get("/api/me")
-async def api_me(usuario: dict = Depends(requerir_usuario)):
-    return usuario
+async def api_me(usuario: dict = Depends(requerir_usuario), db: Session = Depends(get_db)):
+    info = dict(usuario)
+    if not _es_master_admin(usuario) and usuario.get("empresa_id"):
+        emp = db.query(Empresa).filter(Empresa.id == usuario["empresa_id"]).first()
+        if emp:
+            lim_inf = _limite_informes_efectivo(emp, usuario.get("rol", "tenant_user"))
+            usados = db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == emp.id).count()
+            info["max_informes"] = lim_inf
+            info["informes_usados"] = usados
+            info["informes_disponibles"] = max(0, lim_inf - usados)
+            info["estado_pago"] = emp.estado_pago
+    else:
+        info["ilimitado"] = True
+    return info
+
+
+@app.get("/api/master-admin/resumen")
+async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
+    empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
+    pagos = db.query(SuscripcionPago).order_by(SuscripcionPago.id.desc()).limit(200).all()
+    total_informes = db.query(ConsultaGuardada).count()
+    empresas_morosas = [e.nombre_empresa for e in empresas if not e.estado_pago]
+
+    resumen_tenants = []
+    for e in empresas:
+        inf_emp = db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == e.id).count()
+        usr_act = db.query(Usuario).filter(Usuario.empresa_id == e.id, Usuario.is_active == True).count()
+        pagos_emp = db.query(SuscripcionPago).filter(SuscripcionPago.empresa_id == e.id).count()
+        resumen_tenants.append({
+            "id": e.id,
+            "nombre_empresa": e.nombre_empresa,
+            "estado_pago": e.estado_pago,
+            "max_usuarios": e.max_usuarios,
+            "usuarios_activos": usr_act,
+            "max_informes": getattr(e, "max_informes", MAX_INFORMES_POR_ORGANIZACION),
+            "informes_usados": inf_emp,
+            "suscripciones_registradas": pagos_emp,
+            "fecha_vencimiento": e.fecha_vencimiento.strftime("%Y-%m-%d") if e.fecha_vencimiento else None,
+        })
+
+    return {
+        "rol": "master_admin",
+        "cuota_ilimitada": True,
+        "total_organizaciones": len(empresas),
+        "total_informes_plataforma": total_informes,
+        "total_suscripciones_registradas": len(pagos),
+        "alertas": {
+            "organizaciones_suspendidas": empresas_morosas,
+            "total_suspendidas": len(empresas_morosas),
+        },
+        "organizaciones": resumen_tenants,
+        "bitacora_pagos": [
+            {
+                "id": p.id,
+                "empresa_id": p.empresa_id,
+                "usuario_email": p.usuario_email,
+                "proveedor": p.proveedor,
+                "subscription_id": p.subscription_id,
+                "plan_id": p.plan_id,
+                "estado": p.estado,
+                "creada_en": p.creada_en.isoformat() if p.creada_en else None,
+            }
+            for p in pagos
+        ],
+    }
 
 
 @app.get("/api/super-admin/empresas")
-async def listar_empresas(_admin: dict = Depends(requerir_super_admin), db: Session = Depends(get_db)):
+async def listar_empresas(_admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
     empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
     return [
         {
@@ -563,7 +643,7 @@ async def listar_empresas(_admin: dict = Depends(requerir_super_admin), db: Sess
 
 
 @app.post("/api/super-admin/empresas", status_code=201)
-async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir_super_admin), db: Session = Depends(get_db)):
+async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
     admin_email = payload.admin_email.strip().lower()
     if db.query(Usuario).filter(Usuario.email == admin_email).first():
         raise HTTPException(status_code=400, detail="El correo del primer admin_cliente ya está registrado.")
@@ -602,7 +682,7 @@ async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir
 async def actualizar_empresa(
     empresa_id: int,
     payload: EmpresaActualizarIn,
-    _admin: dict = Depends(requerir_super_admin),
+    _admin: dict = Depends(requerir_master_admin),
     db: Session = Depends(get_db),
 ):
     empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
@@ -632,7 +712,7 @@ async def actualizar_empresa(
 
 
 @app.delete("/api/super-admin/empresas/{empresa_id}")
-async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_super_admin), db: Session = Depends(get_db)):
+async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
     empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
@@ -644,7 +724,7 @@ async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_supe
 
 
 def resolver_empresa_objetivo(usuario: dict, db: Session, empresa_id_query: Optional[int] = None) -> Empresa:
-    if usuario["rol"] == "super_admin":
+    if _es_master_admin(usuario):
         target_id = empresa_id_query or usuario.get("empresa_id")
         emp = db.query(Empresa).filter(Empresa.id == target_id).first() if target_id else db.query(Empresa).first()
     else:
@@ -696,9 +776,9 @@ async def crear_usuario_cliente(
     db: Session = Depends(get_db),
 ):
     empresa = resolver_empresa_objetivo(usuario, db, empresa_id)
-    if not empresa.estado_pago:
+    if not _es_master_admin(usuario) and not empresa.estado_pago:
         raise HTTPException(status_code=403, detail="Servicio suspendido por falta de pago.")
-    if payload.rol not in ("consultor", "admin_cliente"):
+    if payload.rol not in ("tenant_user", "consultor", "admin_cliente"):
         raise HTTPException(status_code=400, detail="Rol inválido.")
     email_limpio = payload.email.strip().lower()
     if db.query(Usuario).filter(Usuario.email == email_limpio).first():
@@ -706,7 +786,7 @@ async def crear_usuario_cliente(
 
     limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
     totales = db.query(Usuario).filter(Usuario.empresa_id == empresa.id).count()
-    if totales >= limite_usuarios:
+    if not _es_master_admin(usuario) and totales >= limite_usuarios:
         raise HTTPException(
             status_code=400,
             detail=f"Solo se permiten hasta {limite_usuarios} usuarios en la organización ({totales} de {limite_usuarios}).",
@@ -738,19 +818,19 @@ async def actualizar_usuario_cliente(
     db: Session = Depends(get_db),
 ):
     objetivo = db.query(Usuario).filter(Usuario.id == user_id).first()
-    if not objetivo or objetivo.rol == "super_admin":
+    if not objetivo or _es_master_admin({"rol": objetivo.rol}):
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
-    if usuario["rol"] != "super_admin" and objetivo.empresa_id != usuario["empresa_id"]:
+    if not _es_master_admin(usuario) and objetivo.empresa_id != usuario["empresa_id"]:
         raise HTTPException(status_code=403, detail="No puedes modificar usuarios de otra empresa.")
     empresa = db.query(Empresa).filter(Empresa.id == objetivo.empresa_id).first()
-    if payload.is_active is True and not objetivo.is_active and empresa:
+    if payload.is_active is True and not objetivo.is_active and empresa and not _es_master_admin(usuario):
         limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
         activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
         if activos >= limite_usuarios:
             raise HTTPException(status_code=400, detail=f"No hay cupos activos disponibles ({activos} de {limite_usuarios}).")
     if payload.is_active is not None:
         objetivo.is_active = payload.is_active
-    if payload.rol is not None and payload.rol in ("consultor", "admin_cliente"):
+    if payload.rol is not None and payload.rol in ("tenant_user", "consultor", "admin_cliente"):
         objetivo.rol = payload.rol
     if payload.nombre is not None:
         objetivo.nombre = payload.nombre.strip()
@@ -772,9 +852,9 @@ async def eliminar_usuario_cliente(
     db: Session = Depends(get_db),
 ):
     objetivo = db.query(Usuario).filter(Usuario.id == user_id).first()
-    if not objetivo or objetivo.rol == "super_admin":
+    if not objetivo or _es_master_admin({"rol": objetivo.rol}):
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
-    if usuario["rol"] != "super_admin" and objetivo.empresa_id != usuario["empresa_id"]:
+    if not _es_master_admin(usuario) and objetivo.empresa_id != usuario["empresa_id"]:
         raise HTTPException(status_code=403, detail="No puedes eliminar usuarios de otra empresa.")
     db.delete(objetivo)
     db.commit()
@@ -823,6 +903,7 @@ async def api_tutor_dimensionamiento(req: TutorDimensionamientoReq, usuario: dic
         return {
             "tenant": usuario.get("empresa_nombre"),
             "consultado_por": usuario.get("email"),
+            "rol_efectivo": usuario.get("rol_efectivo"),
             "tutor": resultado,
         }
     except RuntimeError as exc:
@@ -867,6 +948,7 @@ async def api_generar_consultoria(
         return {
             "tenant": usuario.get("empresa_nombre"),
             "generado_por": usuario.get("email"),
+            "rol_efectivo": usuario.get("rol_efectivo"),
             "horizonte_meses": req.horizonte_meses,
             "consulta_id": guardada.id,
             "propuesta": propuesta_respuesta,
@@ -918,7 +1000,7 @@ async def api_actualizar_consulta(
     c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Consulta no encontrada.")
-    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+    if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para editar esta consulta.")
 
     prop_dict = {
@@ -950,7 +1032,7 @@ async def api_listar_consultas(
     db: Session = Depends(get_db),
 ):
     q = db.query(ConsultaGuardada)
-    if usuario.get("rol") != "super_admin":
+    if not _es_master_admin(usuario):
         if usuario.get("empresa_id"):
             q = q.filter(ConsultaGuardada.empresa_id == usuario["empresa_id"])
         else:
@@ -985,7 +1067,7 @@ async def api_obtener_consulta(
     c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Consulta no encontrada.")
-    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+    if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para ver esta consulta.")
     return {
         "id": c.id,
@@ -1007,7 +1089,7 @@ async def api_eliminar_consulta(
     c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Consulta no encontrada.")
-    if usuario.get("rol") != "super_admin" and c.empresa_id != usuario.get("empresa_id"):
+    if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para eliminar esta consulta.")
     db.delete(c)
     db.commit()
