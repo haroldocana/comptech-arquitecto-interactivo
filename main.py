@@ -1,13 +1,13 @@
 import json
 import os
 import smtplib
-from datetime import datetime
+from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Optional
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -21,7 +21,12 @@ NOTIFY_EMAIL = (os.getenv("NOTIFY_EMAIL") or "haroldocana@comptech.lat").strip()
 MAX_USUARIOS_ADMIN_CLIENTE = 3
 MAX_INFORMES_POR_ORGANIZACION = 60
 
-from ai_engine import SolicitudConsultoria, asesorar_dimensionamiento_ia, generar_propuesta_ia
+from ai_engine import (
+    SolicitudConsultoria,
+    asesorar_dimensionamiento_ia,
+    generar_imagen_nano_banana,
+    generar_propuesta_ia,
+)
 from auth import (
     SESSION_COOKIE_NAME,
     STATE_COOKIE_NAME,
@@ -40,6 +45,8 @@ from models import ConsultaGuardada, Empresa, SessionLocal, SuscripcionPago, Usu
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
+IMAGES_DIR = BASE_DIR / "generated_images"
+IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title=APP_NAME)
 app.add_middleware(
@@ -163,7 +170,7 @@ def _encolar_notificacion_suscripcion(
         f"Plan ID: {plan_id}\n"
         f"Organización (Tenant): {usuario.get('empresa_nombre') or 'N/A'}\n"
         f"Usuario: {usuario.get('email') or 'N/A'}\n"
-        f"Fecha UTC: {datetime.utcnow().isoformat()}\n"
+        f"Fecha UTC: {datetime.now(timezone.utc).isoformat()}\n"
     )
     background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
 
@@ -287,12 +294,17 @@ class PaypalSuscripcionReq(BaseModel):
     plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160)
 
 
+class GenerarImagenConsultaReq(BaseModel):
+    tipo: str = Field(default="arquitectura", pattern="^(arquitectura|flujo)$")
+    prompt_personalizado: Optional[str] = None
+
+
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
     if not fecha_str or not fecha_str.strip():
         return None
     for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"):
         try:
-            return datetime.strptime(fecha_str.strip(), fmt)
+            return datetime.strptime(fecha_str.strip(), fmt).replace(tzinfo=timezone.utc)
         except ValueError:
             continue
     return datetime.fromisoformat(fecha_str.strip())
@@ -384,6 +396,57 @@ def _guardar_consulta_en_bd(
     db.commit()
     db.refresh(registro)
     return registro
+
+
+def _construir_prompt_imagen_desde_consulta(
+    consulta: ConsultaGuardada,
+    prop_dict: dict,
+    tipo: str,
+    prompt_custom: Optional[str],
+) -> str:
+    if prompt_custom and prompt_custom.strip():
+        return prompt_custom.strip()
+
+    arte = prop_dict.get("arte_y_diagramas_specs") or {}
+    if tipo == "flujo" and isinstance(arte, dict) and arte.get("prompt_flujo_espanol"):
+        return str(arte["prompt_flujo_espanol"]).strip()
+    if tipo == "arquitectura" and isinstance(arte, dict) and arte.get("prompt_arquitectura_espanol"):
+        return str(arte["prompt_arquitectura_espanol"]).strip()
+
+    try:
+        sol = json.loads(consulta.solicitud_json or "{}")
+    except Exception:
+        sol = {}
+
+    nube = "Google Cloud"
+    ctx_low = str(sol.get("contexto_cliente") or "").lower()
+    if "aws" in ctx_low:
+        nube = "AWS"
+    elif "azure" in ctx_low:
+        nube = "Azure"
+
+    herramientas = sol.get("soluciones_ciberseguridad_evaluar") or []
+    herr_txt = ", ".join([str(x).strip() for x in herramientas if str(x).strip()]) or consulta.modulo_principal
+
+    if tipo == "flujo":
+        return (
+            f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
+            f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
+            f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
+            f"Muestra paso a paso el flujo operativo de {consulta.modulo_principal} con {herr_txt} "
+            f"desde origen/usuarios, procesamiento, validación/controles y entrega final, "
+            f"con un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
+            f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
+        )
+
+    return (
+        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
+        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
+        f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
+        f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
+        f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herramientas_txt}, "
+        f"conectividad segura, capas de protección y flujo de datos con etiquetas cortas y claras."
+    )
 
 
 @app.get("/health")
@@ -921,7 +984,7 @@ async def api_generar_consultoria(
 ):
     _validar_cuota_informes_o_error(db, usuario)
     try:
-        resultado = generar_propuesta_ia(req, incluir_imagenes=True)
+        resultado = generar_propuesta_ia(req, incluir_imagenes=False)
         guardada = _guardar_consulta_en_bd(
             db=db,
             usuario=usuario,
@@ -959,6 +1022,96 @@ async def api_generar_consultoria(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error al generar consultoría: {exc}") from exc
+
+
+@app.post("/api/consultoria/consultas/{consulta_id}/imagen")
+async def api_generar_imagen_consulta(
+    consulta_id: int,
+    payload: GenerarImagenConsultaReq = Body(default=GenerarImagenConsultaReq()),
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada.")
+    if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No tienes permiso para generar imágenes en esta consulta.")
+
+    try:
+        prop_dict = json.loads(c.propuesta_json or "{}")
+    except Exception:
+        prop_dict = {}
+
+    prompt_usado = _construir_prompt_imagen_desde_consulta(c, prop_dict, payload.tipo, payload.prompt_personalizado)
+    png_bytes = generar_imagen_nano_banana(prompt_usado)
+    if not png_bytes:
+        raise HTTPException(
+            status_code=502,
+            detail="No se pudo generar la imagen con Nano Banana. Revisa IMAGE_GEN_MODEL y GEMINI_API_KEY.",
+        )
+
+    nombre_archivo = f"consulta_{c.id}_{payload.tipo}.png"
+    ruta_archivo = IMAGES_DIR / nombre_archivo
+    ruta_archivo.write_bytes(png_bytes)
+
+    url_descarga = f"/api/consultoria/consultas/{c.id}/imagen/{payload.tipo}.png"
+
+    visuales = prop_dict.get("activos_visuales_patch_v21") or {}
+    if payload.tipo == "flujo":
+        visuales["img_flujo_url"] = url_descarga
+    else:
+        visuales["img_arquitectura_url"] = url_descarga
+    prop_dict["activos_visuales_patch_v21"] = visuales
+
+    bitacora = prop_dict.get("bitacora_imagenes") or []
+    bitacora.append({
+        "fecha_utc": datetime.now(timezone.utc).isoformat(),
+        "usuario_email": usuario.get("email", ""),
+        "tipo": payload.tipo,
+        "archivo": nombre_archivo,
+        "url_descarga": url_descarga,
+        "prompt": prompt_usado,
+    })
+    prop_dict["bitacora_imagenes"] = bitacora
+
+    c.propuesta_json = json.dumps(prop_dict, ensure_ascii=False)
+    db.commit()
+    db.refresh(c)
+
+    return {
+        "generada": True,
+        "consulta_id": c.id,
+        "tipo": payload.tipo,
+        "url_descarga": url_descarga,
+        "bitacora_imagenes": bitacora,
+        "activos_visuales_patch_v21": visuales,
+    }
+
+
+@app.get("/api/consultoria/consultas/{consulta_id}/imagen/{tipo}.png")
+async def api_descargar_imagen_consulta(
+    consulta_id: int,
+    tipo: str,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    if tipo not in ("arquitectura", "flujo"):
+        raise HTTPException(status_code=400, detail="Tipo de imagen inválido.")
+    c = db.query(ConsultaGuardada).filter(ConsultaGuardada.id == consulta_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada.")
+    if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No tienes permiso para descargar esta imagen.")
+
+    ruta_archivo = IMAGES_DIR / f"consulta_{c.id}_{tipo}.png"
+    if not ruta_archivo.exists():
+        raise HTTPException(status_code=404, detail="La imagen aún no ha sido generada para esta consulta.")
+
+    return Response(
+        content=ruta_archivo.read_bytes(),
+        media_type="image/png",
+        headers={"Content-Disposition": f'attachment; filename="{c.cliente_nombre.lower()}-{tipo}.png"'},
+    )
 
 
 @app.post("/api/consultoria/consultas", status_code=201)
