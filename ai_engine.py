@@ -204,7 +204,9 @@ def _sanear_etiqueta_mermaid(texto: str) -> str:
 def _limpiar_texto_latex_simple(texto: str) -> str:
     limpio = re.sub(r"\$+\s*\\rightarrow\s*\$+", " → ", texto or "")
     limpio = limpio.replace("\\rightarrow", "→")
-    return limpio
+    limpio = re.sub(r"\$([^$\n]{1,40})\$", r"\1", limpio)
+    limpio = limpio.replace("~", " ")
+    return " ".join(limpio.split()).strip()
 
 
 def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
@@ -276,6 +278,41 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     return nube, resumen_h
 
 
+def _construir_prompts_desde_informe(
+    req: SolicitudConsultoria,
+    titulo: str,
+    resumen: str,
+    arq_txt: str,
+    ciber_txt: str,
+) -> tuple[str, str]:
+    nube, herramientas_txt = _resumir_herramientas_y_nube(req)
+    modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
+    base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:240])
+    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:160])
+
+    prompt_arq = (
+        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
+        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
+        f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
+        f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
+        f"Proyecto: {modulo_limpio}. Nube: {nube}. Herramientas y alcance: {herramientas_txt}. "
+        f"Contexto clave: {base_resumen}. "
+        f"{('Controles de seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
+        f"Usa etiquetas cortas, claras y legibles en español, sin paréntesis largos."
+    )
+
+    prompt_flujo = (
+        f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
+        f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
+        f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
+        f"Muestra paso a paso el flujo operativo de {modulo_limpio} con {herramientas_txt} "
+        f"desde origen/usuarios, procesamiento, validación/controles y entrega final, "
+        f"con un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
+        f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
+    )
+    return prompt_arq, prompt_flujo
+
+
 def generar_imagen_nano_banana(prompt: str) -> bytes | None:
     client = _get_genai_client()
     modelos_img = list(dict.fromkeys([
@@ -312,25 +349,12 @@ def generar_imagen_nano_banana(prompt: str) -> bytes | None:
 
 
 def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, Any]:
-    nube, herramientas_txt = _resumir_herramientas_y_nube(req)
-    modulo_txt = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
-
-    prompt_flujo = (
-        f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
-        f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
-        f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
-        f"Muestra paso a paso el flujo operativo de {modulo_txt} con {herramientas_txt} "
-        f"desde el origen y usuarios, procesamiento y controles de seguridad por capas, "
-        f"hasta la entrega final, incluyendo un bloque lateral conectado llamado "
-        f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y reentrenamiento."
-    )
-    prompt_arq = (
-        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
-        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
-        f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
-        f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
-        f"Muestra el alcance de {modulo_txt} en {nube} con las herramientas {herramientas_txt}, "
-        f"conectividad segura, capas de protección y flujo de datos con etiquetas cortas y claras."
+    prompt_arq, prompt_flujo = _construir_prompts_desde_informe(
+        req=req,
+        titulo="",
+        resumen=req.contexto_cliente or "",
+        arq_txt="",
+        ciber_txt="",
     )
 
     png_flujo = generar_imagen_nano_banana(prompt_flujo)
@@ -419,6 +443,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     es_no_code = "nivel 1" in (req.nivel_agente_ia or "").lower() or "no-code" in (req.nivel_agente_ia or "").lower()
     es_ciber = "ciberseguridad" in (req.modulo_principal or "").lower() or bool(req.soluciones_ciberseguridad_evaluar)
 
+    titulo_limpio = _limpiar_texto_latex_simple(str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}"))
+    resumen_limpio = _limpiar_texto_latex_simple(str(raw.get("resumen_ejecutivo") or ""))
+    arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
+    ciber_limpio = _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or ""))
     sistemas_txt = _limpiar_texto_latex_simple(str(raw.get("sistemas_agenticos_mlops_y_datos") or ""))
     mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
     mig_txt = (
@@ -485,6 +513,14 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
             })
 
+    prompt_arq_auto, prompt_flujo_auto = _construir_prompts_desde_informe(
+        req=req,
+        titulo=titulo_limpio,
+        resumen=resumen_limpio,
+        arq_txt=arq_limpio,
+        ciber_txt=ciber_limpio,
+    )
+
     nota_gcp = "$0.00 / No aplica consumo GCP" if sin_consumo_gcp else f"${total_cons_h:,.2f} USD ({meses}m)"
     resumen_rubros_consistente = (
         f"{fin3_txt} | Rubro A (Consumo/Licenciamiento): {nota_gcp} · "
@@ -496,16 +532,16 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     return {
         "horizonte_meses": meses,
         "rol_operador": req.rol_operador or "tenant_user",
-        "titulo_propuesta": _limpiar_texto_latex_simple(str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}")),
-        "resumen_ejecutivo": _limpiar_texto_latex_simple(str(raw.get("resumen_ejecutivo") or "")),
+        "titulo_propuesta": titulo_limpio,
+        "resumen_ejecutivo": resumen_limpio,
         "clasificacion_modulo_y_nivel_ia": _limpiar_texto_latex_simple(str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or "")),
         "tarifario_fase0_diagnostico": _limpiar_texto_latex_simple(str(raw.get("tarifario_fase0_diagnostico") or "")),
-        "arquitectura_tecnica_detallada": _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or "")),
-        "esquema_ciberseguridad_aplicado": _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or "")),
+        "arquitectura_tecnica_detallada": arq_limpio,
+        "esquema_ciberseguridad_aplicado": ciber_limpio,
         "proceso_explicativo_implementacion": _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or "")),
         "arquitectura_solucion_detallada": {
-            "diseno_tecnico_alto_y_bajo_nivel": _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or "")),
-            "ciberseguridad_zero_trust_y_cumplimiento": _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or "")),
+            "diseno_tecnico_alto_y_bajo_nivel": arq_limpio,
+            "ciberseguridad_zero_trust_y_cumplimiento": ciber_limpio,
             "sistemas_agenticos_ia_y_mlops": sistemas_txt,
             "procesamiento_datos_y_gobernanza": sistemas_txt,
         },
@@ -548,10 +584,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "img_flujo_url": "",
             "img_arquitectura_url": "",
         },
+        "bitacora_imagenes": [],
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Diagramas tipo canvas/flujo generados sin ASCII y listos para visualización y exportación.",
+            "validacion_autocritica": "Prompts generados automáticamente desde el informe, listos para revisar y generar imagen.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
-            "regla_mejora_sugerida": "Ajustar etiquetas y parámetros al confirmar nube, modelos/stack y volúmenes.",
+            "prompt_arquitectura_espanol": prompt_arq_auto,
+            "prompt_flujo_espanol": prompt_flujo_auto,
+            "regla_mejora_sugerida": "Ajusta el texto del prompt si deseas enfatizar algún componente antes de generar la imagen.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
@@ -565,7 +604,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     }
 
 
-def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = True) -> dict[str, Any]:
+def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = False) -> dict[str, Any]:
     client = _get_genai_client()
     conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
     soluciones_ciber_txt = (
