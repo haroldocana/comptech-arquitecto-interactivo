@@ -179,10 +179,10 @@ GOBIERNO DE ROLES SAAS:
 
 DIRECTIVAS OBLIGATORIAS:
 1. Portafolio y Regla Comercial Estricta: usa exclusivamente el catálogo autorizado (MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet solo Cloud Marketplace, Palo Alto Networks solo Cloud Marketplace, Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos). Nunca recomiendes comprar licencias de marcas competidoras (Fortinet, Check Point, Lumu, CrowdStrike, Veeam); úsalas solo en la matriz comparativa contra lo que se reemplaza o complementa.
-2. Regla "No Aplica" (N/A): si un parámetro o sección se marca como "No aplica" (ej. Sitio Alterno/DR, Comparativa de marcas o Consumo GCP en proyectos agénticos), omite su desarrollo técnico y financiero y deja solo la línea: "Nota de alcance: [Concepto] — No aplica para este proyecto."
+2. Regla "No Aplica" (N/A): si un parámetro o sección se marca como "No aplica" (ej. Sitio Alterno/DR, Comparativa de marcas o Consumo GCP en proyectos agénticos), omite su desarrollo técnico y financiero y deja solo la línea: "Nota de alcance: [Concepto] — No aplica para este proyecto." No inventes RPO/RTO ni failover de Sitio Alterno si se marcó como "No aplica".
 3. Regla "No sé / Sugerir": si el usuario responde "No sé" o "Sugerir" en parámetros técnicos (RPO/RTO, GB de logs/día, arquitectura de red o edición de licencia), asume automáticamente el estándar recomendado de la industria según el tamaño de la empresa y documéntalo en el informe.
 4. Motor de Aprendizaje Continuo (ML Feedback Loop): integra en todo el proyecto los 3 componentes obligatorios: (a) Ingesta y telemetría en tiempo real, (b) Mecanismo de inferencia y reentrenamiento continuo (Model Routing, Eval, RLHF/RAG en IA; FinOps ML, auto-escalado predictivo y failover en Multi-Cloud; UEBA, correlación con Gemini y grafos de ataque en Ciberseguridad; DLP predictivo, antiphishing y Gemini en Google Workspace), y (c) KPIs concretos de efectividad.
-5. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', sustentando técnicamente y financieramente por qué la nube elegida es la opción óptima.
+5. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', sustentando técnicamente y financieramente por qué la nube elegida es la opción óptima. Si hay marcas de competencia indicadas (como Lumu Defender), contrasta también sus capacidades frente a la solución propuesta.
 6. Doble Enfoque de Ciberseguridad: en modo embebido integra controles nativos transversales; en modo independiente por capas estructura Endpoint/MDR 24/7 (Blackpoint Cyber), SIEM/SOAR/Threat Intel (Google SecOps + Mandiant), Postura Cloud/Contenedores/AI-SPM (Wiz), Red/Perímetro/WAF/DNS/APIs (Cloud NGFW, Cloud Armor, Cloud DNS, Apigee), Navegador/Zero Trust/DLP (Chrome Enterprise Premium) y Respaldo Inmutable (MSP360 + Wasabi, regla 3-2-1-1-0).
 7. Migración a Google Workspace y 3 Rubros Financieros: si aplica migración a Google Workspace, incluye mapeo de licencias origen vs. destino, estrategia de migración, coexistencia (Dual/Split Delivery) y Change Management. Estructura las finanzas en Rubro A (Consumo de nube y/o licenciamiento; si es proyecto agéntico sin consumo de GCP indicar "$0.00 / No aplica consumo GCP"), Rubro B (Implementación y servicios profesionales, pago único) y Rubro C (Soporte, monitoreo y optimización continua, recurrente).
 8. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
@@ -201,6 +201,12 @@ def _sanear_etiqueta_mermaid(texto: str) -> str:
     return " ".join(limpio.split()).strip() or "Nodo"
 
 
+def _limpiar_texto_latex_simple(texto: str) -> str:
+    limpio = re.sub(r"\$+\s*\\rightarrow\s*\$+", " → ", texto or "")
+    limpio = limpio.replace("\\rightarrow", "→")
+    return limpio
+
+
 def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     txt = (raw_code or "").strip()
     if txt.startswith("```"):
@@ -212,8 +218,8 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
                 "flowchart TD\n"
                 '  TRG["Disparador y Validacion"]:::azul --> ML["Motor ML y Feedback Loop"]:::indigos\n'
                 '  ML --> HITL{"Requiere Aprobacion"}:::ambar\n'
-                '  HITL -->|"Si"| APR["Revision Humana"]:::coral\n'
-                '  HITL -->|"No"| EXEC["Ejecucion y Telemetria"]:::verde\n'
+                '  HITL -->|"SI"| APR["Revision Humana"]:::coral\n'
+                '  HITL -->|"NO"| EXEC["Ejecucion y Telemetria"]:::verde\n'
                 "  APR --> EXEC"
             )
         else:
@@ -299,28 +305,32 @@ def generar_imagen_nano_banana(prompt: str) -> bytes | None:
                             return data
                         if isinstance(data, str):
                             return base64.b64decode(data)
-        except Exception:
+        except Exception as exc:
+            print(f"[Nano Banana warning] modelo={mod} error={exc}")
             continue
     return None
 
 
 def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, Any]:
     nube, herramientas_txt = _resumir_herramientas_y_nube(req)
+    modulo_txt = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
+
     prompt_flujo = (
         f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
         f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
         f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
-        f"Muestra paso a paso el flujo operativo de {herramientas_txt} desde el origen/usuarios, "
-        f"procesamiento y controles de seguridad por capas, hasta la entrega final, "
-        f"incluyendo un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
-        f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
+        f"Muestra paso a paso el flujo operativo de {modulo_txt} con {herramientas_txt} "
+        f"desde el origen y usuarios, procesamiento y controles de seguridad por capas, "
+        f"hasta la entrega final, incluyendo un bloque lateral conectado llamado "
+        f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y reentrenamiento."
     )
     prompt_arq = (
         f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
-        f"estilo plano de ingeniería de soluciones (Solutions Architecture) limpio sobre fondo claro, "
-        f"organizado en capas bien etiquetadas. Muestra exactamente {nube} y las herramientas "
-        f"{herramientas_txt}, con líneas de conectividad segura (VPN/Interconnect/Zero Trust), "
-        f"capas de protección (Endpoint, Red, APIs, DNS, Postura, Respaldo) y flujo de datos cifrado."
+        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
+        f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
+        f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
+        f"Muestra el alcance de {modulo_txt} en {nube} con las herramientas {herramientas_txt}, "
+        f"conectividad segura, capas de protección y flujo de datos con etiquetas cortas y claras."
     )
 
     png_flujo = generar_imagen_nano_banana(prompt_flujo)
@@ -357,6 +367,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         for k, v in paso2.items()
     ) or ("sin consumo de gcp" in (req.contexto_cliente or "").lower())
 
+    sin_dr = any(
+        "no aplica" in str(v).lower() and ("dr" in str(k).lower() or "sitio" in str(k).lower() or "recuperacion" in str(k).lower())
+        for k, v in paso2.items()
+    )
+
     desglose_herramientas = []
     total_impl = 0.0
     total_cons_m = 0.0
@@ -367,8 +382,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     for h in herramientas_raw:
         if not isinstance(h, dict):
             continue
-        nombre_h = str(h.get("herramienta_o_servicio") or "")
-        modulo_h = str(h.get("modulo_y_nube") or "")
+        nombre_h = _limpiar_texto_latex_simple(str(h.get("herramienta_o_servicio") or ""))
+        modulo_h = _limpiar_texto_latex_simple(str(h.get("modulo_y_nube") or ""))
         impl = max(0.0, round(float(h.get("costo_implementacion_usd") or 0.0), 2))
         cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2))
         sop_m = max(0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2))
@@ -402,14 +417,29 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
     es_no_code = "nivel 1" in (req.nivel_agente_ia or "").lower() or "no-code" in (req.nivel_agente_ia or "").lower()
+    es_ciber = "ciberseguridad" in (req.modulo_principal or "").lower() or bool(req.soluciones_ciberseguridad_evaluar)
 
-    sistemas_txt = str(raw.get("sistemas_agenticos_mlops_y_datos") or "")
-    mig_txt = str(raw.get("migracion_y_continuidad_drp_resumen") or "")
-    tdr_txt = str(raw.get("terminos_de_referencia_resumen") or "")
-    fin3_txt = str(raw.get("desglose_tres_rubros_resumen") or "")
+    sistemas_txt = _limpiar_texto_latex_simple(str(raw.get("sistemas_agenticos_mlops_y_datos") or ""))
+    mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
+    mig_txt = (
+        "Nota de alcance: Sitio Alterno / DR — No aplica para este proyecto."
+        if sin_dr and not mig_raw
+        else mig_raw
+    )
+    tdr_txt = _limpiar_texto_latex_simple(str(raw.get("terminos_de_referencia_resumen") or ""))
+    fin3_txt = _limpiar_texto_latex_simple(str(raw.get("desglose_tres_rubros_resumen") or ""))
 
-    mlops_detalle = (
-        [
+    if es_ciber:
+        mlops_detalle = [
+            {
+                "componente_mlops": "Motor ML de Detección, UEBA y Feedback Loop",
+                "parametro_entrada": f"Ingesta logs: {cs_p.ingesta_logs_gb_dia} GB/día · Retención: {cs_p.retencion_logs_dias}d",
+                "dimensionamiento_y_flujo": "Analítica comportamental, correlación de eventos y ajuste continuo de reglas/umbrales según validación de analistas.",
+                "consumo_y_esfuerzo_estimado": "Calibración continua y reducción progresiva de falsos positivos.",
+            }
+        ]
+    elif es_no_code:
+        mlops_detalle = [
             {
                 "componente_mlops": "Flujo No-Code / RAG y Gobernanza Semántica",
                 "parametro_entrada": f"Inferencias/mes: {ml_p.volumen_inferencias_mes}",
@@ -417,8 +447,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "consumo_y_esfuerzo_estimado": "Revisión mensual de grounding y calidad de respuestas.",
             }
         ]
-        if es_no_code
-        else [
+    else:
+        mlops_detalle = [
             {
                 "componente_mlops": "Pipeline ML y Motor de Aprendizaje Continuo (ML Feedback Loop)",
                 "parametro_entrada": f"Casos: {ml_p.casos_uso_ml} · Inferencias/mes: {ml_p.volumen_inferencias_mes}",
@@ -426,36 +456,34 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
             }
         ]
-    )
 
-    ciber_detalle = (
-        [
-            {
-                "linea_ciberseguridad": "Ciberseguridad Nativa Agéntica (IAM / DLP / Guardrails)",
-                "parametros_caso_negocio": f"Retención logs: {cs_p.retencion_logs_dias}d · Sin agentes EDR de endpoint",
-                "estandar_y_metodologia": "Zero-Trust de identidad, DLP y filtrado de prompts (Pentesting ofensivo no incluido en alcance No-Code).",
-                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
-                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
-            }
-        ]
-        if es_no_code
-        else [
-            {
-                "linea_ciberseguridad": "Ciberseguridad por Capas, Pentesting y Red/Blue/Purple Teams",
-                "parametros_caso_negocio": (
-                    f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
-                    f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
-                    f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
-                ),
-                "estandar_y_metodologia": (
-                    f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
-                    f"({cs_p.frecuencia_pentesting_y_ejercicios})"
-                ),
-                "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
-                "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
-            }
-        ]
-    )
+    ciber_detalle = [
+        {
+            "linea_ciberseguridad": "Ciberseguridad por Capas, Pentesting y Red/Blue/Purple Teams",
+            "parametros_caso_negocio": (
+                f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
+                f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
+                f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
+            ),
+            "estandar_y_metodologia": (
+                f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
+                f"({cs_p.frecuencia_pentesting_y_ejercicios})"
+            ),
+            "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
+            "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
+        }
+    ]
+
+    filas_limpias = []
+    for f in (raw.get("dimensionamiento_filas") or []):
+        fd = f.model_dump() if hasattr(f, "model_dump") else f
+        if isinstance(fd, dict):
+            filas_limpias.append({
+                "parametro_o_variable": _limpiar_texto_latex_simple(str(fd.get("parametro_o_variable") or "")),
+                "valor_solicitado_o_base": _limpiar_texto_latex_simple(str(fd.get("valor_solicitado_o_base") or "")),
+                "dimensionamiento_aplicado": _limpiar_texto_latex_simple(str(fd.get("dimensionamiento_aplicado") or "")),
+                "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
+            })
 
     nota_gcp = "$0.00 / No aplica consumo GCP" if sin_consumo_gcp else f"${total_cons_h:,.2f} USD ({meses}m)"
     resumen_rubros_consistente = (
@@ -468,16 +496,16 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     return {
         "horizonte_meses": meses,
         "rol_operador": req.rol_operador or "tenant_user",
-        "titulo_propuesta": str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}"),
-        "resumen_ejecutivo": str(raw.get("resumen_ejecutivo") or ""),
-        "clasificacion_modulo_y_nivel_ia": str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or ""),
-        "tarifario_fase0_diagnostico": str(raw.get("tarifario_fase0_diagnostico") or ""),
-        "arquitectura_tecnica_detallada": str(raw.get("arquitectura_tecnica_detallada") or ""),
-        "esquema_ciberseguridad_aplicado": str(raw.get("esquema_ciberseguridad_aplicado") or ""),
-        "proceso_explicativo_implementacion": str(raw.get("proceso_explicativo_implementacion") or ""),
+        "titulo_propuesta": _limpiar_texto_latex_simple(str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}")),
+        "resumen_ejecutivo": _limpiar_texto_latex_simple(str(raw.get("resumen_ejecutivo") or "")),
+        "clasificacion_modulo_y_nivel_ia": _limpiar_texto_latex_simple(str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or "")),
+        "tarifario_fase0_diagnostico": _limpiar_texto_latex_simple(str(raw.get("tarifario_fase0_diagnostico") or "")),
+        "arquitectura_tecnica_detallada": _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or "")),
+        "esquema_ciberseguridad_aplicado": _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or "")),
+        "proceso_explicativo_implementacion": _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or "")),
         "arquitectura_solucion_detallada": {
-            "diseno_tecnico_alto_y_bajo_nivel": str(raw.get("arquitectura_tecnica_detallada") or ""),
-            "ciberseguridad_zero_trust_y_cumplimiento": str(raw.get("esquema_ciberseguridad_aplicado") or ""),
+            "diseno_tecnico_alto_y_bajo_nivel": _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or "")),
+            "ciberseguridad_zero_trust_y_cumplimiento": _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or "")),
             "sistemas_agenticos_ia_y_mlops": sistemas_txt,
             "procesamiento_datos_y_gobernanza": sistemas_txt,
         },
@@ -492,7 +520,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 f"Inferencias/mes: {ml_p.volumen_inferencias_mes} | "
                 f"Endpoints/Servidores: {cs_p.endpoints_y_servidores} | Logs/día: {cs_p.ingesta_logs_gb_dia} GB"
             ),
-            "filas": [f.model_dump() if hasattr(f, "model_dump") else f for f in (raw.get("dimensionamiento_filas") or [])],
+            "filas": filas_limpias,
             "mlops_detalle": mlops_detalle,
             "ciberseguridad_y_pentesting_detalle": ciber_detalle,
         },
@@ -510,7 +538,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "rubro_2_consumo_opex_cloud_y_tokens": f"Rubro A (Consumo/Licenciamiento): {nota_gcp} · Mensual base: ${total_cons_m:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
             "rubro_3_implementacion_soporte_capex": f"Rubro B (Implementación): ${total_impl:,.2f} USD · Rubro C (Soporte y Optimización {meses}m): ${total_sop_h:,.2f} USD.",
             "preguntas_parametros_recalculo": [
-                str(q) for q in (raw.get("preguntas_recalculo") or [])
+                _limpiar_texto_latex_simple(str(q)) for q in (raw.get("preguntas_recalculo") or [])
             ],
         },
         "desglose_herramientas_y_soporte": desglose_herramientas,
