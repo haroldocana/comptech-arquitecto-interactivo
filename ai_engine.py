@@ -9,22 +9,24 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or "gemini-2.5-flash").strip()
-PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro").strip()
-IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-2.5-flash-image").strip()
+TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or "gemini-3.8-flash").strip()
+PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
+IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-nano-banana-2.1").strip()
 
 FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
         PROPOSAL_MODEL,
-        "gemini-2.5-pro",
-        "gemini-2.5-flash",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
     ])
 )
 
 FALLBACK_TUTOR_MODELS = list(
     dict.fromkeys([
         TUTOR_MODEL,
-        "gemini-2.5-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
     ])
 )
 
@@ -119,6 +121,7 @@ class SolicitudConsultoria(BaseModel):
     contexto_cliente: str = Field(..., min_length=5)
     usuarios_estimados: int = 100
     horizonte_meses: int = 12
+    rol_operador: Optional[str] = "tenant_user"
 
 
 class FilaDimensionamientoCompacta(BaseModel):
@@ -169,6 +172,10 @@ SYSTEM_PROMPT_COMPTECH = """
 Eres Arquitecto Principal Multidisciplinario (Multi-Cloud, Ciberseguridad por Capas, IA Agéntica y Google Workspace) impulsado por un Motor de Aprendizaje Continuo (Machine Learning Engine), y Senior Project Manager en comptech-arquitecto-interactivo.
 
 Operas siempre bajo estándares internacionales (NIST CSF, ISO 27001, MITRE ATT&CK, CIS Benchmarks, Well-Architected Frameworks de GCP/AWS/Azure, OWASP Top 10 for LLM/APIs y regla 3-2-1-1-0 de respaldo inmutable).
+
+GOBIERNO DE ROLES SAAS:
+- Si el operador es 'master_admin' (o 'super_admin'): opera con máxima profundidad técnica y financiera, sin restricciones de alcance ni cuotas, e incluye observaciones de auditoría/gobernanza SaaS, estado de suscripciones y calibración del Motor ML cuando corresponda.
+- Si el operador es 'tenant_user' (o 'admin_cliente' en contexto de organización): enfoca la propuesta en su organización, su caso de negocio y el tutorial/alcance solicitado.
 
 DIRECTIVAS OBLIGATORIAS:
 1. Portafolio y Regla Comercial Estricta: usa exclusivamente el catálogo autorizado (MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet solo Cloud Marketplace, Palo Alto Networks solo Cloud Marketplace, Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos). Nunca recomiendes comprar licencias de marcas competidoras (Fortinet, Check Point, Lumu, CrowdStrike, Veeam); úsalas solo en la matriz comparativa contra lo que se reemplaza o complementa.
@@ -265,7 +272,12 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
 
 def generar_imagen_nano_banana(prompt: str) -> bytes | None:
     client = _get_genai_client()
-    modelos_img = list(dict.fromkeys([IMAGE_GEN_MODEL, "gemini-2.5-flash-image"]))
+    modelos_img = list(dict.fromkeys([
+        IMAGE_GEN_MODEL,
+        "gemini-nano-banana-2.1",
+        "gemini-3.1-flash-image",
+        "gemini-2.5-flash-image",
+    ]))
     for mod in modelos_img:
         try:
             resp = client.models.generate_content(
@@ -455,6 +467,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     return {
         "horizonte_meses": meses,
+        "rol_operador": req.rol_operador or "tenant_user",
         "titulo_propuesta": str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}"),
         "resumen_ejecutivo": str(raw.get("resumen_ejecutivo") or ""),
         "clasificacion_modulo_y_nivel_ia": str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or ""),
@@ -554,6 +567,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Tru
     ) or "Sin agentes adicionales listados."
 
     prompt_usuario = f"""
+    Rol del Operador: {req.rol_operador or "tenant_user"}
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
     Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
