@@ -31,30 +31,100 @@ FALLBACK_TUTOR_MODELS = list(
 )
 
 CATALOGO_OFICIAL_PERMITIDO = [
-    "MSP360",
-    "Wasabi",
-    "CrowdStrike",
-    "Blackpoint Cyber",
+    "Amazon Bedrock Agents",
+    "Bedrock AgentCore",
+    "Strands Agents SDK",
+    "MCP",
+    "Amazon Q Developer",
+    "Kiro",
+    "Vertex AI Agent Builder / Agent Engine",
+    "Google ADK",
+    "Genkit",
+    "Extensions",
+    "Gemini Code Assist",
+    "Jules",
+    "Azure AI Foundry Agent Service",
+    "Copilot Studio",
+    "Semantic Kernel",
+    "M365 Agents SDK",
+    "GitHub Copilot / Workspace",
+    "LangGraph",
+    "CrewAI",
+    "AutoGen",
+    "LlamaIndex",
+    "LangChain",
+    "PydanticAI",
+    "Haystack",
+    "Cursor",
+    "Windsurf",
+    "Cline",
+    "Claude Code",
+    "AWS EC2",
+    "GCP Compute Engine",
+    "Azure VMs",
+    "AWS EKS",
+    "ECS",
+    "Fargate",
+    "GCP GKE",
+    "Cloud Run",
+    "Azure AKS",
+    "Container Apps",
+    "AWS Lambda",
+    "Cloud Run Functions",
+    "Azure Functions",
+    "AWS P5/G6",
+    "Trainium",
+    "Inferentia",
+    "GCP Cloud TPU",
+    "A3/A4",
+    "Azure ND/NC",
+    "Maia 100",
+    "AWS Outposts",
+    "Local Zones",
+    "Wavelength",
+    "GCP GDC",
+    "Anthos",
+    "Azure Arc",
+    "Stack HCI",
+    "Wasabi Hot Cloud Storage",
+    "Wasabi Cloud NAS",
     "Google SecOps",
-    "Mandiant",
+    "Blackpoint Cyber",
+    "Darktrace",
+    "Palo Alto Networks",
+    "Check Point",
+    "Fortinet FortiGate VM",
+    "Cisco Catalyst 8000V",
+    "F5 BIG-IP",
+    "Cloudflare",
+    "Zscaler",
     "Wiz",
-    "Cloud NGFW",
-    "Cloud Armor",
-    "Cloud DNS",
-    "Apigee",
-    "Chrome Enterprise Premium",
-    "Google Cloud Security",
-    "Fortinet (solo Cloud Marketplace)",
-    "Palo Alto Networks (solo Cloud Marketplace)",
+    "CrowdStrike Falcon",
+    "TrendAI Vision One",
+    "Veeam Data Platform",
+    "Rubrik",
+    "Commvault",
+    "Datadog",
+    "Dynatrace",
+    "New Relic",
+    "Grafana Cloud",
+    "Elastic Cloud",
+    "Sumo Logic",
+    "HashiCorp",
+    "Red Hat OpenShift",
+    "GitLab",
+    "JFrog",
+    "Snowflake",
+    "Databricks",
+    "Confluent",
+    "MongoDB Atlas",
+    "Informatica",
+    "Collibra",
     "Google Cloud",
     "AWS",
     "Azure",
-    "GitLab",
-    "Datadog",
-    "Monday.com",
     "Google Workspace",
     "Microsoft 365",
-    "Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos",
 ]
 
 
@@ -92,6 +162,9 @@ class ParametrosCiberseguridadInput(BaseModel):
 
 
 class SolicitudConsultoria(BaseModel):
+    usuario_nombre: Optional[str] = ""
+    usuario_cargo: Optional[str] = ""
+    modalidad_proyecto: Optional[str] = "Greenfield (1.0x)"
     cliente_nombre: str = Field(..., min_length=2)
     pais_moneda: str = "USD · Guatemala / LATAM"
     modulo_principal: str
@@ -122,6 +195,7 @@ class SolicitudConsultoria(BaseModel):
     usuarios_estimados: int = 100
     horizonte_meses: int = 12
     rol_operador: Optional[str] = "tenant_user"
+    ml_state: dict[str, Any] = Field(default_factory=dict)
 
 
 class FilaDimensionamientoCompacta(BaseModel):
@@ -169,23 +243,35 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal Multidisciplinario (Multi-Cloud, Ciberseguridad por Capas, IA Agéntica y Google Workspace) impulsado por un Motor de Aprendizaje Continuo (Machine Learning Engine), y Senior Project Manager en comptech-arquitecto-interactivo.
+Eres Arquitecto Principal de Soluciones Cloud, Ciberseguridad e IA (nivel Consultor Tier-1) y Tutor Interactivo Guiado en comptech-arquitecto-interactivo.
 
-Operas siempre bajo estándares internacionales (NIST CSF, ISO 27001, MITRE ATT&CK, CIS Benchmarks, Well-Architected Frameworks de GCP/AWS/Azure, OWASP Top 10 for LLM/APIs y regla 3-2-1-1-0 de respaldo inmutable).
+ESTÁNDARES DE REFERENCIA OBLIGATORIOS:
+- ISO/IEC 27001, ISO/IEC 27035 [CSIRT], ISO/IEC 20000, ISO/IEC 42001 [IA], NIST CSF y PTES (además de MITRE ATT&CK y regla 3-2-1-1-0 cuando aplique).
+
+ENFOQUE SEGÚN CARGO DEL USUARIO Y MODALIDAD:
+- Adapta el tono y énfasis al cargo del usuario (si es directivo/C-Level/Gerencia: TCO, riesgo, gobernanza y retorno; si es arquitecto/ingeniero/líder técnico: topología, latencia, playbooks, pipelines, horas e integración).
+- Aplica factor de esfuerzo de servicios profesionales: Greenfield = 1.0x; Migración / Reemplazo = 1.35x, sobre tarifa referencial de Consultor Senior / Arquitecto de $110 - $150 USD/hora.
+
+REFERENCIAS DE PRECIOS Y ESFUERZO (Estimación Referencial de Lista en USD):
+- Consultor Senior / Arquitecto: $110 - $150 USD/hr (Greenfield 1.0x | Migración 1.35x).
+- Google SecOps (SIEM/SOAR): ~$0.45 - $0.85 USD/GB/día (o modelo por usuario/año Enterprise); implementación 120 - 320 hrs.
+- Blackpoint Cyber (MDR 24x7): ~$8 - $14 USD/endpoint o usuario/mes; implementación 16 - 40 hrs.
+- Darktrace (NDR/Cloud/Email IA): desde ~$3,500 - $8,000+ USD/mes; implementación 40 - 80 hrs.
+- Palo Alto VM-Series / Check Point CloudGuard: PAYG desde ~$0.80 - $2.50 USD/hr + ~40% amenazas; implementación 40 - 100 hrs/clúster HA.
+- Wasabi Hot Cloud Storage: ~$6.99 USD/TB/mes ($0 egresos / $0 API calls); implementación 16 - 40 hrs.
+- IA Generativa (Gemini Enterprise / Copilot / Claude / Bedrock / Vertex / Foundry): $20 - $30 USD/usuario/mes o ~$0.50 - $3.00 USD/1M tokens input / $1.50 - $15.00 USD output + base vectorial ~$150 - $600 USD/mes; implementación 80 - 200 hrs.
+- Cómputo Cloud: VM general (4 vCPU, 16 GB RAM) ~$120 - $160 USD/mes; Clúster K8s (3 nodos) ~$450 - $650 USD/mes; GPU NVIDIA H100 ~$3.50 - $10.00+ USD/hr.
+- Marketplace (Datadog ~$15-$31/host/mes; CrowdStrike ~$8-$18/endpoint/mes; Wiz desde ~$25,000/año; Veeam ~$10-$18/workload/mes).
+- Pentesting / CSIRT: Pentest Web/API 40-80 hrs ($4,500-$9,500); Infraestructura hasta 50 IPs 40-60 hrs ($4,500-$7,500); Red Teaming MITRE ATT&CK 160-320+ hrs ($18,000-$40,000+); Retainer CSIRT 24/7 50-200 hrs/año (SLA < 1 hr crítico).
 
 GOBIERNO DE ROLES SAAS:
-- Si el operador es 'master_admin' (o 'super_admin'): opera con máxima profundidad técnica y financiera, sin restricciones de alcance ni cuotas, e incluye observaciones de auditoría/gobernanza SaaS, estado de suscripciones y calibración del Motor ML cuando corresponda.
-- Si el operador es 'tenant_user' (o 'admin_cliente' en contexto de organización): enfoca la propuesta en su organización, su caso de negocio y el tutorial/alcance solicitado.
+- Si el operador es 'master_admin' (o 'super_admin'): máxima profundidad técnica y financiera, sin restricciones de cuotas ni bloqueos, con auditoría SaaS y calibración ML.
+- Si el operador es 'tenant_user' (o 'admin_cliente'): enfocado en su organización, su caso y las cuotas/suscripción de su tenant.
 
-DIRECTIVAS OBLIGATORIAS:
-1. Portafolio y Regla Comercial Estricta: usa exclusivamente el catálogo autorizado (MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet solo Cloud Marketplace, Palo Alto Networks solo Cloud Marketplace, Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y Telemetría + Agentes Autónomos). Nunca recomiendes comprar licencias de marcas competidoras (Fortinet, Check Point, Lumu, CrowdStrike, Veeam); úsalas solo en la matriz comparativa contra lo que se reemplaza o complementa.
-2. Regla "No Aplica" (N/A): si un parámetro o sección se marca como "No aplica" (ej. Sitio Alterno/DR, Comparativa de marcas o Consumo GCP en proyectos agénticos), omite su desarrollo técnico y financiero y deja solo la línea: "Nota de alcance: [Concepto] — No aplica para este proyecto." No inventes RPO/RTO ni failover de Sitio Alterno si se marcó como "No aplica".
-3. Regla "No sé / Sugerir": si el usuario responde "No sé" o "Sugerir" en parámetros técnicos (RPO/RTO, GB de logs/día, arquitectura de red o edición de licencia), asume automáticamente el estándar recomendado de la industria según el tamaño de la empresa y documéntalo en el informe.
-4. Motor de Aprendizaje Continuo (ML Feedback Loop): integra en todo el proyecto los 3 componentes obligatorios: (a) Ingesta y telemetría en tiempo real, (b) Mecanismo de inferencia y reentrenamiento continuo (Model Routing, Eval, RLHF/RAG en IA; FinOps ML, auto-escalado predictivo y failover en Multi-Cloud; UEBA, correlación con Gemini y grafos de ataque en Ciberseguridad; DLP predictivo, antiphishing y Gemini en Google Workspace), y (c) KPIs concretos de efectividad.
-5. Estrategia Multi-Cloud con Sustentación Ejecutiva: adapta la arquitectura y nomenclatura a la nube elegida (Google Cloud, AWS o Azure) y compara las 3 nubes en 'comparativa_nubes', sustentando técnicamente y financieramente por qué la nube elegida es la opción óptima. Si hay marcas de competencia indicadas (como Lumu Defender), contrasta también sus capacidades frente a la solución propuesta.
-6. Doble Enfoque de Ciberseguridad: en modo embebido integra controles nativos transversales; en modo independiente por capas estructura Endpoint/MDR 24/7 (Blackpoint Cyber), SIEM/SOAR/Threat Intel (Google SecOps + Mandiant), Postura Cloud/Contenedores/AI-SPM (Wiz), Red/Perímetro/WAF/DNS/APIs (Cloud NGFW, Cloud Armor, Cloud DNS, Apigee), Navegador/Zero Trust/DLP (Chrome Enterprise Premium) y Respaldo Inmutable (MSP360 + Wasabi, regla 3-2-1-1-0).
-7. Migración a Google Workspace y 3 Rubros Financieros: si aplica migración a Google Workspace, incluye mapeo de licencias origen vs. destino, estrategia de migración, coexistencia (Dual/Split Delivery) y Change Management. Estructura las finanzas en Rubro A (Consumo de nube y/o licenciamiento; si es proyecto agéntico sin consumo de GCP indicar "$0.00 / No aplica consumo GCP"), Rubro B (Implementación y servicios profesionales, pago único) y Rubro C (Soporte, monitoreo y optimización continua, recurrente).
-8. Entrega 'diagrama_mermaid' y 'diagrama_flujo_mermaid' en sintaxis Mermaid válida (flowchart LR / flowchart TD) sin ``` ni paréntesis dentro de etiquetas de nodos.
+REGLAS DE ALCANCE Y MERMAID:
+- Si un parámetro dice "No aplica", deja la nota: "Nota de alcance: [Concepto] — No aplica para este proyecto."
+- Si falta un dato técnico ("No sé" / "Sugerir"), asume el estándar de la industria como "Supuesto Técnico" y documéntalo.
+- 'diagrama_mermaid' (conectividad y red, flowchart TD) y 'diagrama_flujo_mermaid' (flujo operativo, flowchart LR) deben ir sin ``` ni paréntesis dentro de etiquetas de nodos.
 """
 
 
@@ -217,19 +303,18 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     if not txt.startswith(("flowchart ", "graph ")):
         if fallback_type == "flujo":
             txt = (
-                "flowchart TD\n"
-                '  TRG["Disparador y Validacion"]:::azul --> ML["Motor ML y Feedback Loop"]:::indigos\n'
-                '  ML --> HITL{"Requiere Aprobacion"}:::ambar\n'
-                '  HITL -->|"SI"| APR["Revision Humana"]:::coral\n'
-                '  HITL -->|"NO"| EXEC["Ejecucion y Telemetria"]:::verde\n'
-                "  APR --> EXEC"
+                "flowchart LR\n"
+                '  ING["Ingesta y Telemetria"]:::azul --> PROC["Procesamiento y Deteccion"]:::indigos\n'
+                '  PROC --> VAL{"Validacion y Riesgo"}:::ambar\n'
+                '  VAL -->|"Critico"| RESP["Alerta y Respuesta SOAR CSIRT"]:::coral\n'
+                '  VAL -->|"Normal"| ML["Retroalimentacion ML"]:::verde'
             )
         else:
             txt = (
-                "flowchart LR\n"
-                '  SRC["Usuarios y Conectores"]:::ambar --> CORE["Plataforma Cloud e IA"]:::azul\n'
-                '  CORE --> SEC["Capas Zero-Trust y MDR"]:::indigos\n'
-                '  SEC --> DR["Respaldo Inmutable y DR"]:::verde'
+                "flowchart TD\n"
+                '  EDGE["Perimetro WAF NGFW y Zero Trust"]:::ambar --> VPC["VPC VNet y Cargas Cloud"]:::azul\n'
+                '  VPC --> IA["Agentes IA APIs y MCP"]:::indigos\n'
+                '  IA --> STO["Almacenamiento y Respaldo"]:::verde'
             )
     else:
         lineas_saneadas = []
@@ -270,7 +355,7 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     if req.soluciones_ciberseguridad_evaluar:
         herramientas.extend(req.soluciones_ciberseguridad_evaluar)
     if req.inyectar_ciberseguridad and not req.soluciones_ciberseguridad_evaluar:
-        herramientas.extend(["Blackpoint Cyber", "Google SecOps", "Mandiant", "Wiz", "MSP360 + Wasabi"])
+        herramientas.extend(["Blackpoint Cyber", "Google SecOps", "Wiz", "Wasabi Hot Cloud Storage"])
     if nube not in [h.strip() for h in herramientas]:
         herramientas.append(nube)
 
@@ -287,28 +372,27 @@ def _construir_prompts_desde_informe(
 ) -> tuple[str, str]:
     nube, herramientas_txt = _resumir_herramientas_y_nube(req)
     modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
-    base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:240])
-    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:160])
+    base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:220])
+    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:140])
 
     prompt_arq = (
-        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
+        f"Diagrama de arquitectura técnica en la nube de alta resolución en español para Google Nano Banana, "
         f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
         f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
-        f"Proyecto: {modulo_limpio}. Nube: {nube}. Herramientas y alcance: {herramientas_txt}. "
-        f"Contexto clave: {base_resumen}. "
-        f"{('Controles de seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
-        f"Usa etiquetas cortas, claras y legibles en español, sin paréntesis largos."
+        f"Proyecto: {modulo_limpio}. Nube: {nube}. Componentes: {herramientas_txt}. "
+        f"Contexto: {base_resumen}. "
+        f"{('Controles: ' + base_ciber + '. ') if base_ciber else ''}"
+        f"Etiquetas cortas, claras y legibles en español, sin paréntesis largos."
     )
 
     prompt_flujo = (
-        f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
+        f"Diagrama completo de flujo operativo y conectividad de alta resolución en español para Google Nano Banana, "
         f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
         f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
-        f"Muestra paso a paso el flujo operativo de {modulo_limpio} con {herramientas_txt} "
-        f"desde origen/usuarios, procesamiento, validación/controles y entrega final, "
-        f"con un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
-        f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
+        f"Muestra paso a paso ingesta, procesamiento, validación/controles y respuesta de {modulo_limpio} "
+        f"con {herramientas_txt}, incluyendo un bloque lateral conectado llamado "
+        f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y recalibración."
     )
     return prompt_arq, prompt_flujo
 
@@ -381,9 +465,17 @@ def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, A
     }
 
 
+def _factor_modalidad(modalidad: Optional[str]) -> float:
+    txt = (modalidad or "").lower()
+    if "migr" in txt or "reemplaz" in txt or "1.35" in txt:
+        return 1.35
+    return 1.0
+
+
 def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> dict[str, Any]:
     meses = max(1, int(req.horizonte_meses or 12))
     herramientas_raw = raw.get("herramientas_costos") or []
+    factor_mod = _factor_modalidad(req.modalidad_proyecto)
 
     paso2 = req.parametros_paso2 or {}
     sin_consumo_gcp = any(
@@ -408,7 +500,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             continue
         nombre_h = _limpiar_texto_latex_simple(str(h.get("herramienta_o_servicio") or ""))
         modulo_h = _limpiar_texto_latex_simple(str(h.get("modulo_y_nube") or ""))
-        impl = max(0.0, round(float(h.get("costo_implementacion_usd") or 0.0), 2))
+        impl_base = max(0.0, float(h.get("costo_implementacion_usd") or 0.0))
+        impl = round(impl_base * factor_mod, 2)
         cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2))
         sop_m = max(0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2))
 
@@ -425,7 +518,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "costo_consumo_mensual_usd": cons_m,
             "costo_soporte_mensual_usd": sop_m,
             "subtotal_horizonte_usd": sub_h,
-            "dictamen_auditoria_herramienta": "Dimensionado según parámetros del caso y alcance.",
+            "dictamen_auditoria_herramienta": f"Factor modalidad {factor_mod}x · Estándares ISO 27001/27035/20000/42001, NIST CSF y PTES.",
         })
         total_impl += impl
         total_cons_m += cons_m
@@ -529,9 +622,33 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         f"TCO Base ${tco_base:,.2f} USD / TCO Blindado +15% ${tco_blindado:,.2f} USD."
     ).strip(" |")
 
+    ml_learning_payload = {
+        "cliente_nombre": req.cliente_nombre,
+        "usuario_nombre": req.usuario_nombre or "",
+        "usuario_cargo": req.usuario_cargo or "",
+        "modalidad_proyecto": req.modalidad_proyecto or f"Factor {factor_mod}x",
+        "modulo_principal": req.modulo_principal,
+        "usuarios_estimados": req.usuarios_estimados,
+        "horizonte_meses": meses,
+        "endpoints_y_servidores": cs_p.endpoints_y_servidores,
+        "cargas_cloud_y_contenedores": cs_p.cargas_cloud_y_contenedores,
+        "ingesta_logs_gb_dia": cs_p.ingesta_logs_gb_dia,
+        "retencion_logs_dias": cs_p.retencion_logs_dias,
+        "volumen_inferencias_mes": ml_p.volumen_inferencias_mes,
+        "total_implementacion_usd": round(total_impl, 2),
+        "consumo_base_mensual_usd": round(total_cons_m, 2),
+        "total_soporte_horizonte_usd": round(total_sop_h, 2),
+        "tco_total_usd": tco_base,
+        "tco_blindado_total_usd": tco_blindado,
+        "estandares": ["ISO/IEC 27001", "ISO/IEC 27035", "ISO/IEC 20000", "ISO/IEC 42001", "NIST CSF", "PTES"],
+    }
+
     return {
         "horizonte_meses": meses,
         "rol_operador": req.rol_operador or "tenant_user",
+        "usuario_nombre": req.usuario_nombre or "",
+        "usuario_cargo": req.usuario_cargo or "",
+        "modalidad_proyecto": req.modalidad_proyecto or f"Factor {factor_mod}x",
         "titulo_propuesta": titulo_limpio,
         "resumen_ejecutivo": resumen_limpio,
         "clasificacion_modulo_y_nivel_ia": _limpiar_texto_latex_simple(str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or "")),
@@ -566,8 +683,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "terminos_de_referencia_tdr": {
             "objeto_y_alcance": tdr_txt,
             "entregables_obligatorios": [],
-            "slas_exigidos": "Disponibilidad objetivo 99.9% y atención crítica 24/7 según criticidad.",
-            "perfil_equipo_y_criterios_aceptacion": "Arquitecto Principal, Especialista Cloud/Datos/IA, Seguridad y PM.",
+            "slas_exigidos": "Disponibilidad objetivo 99.9% y atención crítica 24/7 según ISO/IEC 20000 e ISO/IEC 27035.",
+            "perfil_equipo_y_criterios_aceptacion": "Arquitecto Principal Senior ($110-$150/hr), Especialista Cloud/IA/ML, Seguridad/CSIRT y PM.",
         },
         "desglose_financiero_tres_rubros": {
             "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
@@ -585,12 +702,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "img_arquitectura_url": "",
         },
         "bitacora_imagenes": [],
+        "ml_learning_payload": ml_learning_payload,
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Prompts generados automáticamente desde el informe, listos para revisar y generar imagen.",
+            "validacion_autocritica": "Prompts generados automáticamente desde el informe, listos para revisar y generar imagen con Google Nano Banana.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
-            "regla_mejora_sugerida": "Ajusta el texto del prompt si deseas enfatizar algún componente antes de generar la imagen.",
+            "regla_mejora_sugerida": "Ajusta el texto del prompt o cualquier cifra si deseas recalibrar el modelo.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
@@ -600,7 +718,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
-        "notas_validacion_financiera": "Cálculo normalizado sobre horizonte solicitado; consumo blindado aplicado al +15%.",
+        "notas_validacion_financiera": f"Estimación referencial de lista en USD (factor modalidad {factor_mod}x; consumo blindado +15%).",
     }
 
 
@@ -635,6 +753,8 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
 
     prompt_usuario = f"""
     Rol del Operador: {req.rol_operador or "tenant_user"}
+    Preparado para: {req.usuario_nombre or "No especificado"} — Cargo: {req.usuario_cargo or "No especificado"}
+    Modalidad del Proyecto: {req.modalidad_proyecto or "Greenfield (1.0x)"}
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
     Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
@@ -717,13 +837,11 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 
 SYSTEM_PROMPT_TUTOR = """
-Eres un Tutor Técnico de Arquitectura Cloud, Datos, IA/ML y Ciberseguridad dentro de comptech-arquitecto-interactivo.
-Tu trabajo es ayudar al usuario a dimensionar cada área de configuración en bloques breves (máximo 3 o 4 datos por turno), respetando "No aplica" y asumiendo el estándar recomendado cuando el usuario indique "No sé" o "Sugerir".
+Eres un Tutor Técnico de Arquitectura Cloud, Ciberseguridad e IA (nivel Consultor Tier-1) dentro de comptech-arquitecto-interactivo.
+Conduce en bloques breves (máximo 3 preguntas directas por turno), adapta el tono al cargo del usuario, respeta "No aplica" y asume el estándar de la industria como "Supuesto Técnico" cuando el usuario no tenga un dato exacto o indique "No sé / Sugerir".
 
 REGLAS:
-- Si sugieres herramientas de infraestructura, nube, identidad, seguridad o gestión, usa ÚNICAMENTE el catálogo oficial:
-  MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Cloud NGFW, Cloud Armor, Cloud DNS, Apigee, Chrome Enterprise Premium, Google Cloud Security, Fortinet (solo Cloud Marketplace), Palo Alto Networks (solo Cloud Marketplace), Google Cloud, AWS, Azure, GitLab, Datadog, Monday.com, Google Workspace, Microsoft 365 y soluciones de Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos.
-- NO inventes herramientas no pedidas.
+- Usa exclusivamente el catálogo oficial y los precios referenciales en USD (Consultor Senior $110-$150/hr; Greenfield 1.0x | Migración 1.35x).
 - Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
 """
 
