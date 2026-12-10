@@ -45,7 +45,7 @@
       z-index: 30;
     }
     .header-inner {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -100,15 +100,15 @@
     .btn-primary-lg:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .main-grid {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 22px auto 0;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(340px, 5fr) minmax(420px, 7fr);
+      grid-template-columns: minmax(350px, 5fr) minmax(440px, 7fr);
       gap: 24px;
       align-items: start;
     }
-    @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1020px) { .main-grid { grid-template-columns: 1fr; } }
 
     .panel {
       background: var(--bg-card);
@@ -131,7 +131,7 @@
     .kicker {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.04em; color: var(--accent-indigo);
-      border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 8px;
     }
     h2 { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: var(--text-main); }
     h3 {
@@ -166,6 +166,18 @@
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
       border: 1px solid #fecdd3; border-radius: 10px; background: #fff1f2;
       color: #881337; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
+    }
+
+    .form-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: #f1f5f9; padding: 5px; border-radius: 12px; margin-bottom: 14px;
+    }
+    .form-tab-btn {
+      border: 0; background: transparent; color: #475569; font-weight: 700;
+      font-size: 11.5px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
+    }
+    .form-tab-btn.active {
+      background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
     .sub-box {
@@ -275,6 +287,14 @@
       background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;
       padding: 12px; margin-top: 12px; text-align: center;
     }
+
+    details.ml-details summary {
+      cursor: pointer; font-weight: 700; font-size: 12px; color: #334155;
+    }
+    details.ml-details pre {
+      margin: 8px 0 0; padding: 10px; background: #0f172a; color: #e2e8f0;
+      border-radius: 8px; overflow-x: auto; font-size: 11px;
+    }
   </style>
 </head>
 <body>
@@ -283,7 +303,7 @@
       <div class="brand">
         <div class="brand-logo">C</div>
         <div>
-          <div class="brand-title">comptech-arquitecto-interactivo · Consultoría Interactiva</div>
+          <div class="brand-title">comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</div>
           <div class="brand-sub" id="sesionInfo">Verificando sesión (Google / Microsoft ID)...</div>
         </div>
       </div>
@@ -302,32 +322,8 @@
   <main class="main-grid">
     <section class="panel theme-indigo">
       <div class="form-group">
-        <div class="kicker">Asistente Paso 1 → Paso 2 y Parámetros</div>
+        <div class="kicker">Estudio Guiado · ISO 27001 / 27035 / 20000 / 42001 / NIST CSF / PTES</div>
         <h2>Configuración de Consultoría</h2>
-      </div>
-
-      <div id="asistenteGuiadoBox" class="sub-box sub-guide">
-        <span class="step-badge">PASO 1 · Selección de Módulo</span>
-        <div class="font-bold" style="margin-bottom:6px;">¿Qué tipo de proyecto o consultoría estructurarás hoy?</div>
-        <select id="paso1_modulo" onchange="seleccionarPaso1Modulo()">
-          <option value="Módulo 1: IA & Plataformas Agénticas">[Módulo 1: IA & Plataformas Agénticas]</option>
-          <option value="Módulo 2: Infraestructura Cloud & DR">[Módulo 2: Infraestructura Cloud & DR]</option>
-          <option value="Módulo 3: Ciberseguridad & Respaldo Inmutable">[Módulo 3: Ciberseguridad & Respaldo Inmutable]</option>
-          <option value="Módulo 4: Migración a Google Workspace">[Módulo 4: Migración a Google Workspace]</option>
-          <option value="Módulo 5: Proyecto Híbrido / Integral">[Módulo 5: Proyecto Híbrido / Integral]</option>
-        </select>
-
-        <div id="paso2Box" style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;">
-          <span class="step-badge" style="background:#0284c7;">PASO 2 · Parámetros Dinámicos</span>
-          <div style="font-size:11.5px;color:#334155;margin-bottom:6px;">
-            Completa solo lo que aplique. Si un punto no aplica, haz clic en <b>No aplica</b> o escribe <b>No aplica</b>.
-          </div>
-          <div id="paso2CamposDinamicos"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-blue" onclick="aplicarPaso2AFormulario()">Sincronizar al Formulario</button>
-            <button type="button" class="btn btn-emerald" onclick="aplicarYGenerarDesdePaso2()">Aplicar y Generar Informe</button>
-          </div>
-        </div>
       </div>
 
       <form id="formConsultoria">
@@ -342,219 +338,275 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="field-label" for="modulo_principal">Módulo Principal</label>
-          <select id="modulo_principal" onchange="renderizarParametrosPorModulo()">
-            <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
-            <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
-            <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
-            <option value="Módulo 4: DevOps y Automatización">Módulo 4: DevOps y Automatización</option>
-            <option value="Módulo 5: Ciberseguridad">Módulo 5: Ciberseguridad</option>
-            <option value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos">Módulo 6: Licitaciones, Comparativas y TDR Técnicos</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="field-label" for="forma_conexion_identidad">Forma de Conexión e Identidad (Red & Suites)</label>
-          <select id="forma_conexion_identidad" onchange="toggleConexionPersonalizada()">
-            <option value="Federación SAML 2.0 / OIDC + Workload Identity (Entra ID / Google Workspace) vía APIs/MCP sin VPN">Federación SAML/OIDC + Workload Identity (APIs/MCP sin VPN)</option>
-            <option value="VPN IPsec HA On-Premise + Google Workspace">VPN IPsec HA On-Premise + Google Workspace</option>
-            <option value="VPN IPsec HA On-Premise + Microsoft 365 / Entra ID">VPN IPsec HA On-Premise + Microsoft 365 / Entra ID</option>
-            <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Microsoft 365">Enlace Dedicado Privado + Microsoft 365</option>
-            <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Google Workspace">Enlace Dedicado Privado + Google Workspace</option>
-            <option value="Conectividad Privada (Private Service Connect / VPC Peering) + Identidad Nativa Cloud">Conectividad Privada + Identidad Nativa Cloud</option>
-            <option value="Esquema Híbrido / Multi-Nube (GCP, AWS, Azure) con Federación de Identidad">Esquema Híbrido / Multi-Nube con Federación de Identidad</option>
-            <option value="100% Cloud / SaaS sin infraestructura ni VPN On-Premise">100% Cloud / SaaS sin VPN On-Premise</option>
-            <option value="PERSONALIZADA">Otra federación o conectividad (especificar)</option>
-          </select>
-          <input id="forma_conexion_personalizada" type="text" placeholder="Especifica identidad, federación o enlace..." class="hidden" style="margin-top:6px;" />
-        </div>
-
-        <div class="form-group">
-          <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML</label>
-          <select id="nivel_agente_ia">
-            <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code</option>
-            <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
-            <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
-          </select>
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="usuario_nombre">Preparado para (Nombre)</label>
+            <input id="usuario_nombre" type="text" placeholder="Ej. Harold Ocaña" />
+          </div>
+          <div>
+            <label class="field-label" for="usuario_cargo">Cargo del Solicitante</label>
+            <input id="usuario_cargo" type="text" placeholder="Ej. CISO / Gerente TI / Arquitecto" />
+          </div>
         </div>
 
         <div class="row-2">
           <div>
-            <label class="field-label" for="modelos_ia_base">Modelos IA (LLMs/SLMs) Base</label>
-            <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, OpenAI, Anthropic, Llama" />
+            <label class="field-label" for="modalidad_proyecto">Modalidad del Proyecto</label>
+            <select id="modalidad_proyecto">
+              <option value="Greenfield (1.0x)" selected>Greenfield · Desde cero (1.0x)</option>
+              <option value="Migración / Reemplazo (1.35x)">Migración / Reemplazo (1.35x)</option>
+            </select>
           </div>
           <div>
-            <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
-            <input id="modelos_ml_base" type="text" value="Forecasting, clasificación, anomalías y embeddings" />
+            <label class="field-label" for="modulo_principal">Módulo Principal</label>
+            <select id="modulo_principal" onchange="renderizarParametrosPorModulo()">
+              <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
+              <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
+              <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
+              <option value="Módulo 4: DevOps y Automatización">Módulo 4: DevOps y Automatización</option>
+              <option value="Módulo 5: Ciberseguridad">Módulo 5: Ciberseguridad</option>
+              <option value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos">Módulo 6: Licitaciones, Comparativas y TDR Técnicos</option>
+            </select>
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
-          <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI" />
+        <div class="form-tabs" role="tablist">
+          <button type="button" class="form-tab-btn active" data-form-tab="tab-asistente" onclick="cambiarTabFormulario('tab-asistente', this)">1. Asistente</button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-ia-ml" onclick="cambiarTabFormulario('tab-ia-ml', this)">2. IA / ML</button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-ciber-rfp" onclick="cambiarTabFormulario('tab-ciber-rfp', this)">3. Ciber / RFP</button>
         </div>
 
-        <div class="form-group">
-          <label class="field-label">Complementos del Alcance (Acoplar Módulos)</label>
-          <div class="checks-2" id="modulosAdicionalesBox">
-            <label class="check-card">
-              <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-              <span>Nube, Fundación y Migración</span>
-            </label>
-            <label class="check-card">
-              <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-              <span>Datos e IA / Analítica</span>
-            </label>
-            <label class="check-card">
-              <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-              <span>Automatización y Monitoreo</span>
-            </label>
-            <label class="check-card">
-              <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-              <span>Licitación, TDR y Comparativa</span>
-            </label>
-          </div>
-        </div>
+        <div id="tab-asistente" class="form-tab-pane">
+          <div id="asistenteGuiadoBox" class="sub-box sub-guide">
+            <span class="step-badge">PASO 1 · Tipo de Proyecto</span>
+            <div class="font-bold" style="margin-bottom:6px;">¿Qué tipo de proyecto o consultoría estructurarás hoy?</div>
+            <select id="paso1_modulo" onchange="seleccionarPaso1Modulo()">
+              <option value="Módulo 1: IA & Plataformas Agénticas">[Módulo 1: IA & Plataformas Agénticas]</option>
+              <option value="Módulo 2: Infraestructura Cloud & DR">[Módulo 2: Infraestructura Cloud & DR]</option>
+              <option value="Módulo 3: Ciberseguridad & Respaldo Inmutable">[Módulo 3: Ciberseguridad & Respaldo Inmutable]</option>
+              <option value="Módulo 4: Migración a Google Workspace">[Módulo 4: Migración a Google Workspace]</option>
+              <option value="Módulo 5: Proyecto Híbrido / Integral">[Módulo 5: Proyecto Híbrido / Integral]</option>
+            </select>
 
-        <label class="check-highlight">
-          <input id="inyectar_ciberseguridad" type="checkbox" checked onchange="renderizarParametrosPorModulo()" />
-          <span>Inyectar Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</span>
-        </label>
+            <div id="paso2Box" style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;">
+              <span class="step-badge" style="background:#0284c7;">PASO 2 · Volumetría y Alcance</span>
+              <div style="font-size:11.5px;color:#334155;margin-bottom:6px;">
+                Completa lo que aplique o marca <b>No aplica</b>. Si no sabes un dato, usa el estándar como supuesto técnico.
+              </div>
+              <div id="paso2CamposDinamicos"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                <button type="button" class="btn btn-blue" onclick="aplicarPaso2AFormulario()">Sincronizar al Formulario</button>
+                <button type="button" class="btn btn-emerald" onclick="aplicarYGenerarDesdePaso2()">Aplicar y Generar Informe</button>
+              </div>
+            </div>
+          </div>
 
-        <div class="sub-box sub-blue">
-          <div class="font-bold" style="margin-bottom:4px;">Parametrización de Modelos IA/ML y Stack por Módulo</div>
-          <div id="listaParametrosModulo"></div>
-        </div>
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="usuarios_estimados">Usuarios Estimados</label>
+              <input id="usuarios_estimados" type="number" min="1" value="150" />
+            </div>
+            <div>
+              <label class="field-label" for="horizonte_meses">Horizonte (Meses)</label>
+              <input id="horizonte_meses" type="number" min="1" max="60" value="12" />
+            </div>
+          </div>
 
-        <div class="sub-box sub-violet">
-          <div class="flex-between" style="margin-bottom:8px;">
-            <span class="font-bold">Machine Learning y MLOps (Parámetros del Caso)</span>
-            <button type="button" class="btn-add" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">Tutor ML</button>
-          </div>
-          <div class="row-2" style="margin-bottom:8px;">
-            <div>
-              <label class="field-label" for="ml_casos">Casos de Uso ML</label>
-              <input id="ml_casos" type="text" value="Predicción de demanda/inventario, detección de anomalías y RAG" />
-            </div>
-            <div>
-              <label class="field-label" for="ml_drift">Ciclo MLOps y Data Drift</label>
-              <input id="ml_drift" type="text" value="Ingestión, entrenamiento, validación, despliegue, drift y reentrenamiento" />
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:0;">
-            <div>
-              <label class="field-label" for="ml_freq">Frecuencia Entrenamiento / Drift</label>
-              <input id="ml_freq" type="text" value="Reentrenamiento mensual o ante alerta de data drift" />
-            </div>
-            <div>
-              <label class="field-label" for="ml_inferencias">Inferencias Estimadas / Mes</label>
-              <input id="ml_inferencias" type="number" min="0" value="50000" />
-            </div>
-          </div>
-        </div>
-
-        <div class="sub-box sub-rose">
-          <div class="flex-between" style="margin-bottom:8px;">
-            <span class="font-bold">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</span>
-            <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">Tutor Ciber</button>
-          </div>
-          <div class="row-2" style="margin-bottom:8px;">
-            <div>
-              <label class="field-label" for="cs_endpoints">Endpoints y Servidores</label>
-              <input id="cs_endpoints" type="number" min="0" value="150" />
-            </div>
-            <div>
-              <label class="field-label" for="cs_cloud">Cargas Cloud / Contenedores</label>
-              <input id="cs_cloud" type="number" min="0" value="25" />
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:8px;">
-            <div>
-              <label class="field-label" for="cs_logs_gb">Ingesta Logs (GB / Día)</label>
-              <input id="cs_logs_gb" type="number" min="0" step="1" value="60" />
-            </div>
-            <div>
-              <label class="field-label" for="cs_retencion">Retención Logs (Días)</label>
-              <input id="cs_retencion" type="number" min="1" value="90" />
-            </div>
-          </div>
           <div class="form-group">
-            <label class="field-label" for="cs_pentest">Alcance de Pentesting (Web, API, Cloud, Red, Intrusión)</label>
-            <input id="cs_pentest" type="text" value="Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)" />
+            <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
+            <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda y operación, integrando APIs/MCP con gobernanza de datos, ciberseguridad, pentesting, equipos Red/Blue/Purple y continuidad.</textarea>
           </div>
-          <div class="row-2" style="margin-bottom:8px;">
+        </div>
+
+        <div id="tab-ia-ml" class="form-tab-pane hidden">
+          <div class="form-group">
+            <label class="field-label" for="nivel_agente_ia">Nivel Agéntico y ML</label>
+            <select id="nivel_agente_ia">
+              <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code</option>
+              <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
+              <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
+            </select>
+          </div>
+
+          <div class="row-2">
             <div>
-              <label class="field-label" for="cs_teams">Red / Blue / Purple Team</label>
-              <input id="cs_teams" type="text" value="Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)" />
+              <label class="field-label" for="modelos_ia_base">Modelos IA (LLMs/SLMs) Base</label>
+              <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, Bedrock, Azure AI Foundry, Claude" />
             </div>
             <div>
-              <label class="field-label" for="cs_freq_pentest">Frecuencia Pentesting / Ejercicios</label>
-              <input id="cs_freq_pentest" type="text" value="Pentesting semestral · Purple/Red trimestral" />
+              <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
+              <input id="modelos_ml_base" type="text" value="Forecasting, clasificación, anomalías y embeddings" />
             </div>
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="field-label" for="cs_soluciones_evaluar">Soluciones de Ciberseguridad a Evaluar / Implementar (Separadas por Coma)</label>
-            <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. CrowdStrike, Blackpoint Cyber, Google SecOps, Wiz, Wasabi, MSP360" />
+
+          <div class="form-group">
+            <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
+            <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI / MCP" />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label">Complementos del Alcance (Acoplar Módulos)</label>
+            <div class="checks-2" id="modulosAdicionalesBox">
+              <label class="check-card">
+                <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>Nube, Fundación y Migración</span>
+              </label>
+              <label class="check-card">
+                <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>Datos e IA / Analítica</span>
+              </label>
+              <label class="check-card">
+                <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>Automatización y Monitoreo</span>
+              </label>
+              <label class="check-card">
+                <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>Licitación, TDR y Comparativa</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sub-box sub-blue">
+            <div class="font-bold" style="margin-bottom:4px;">Parametrización de Modelos IA/ML y Stack por Módulo</div>
+            <div id="listaParametrosModulo"></div>
+          </div>
+
+          <div class="sub-box sub-violet">
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span class="font-bold">Machine Learning y MLOps (Parámetros del Caso)</span>
+              <button type="button" class="btn-add" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">Tutor ML</button>
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="ml_casos">Casos de Uso ML</label>
+                <input id="ml_casos" type="text" value="Predicción de demanda/inventario, detección de anomalías y RAG" />
+              </div>
+              <div>
+                <label class="field-label" for="ml_drift">Ciclo MLOps y Data Drift</label>
+                <input id="ml_drift" type="text" value="Ingestión, entrenamiento, validación, despliegue, drift y reentrenamiento" />
+              </div>
+            </div>
+            <div class="row-2" style="margin-bottom:0;">
+              <div>
+                <label class="field-label" for="ml_freq">Frecuencia Entrenamiento / Drift</label>
+                <input id="ml_freq" type="text" value="Reentrenamiento mensual o ante alerta de data drift" />
+              </div>
+              <div>
+                <label class="field-label" for="ml_inferencias">Inferencias Estimadas / Mes</label>
+                <input id="ml_inferencias" type="number" min="0" value="50000" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
+              <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">+ Agregar Agente</button>
+            </div>
+            <div id="listaAgentesIA"></div>
           </div>
         </div>
 
-        <div class="sub-box">
-          <div class="flex-between" style="margin-bottom:4px;">
-            <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
-            <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">+ Agregar Agente</button>
+        <div id="tab-ciber-rfp" class="form-tab-pane hidden">
+          <div class="form-group">
+            <label class="field-label" for="forma_conexion_identidad">Forma de Conexión e Identidad (Red & Suites)</label>
+            <select id="forma_conexion_identidad" onchange="toggleConexionPersonalizada()">
+              <option value="Federación SAML 2.0 / OIDC + Workload Identity (Entra ID / Google Workspace) vía APIs/MCP sin VPN">Federación SAML/OIDC + Workload Identity (APIs/MCP sin VPN)</option>
+              <option value="VPN IPsec HA On-Premise + Google Workspace">VPN IPsec HA On-Premise + Google Workspace</option>
+              <option value="VPN IPsec HA On-Premise + Microsoft 365 / Entra ID">VPN IPsec HA On-Premise + Microsoft 365 / Entra ID</option>
+              <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Microsoft 365">Enlace Dedicado Privado + Microsoft 365</option>
+              <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Google Workspace">Enlace Dedicado Privado + Google Workspace</option>
+              <option value="Conectividad Privada (Private Service Connect / VPC Peering) + Identidad Nativa Cloud">Conectividad Privada + Identidad Nativa Cloud</option>
+              <option value="Esquema Híbrido / Multi-Nube (GCP, AWS, Azure) con Federación de Identidad">Esquema Híbrido / Multi-Nube con Federación de Identidad</option>
+              <option value="100% Cloud / SaaS sin infraestructura ni VPN On-Premise">100% Cloud / SaaS sin VPN On-Premise</option>
+              <option value="PERSONALIZADA">Otra federación o conectividad (especificar)</option>
+            </select>
+            <input id="forma_conexion_personalizada" type="text" placeholder="Especifica identidad, federación o enlace..." class="hidden" style="margin-top:6px;" />
           </div>
-          <div id="listaAgentesIA"></div>
-        </div>
 
-        <div class="sub-box">
-          <div class="font-bold" style="margin-bottom:8px;">Datos de Fundación Cloud, Migración y Permisos</div>
-          <div class="row-2" style="margin-bottom:8px;">
+          <label class="check-highlight">
+            <input id="inyectar_ciberseguridad" type="checkbox" checked onchange="renderizarParametrosPorModulo()" />
+            <span>Inyectar Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</span>
+          </label>
+
+          <div class="sub-box sub-rose">
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span class="font-bold">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</span>
+              <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">Tutor Ciber</button>
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="cs_endpoints">Endpoints y Servidores</label>
+                <input id="cs_endpoints" type="number" min="0" value="150" />
+              </div>
+              <div>
+                <label class="field-label" for="cs_cloud">Cargas Cloud / Contenedores</label>
+                <input id="cs_cloud" type="number" min="0" value="25" />
+              </div>
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="cs_logs_gb">Ingesta Logs (GB / Día)</label>
+                <input id="cs_logs_gb" type="number" min="0" step="1" value="60" />
+              </div>
+              <div>
+                <label class="field-label" for="cs_retencion">Retención Logs (Días)</label>
+                <input id="cs_retencion" type="number" min="1" value="90" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="cs_pentest">Alcance de Pentesting (Web, API, Cloud, Red, Intrusión)</label>
+              <input id="cs_pentest" type="text" value="Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)" />
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="cs_teams">Red / Blue / Purple Team</label>
+                <input id="cs_teams" type="text" value="Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)" />
+              </div>
+              <div>
+                <label class="field-label" for="cs_freq_pentest">Frecuencia Pentesting / Ejercicios</label>
+                <input id="cs_freq_pentest" type="text" value="Pentesting semestral · Purple/Red trimestral" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="field-label" for="cs_soluciones_evaluar">Soluciones a Evaluar / Implementar (Separadas por Coma)</label>
+              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. Google SecOps, Blackpoint Cyber, Darktrace, Wiz, Wasabi" />
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="font-bold" style="margin-bottom:8px;">Datos de Fundación Cloud, Migración y Permisos</div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="fund_org">Org y Entornos</label>
+                <input id="fund_org" type="text" value="Organización · Carpetas dev/qa/prod" />
+              </div>
+              <div>
+                <label class="field-label" for="fund_datos">Datos / Migración / DRP</label>
+                <input id="fund_datos" type="text" value="2.5 TB DB/Archivos" />
+              </div>
+            </div>
             <div>
-              <label class="field-label" for="fund_org">Org y Entornos</label>
-              <input id="fund_org" type="text" value="Organización · Carpetas dev/qa/prod" />
-            </div>
-            <div>
-              <label class="field-label" for="fund_datos">Datos / Migración / DRP</label>
-              <input id="fund_datos" type="text" value="2.5 TB DB/Archivos" />
+              <label class="field-label" for="fund_iam">Identidad, RBAC y Políticas</label>
+              <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS" />
             </div>
           </div>
-          <div>
-            <label class="field-label" for="fund_iam">Identidad, RBAC y Políticas</label>
-            <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS" />
+
+          <div class="form-group">
+            <label class="field-label" for="marcas_competencia">Marcas a Comparar / Competencia (Opcional, Separadas por Coma)</label>
+            <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Check Point, Fortinet, CrowdStrike, Veeam" />
+          </div>
+
+          <div class="form-group">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <label class="field-label" for="documento_levantamiento_o_rfp" style="margin-bottom:0;">Extracto de Levantamiento / RFP</label>
+              <input id="archivo_rfp_input" type="file" accept=".txt,.md,.csv,.json,.log" onchange="cargarArchivoRfp(event)" style="width:auto;font-size:11px;padding:3px;" />
+            </div>
+            <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP o adjunta un archivo .txt/.md/.csv/.json..."></textarea>
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="field-label" for="marcas_competencia">Marcas a Comparar / Competencia (Opcional, Separadas por Coma)</label>
-          <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Fortinet, Microsoft Defender, Copilot" />
-        </div>
-
-        <div class="row-2">
-          <div>
-            <label class="field-label" for="usuarios_estimados">Usuarios Estimados</label>
-            <input id="usuarios_estimados" type="number" min="1" value="150" />
-          </div>
-          <div>
-            <label class="field-label" for="horizonte_meses">Horizonte (Meses)</label>
-            <input id="horizonte_meses" type="number" min="1" max="60" value="12" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div class="flex-between" style="margin-bottom:4px;">
-            <label class="field-label" for="documento_levantamiento_o_rfp" style="margin-bottom:0;">Extracto de Levantamiento / RFP</label>
-            <input id="archivo_rfp_input" type="file" accept=".txt,.md,.csv,.json,.log" onchange="cargarArchivoRfp(event)" style="width:auto;font-size:11px;padding:3px;" />
-          </div>
-          <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP o adjunta un archivo .txt/.md/.csv/.json..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
-          <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda y operación, integrando APIs/MCP con gobernanza de datos, ciberseguridad, pentesting, equipos Red/Blue/Purple y continuidad.</textarea>
-        </div>
-
-        <button id="btnGenerar" type="submit" class="btn-primary-lg">
+        <button id="btnGenerar" type="submit" class="btn-primary-lg" style="margin-top:4px;">
           Generar Propuesta Ejecutiva Interactiva
         </button>
       </form>
@@ -589,25 +641,25 @@
       </div>
 
       <div id="vacioBox" class="panel empty-box">
-        Usa el <b>Paso 1 → Paso 2</b> o completa los parámetros y haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para explorar el esquema por colores, editar y exportar a <b>.DOCX</b> o <b>.PDF</b>.
+        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b> y <b>3. Ciber / RFP</b> o haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para obtener el informe, los diagramas Mermaid y los prompts listos para generar imagen.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Generando arquitectura, ML/MLOps, ciberseguridad y pentesting, comparativa multi-cloud, migración/DRP, TDR, modelo financiero e imágenes...
+        Estructurando arquitectura, normativas ISO/NIST/PTES, dimensionamiento financiero, diagramas Mermaid e instrucciones visuales...
       </div>
 
       <div id="resultadoBox" class="hidden">
         <div class="interactive-nav" id="barraFiltroSecciones">
           <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
-          <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Arquitectura & Canvas</button>
+          <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Arquitectura & Visuales</button>
           <button type="button" class="pill-nav pill-violet" onclick="filtrarSeccion('sec-dim', this)">Dimensionamiento & ML</button>
-          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & Pentesting</button>
+          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & CSIRT</button>
           <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Multi-Cloud & DRP</button>
           <button type="button" class="pill-nav pill-emerald" onclick="filtrarSeccion('sec-fin', this)">Finanzas & TCO</button>
         </div>
 
         <div id="sec-arq" class="panel theme-blue seccion-bloque">
-          <div class="kicker" style="color:var(--accent-blue);">Resumen Ejecutivo y Arquitectura (Editable)</div>
+          <div class="kicker" style="color:var(--accent-blue);">Resumen Ejecutivo, Arquitectura y Estudio de Imágenes</div>
           <div class="form-group">
             <label class="field-label" for="edit_titulo">Título del Informe</label>
             <input id="edit_titulo" type="text" class="font-bold" />
@@ -622,11 +674,11 @@
           </div>
 
           <div id="bloqueImgArquitectura" class="hidden" style="margin-bottom:10px;">
-            <div class="font-semibold" style="margin-bottom:6px;">Arquitectura Técnica Visual (Nano Banana)</div>
+            <div class="font-semibold" style="margin-bottom:6px;">Imagen de Arquitectura Generada en la App</div>
             <img id="imgArquitecturaGenerada" class="visual-gen-img" alt="Diagrama de Arquitectura Técnica" />
           </div>
 
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama Técnico de Arquitectura (Mermaid)</div>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Conectividad y Red (Mermaid)</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidContainer', 'diagrama-arquitectura.png')">Descargar PNG Arquitectura</button>
@@ -634,11 +686,11 @@
           </div>
 
           <div id="bloqueImgFlujo" class="hidden" style="margin-bottom:10px;">
-            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Procesos y Motor ML Visual (Nano Banana)</div>
+            <div class="font-semibold" style="margin-bottom:6px;">Imagen de Flujo y Motor ML Generada en la App</div>
             <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos y Motor ML" />
           </div>
 
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo de Trabajo (Mermaid)</div>
+          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo del Proceso Operativo (Mermaid)</div>
           <div id="mermaidFlujoContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidFlujoContainer', 'diagrama-flujo.png')">Descargar PNG Flujo</button>
@@ -646,9 +698,37 @@
           </div>
 
           <div class="white-box">
-            <div class="font-bold">Prompt Maestro para Infografía Técnica (Inglés)</div>
-            <p id="arte_validacion"></p>
+            <div class="font-bold" style="margin-bottom:4px;">Generación Visual Desacoplada (Prompts Generados desde el Informe)</div>
+            <p id="arte_validacion" style="margin-top:0;margin-bottom:8px;color:#475569;"></p>
+
+            <label class="field-label" for="edit_prompt_arquitectura">1. Prompt Arquitectura de la Solución (Español)</label>
+            <textarea id="edit_prompt_arquitectura" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
+            <div class="diagram-actions" style="margin-top:8px;margin-bottom:12px;">
+              <button type="button" class="btn btn-blue" onclick="generarImagenDesdePrompt('arquitectura', 'edit_prompt_arquitectura')">Generar Imagen Arquitectura</button>
+              <a id="linkDescargarImgArq" class="btn btn-emerald hidden" download>Descargar Arquitectura (.PNG)</a>
+            </div>
+
+            <label class="field-label" for="edit_prompt_flujo">2. Prompt Flujo Operativo, Conectividad y Motor ML (Español)</label>
+            <textarea id="edit_prompt_flujo" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
+            <div class="diagram-actions" style="margin-top:8px;margin-bottom:10px;">
+              <button type="button" class="btn btn-blue" onclick="generarImagenDesdePrompt('flujo', 'edit_prompt_flujo')">Generar Imagen Flujo ML</button>
+              <a id="linkDescargarImgFlujo" class="btn btn-emerald hidden" download>Descargar Flujo (.PNG)</a>
+            </div>
+
+            <label class="field-label" for="edit_prompt_imagen">Prompt Complementario (Inglés)</label>
             <textarea id="edit_prompt_imagen" rows="2" style="font-family: monospace; font-size: 11px;"></textarea>
+          </div>
+
+          <div id="bloqueBitacoraImagenes" class="white-box hidden">
+            <div class="font-bold" style="margin-bottom:4px;">Bitácora de Imágenes de la Consulta</div>
+            <div id="listaBitacoraImagenes" style="font-size:11.5px;color:#334155;"></div>
+          </div>
+
+          <div id="bloqueMlPayload" class="white-box hidden">
+            <details class="ml-details">
+              <summary>Telemetría de Aprendizaje Continuo (ML_LEARNING_PAYLOAD)</summary>
+              <pre id="preMlPayload"></pre>
+            </details>
           </div>
         </div>
 
@@ -686,8 +766,8 @@
 
         <div id="sec-ciber" class="panel theme-rose seccion-bloque">
           <div class="flex-between">
-            <h3>Ciberseguridad Zero-Trust, Pentesting y Red / Blue / Purple Teams</h3>
-            <span class="badge badge-rose">Defensa y Ofensiva</span>
+            <h3>Ciberseguridad Zero-Trust, Pentesting / CSIRT y Red / Blue / Purple Teams</h3>
+            <span class="badge badge-rose">ISO 27001 · 27035 · PTES</span>
           </div>
           <div class="form-group">
             <label class="field-label" for="edit_seguridad">Detalle de Ciberseguridad y Cumplimiento</label>
@@ -710,7 +790,7 @@
         </div>
 
         <div id="sec-nubes" class="panel theme-amber seccion-bloque">
-          <h3>Comparativa Multi-Cloud (AWS vs. Azure vs. GCP), Migración/DRP y TDR</h3>
+          <h3>Comparativa Multi-Cloud, Migración/DRP y TDR</h3>
           <div class="table-wrap">
             <table>
               <thead>
@@ -809,38 +889,47 @@
 
     var PREGUNTAS_PASO2_POR_MODULO = {
       "Módulo 1: IA & Plataformas Agénticas": [
-        { key: "caso_uso", label: "1. Caso de uso principal (atención, RAG, automatización, ventas)", placeholder: "Ej. Atención interna, análisis documental RAG y automatización" },
-        { key: "ecosistema_ia", label: "2. Ecosistema y modelos (Gemini Enterprise, Vertex AI Agent Builder, multi-modelo)", placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder" },
-        { key: "consumo_gcp", label: "3. ¿Incluye consumo de infraestructura GCP o No aplica consumo de GCP?", placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado" },
-        { key: "volumen_integraciones", label: "4. Usuarios / interacciones al mes e integraciones", placeholder: "Ej. 150 usuarios, 50,000 inferencias/mes, APIs/MCP" },
-        { key: "comparativa_ia", label: "5. ¿Reemplaza alguna solución actual o No aplica?", placeholder: "Ej. No aplica / Reemplaza bot legado" }
+        { key: "caso_uso", label: "1. Caso de uso principal (atención, RAG, automatización, agentes)", placeholder: "Ej. Atención interna, análisis documental RAG y automatización" },
+        { key: "ecosistema_ia", label: "2. Ecosistema y modelos (Vertex AI, Bedrock, Azure AI Foundry, Gemini Enterprise)", placeholder: "Ej. Vertex AI Agent Builder / Gemini Enterprise" },
+        { key: "consumo_gcp", label: "3. ¿Incluye consumo cloud/tokens o No aplica?", placeholder: "Ej. No aplica consumo cloud / 50,000 inferencias/mes" },
+        { key: "volumen_integraciones", label: "4. Usuarios, integraciones APIs/MCP o No aplica", placeholder: "Ej. 150 usuarios, integraciones ERP y MCP" }
       ],
       "Módulo 2: Infraestructura Cloud & DR": [
-        { key: "nube_destino", label: "1. Nube destino (Google Cloud, AWS o Azure)", placeholder: "Ej. Google Cloud" },
-        { key: "cargas_trabajo", label: "2. Cargas de trabajo (VMs/contenedores, DB, TB de datos)", placeholder: "Ej. 25 cargas cloud, 2.5 TB DB/archivos" },
-        { key: "conectividad_red", label: "3. Conectividad y red (VPN, Interconnect, Zero Trust)", placeholder: "Ej. Federación SAML/OIDC + conectividad privada" },
-        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / DR (RPO, RTO, topología) o No aplica", placeholder: "Ej. RPO 15 min, RTO 2h, respaldo inmutable o No aplica" },
-        { key: "origen_comparativa", label: "5. Origen o nube a comparar o No aplica", placeholder: "Ej. Comparar AWS vs. Azure vs. GCP" }
+        { key: "nube_destino", label: "1. Nube destino (Google Cloud, AWS o Azure)", placeholder: "Ej. Google Cloud / AWS / Azure" },
+        { key: "cargas_trabajo", label: "2. Cargas de trabajo (VMs, K8s, GPUs, TB de datos)", placeholder: "Ej. 25 cargas cloud, 2.5 TB DB/archivos" },
+        { key: "conectividad_red", label: "3. Conectividad y red (VPN, Interconnect, NGFW/WAF, Zero Trust)", placeholder: "Ej. Federación SAML/OIDC + conectividad privada" },
+        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / DR o No aplica", placeholder: "Ej. No aplica" }
       ],
       "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
-        { key: "soluciones_portafolio", label: "1. Soluciones a evaluar/posicionar (Blackpoint Cyber, Google SecOps, Mandiant, Wiz, Google Cloud Security, MSP360 + Wasabi)", placeholder: "Ej. Blackpoint Cyber, Google SecOps, Mandiant, Wiz, MSP360 + Wasabi" },
-        { key: "dimensiones_ciber", label: "2. Endpoints, cargas cloud, GB/día de logs y TB a respaldar", placeholder: "Ej. 150 endpoints, 25 cargas cloud, 60 GB/día logs, 2.5 TB backup" },
-        { key: "marca_reemplazar", label: "3. Marca actual a reemplazar / comparar o No aplica", placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam o No aplica" },
-        { key: "recuperacion_aislada", label: "4. Recuperación ante ransomware / Sitio Alterno o No aplica", placeholder: "Ej. Respaldo inmutable Wasabi + MSP360" }
+        { key: "soluciones_portafolio", label: "1. Soluciones a evaluar/posicionar (Google SecOps, Blackpoint Cyber, Darktrace, Wiz, Wasabi)", placeholder: "Ej. Google SecOps, Blackpoint Cyber, Wasabi Hot Cloud Storage" },
+        { key: "dimensiones_ciber", label: "2. Endpoints, cargas cloud, GB/día de logs o TB a respaldar", placeholder: "Ej. 600 endpoints, 25 cargas cloud, 60 GB/día logs" },
+        { key: "marca_reemplazar", label: "3. Marca actual a reemplazar / comparar o No aplica", placeholder: "Ej. Lumu Defender, Palo Alto, Fortinet o No aplica" },
+        { key: "recuperacion_aislada", label: "4. Recuperación aislada / DR o No aplica", placeholder: "Ej. No aplica" }
       ],
       "Módulo 4: Migración a Google Workspace": [
-        { key: "entorno_origen", label: "1. Entorno de origen (Microsoft 365, Exchange, Zimbra, Zoho)", placeholder: "Ej. Microsoft 365" },
-        { key: "usuarios_licencias", label: "2. Cantidad de usuarios/buzones y edición de Google Workspace", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise" },
-        { key: "volumen_datos_ws", label: "3. Volumen de correo y TB en Drive / OneDrive / SharePoint", placeholder: "Ej. 2.5 TB en correo y archivos" },
-        { key: "coexistencia_dominios", label: "4. Dominios y coexistencia (Dual/Split Delivery) o No aplica", placeholder: "Ej. 2 dominios con Dual Delivery durante corte" }
+        { key: "entorno_origen", label: "1. Entorno de origen (Microsoft 365, Exchange, etc.)", placeholder: "Ej. Microsoft 365" },
+        { key: "usuarios_licencias", label: "2. Cantidad de usuarios y edición de Google Workspace", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise" },
+        { key: "volumen_datos_ws", label: "3. Volumen de correo y TB en Drive/OneDrive/SharePoint", placeholder: "Ej. 2.5 TB en correo y archivos" },
+        { key: "coexistencia_dominios", label: "4. Coexistencia o No aplica", placeholder: "Ej. Coexistencia en transición o No aplica" }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        { key: "modulos_combinados", label: "1. Módulos combinados y objetivo integral", placeholder: "Ej. IA Agéntica + Datos/ML + Ciberseguridad + DRP" },
+        { key: "modulos_combinados", label: "1. Módulos combinados y objetivo integral", placeholder: "Ej. IA Agéntica + Datos/ML + Ciberseguridad" },
         { key: "usuarios_cargas", label: "2. Usuarios, cargas cloud, logs/día y TB de datos", placeholder: "Ej. 150 usuarios, 25 cargas cloud, 60 GB/día, 2.5 TB" },
-        { key: "consumo_gcp_dr", label: "3. Consumo GCP y Sitio Alterno/DR (o No aplica)", placeholder: "Ej. Sí con consumo GCP y DRP RTO 2h / RPO 15m" },
-        { key: "marcas_comparar", label: "4. Soluciones a evaluar y marcas a comparar o No aplica", placeholder: "Ej. Evaluar Wiz/SecOps/Blackpoint vs. Palo Alto/Fortinet" }
+        { key: "consumo_gcp_dr", label: "3. Consumo cloud y Sitio Alterno/DR (o No aplica)", placeholder: "Ej. No aplica DR / Consumo moderado" },
+        { key: "marcas_comparar", label: "4. Soluciones a evaluar y marcas a comparar o No aplica", placeholder: "Ej. Google SecOps vs. Lumu Defender" }
       ]
     };
+
+    function cambiarTabFormulario(tabId, btnEl) {
+      document.querySelectorAll(".form-tab-btn").forEach(function (b) {
+        b.classList.remove("active");
+      });
+      if (btnEl) btnEl.classList.add("active");
+      document.querySelectorAll(".form-tab-pane").forEach(function (pane) {
+        if (pane.id === tabId) pane.classList.remove("hidden");
+        else pane.classList.add("hidden");
+      });
+    }
 
     function cargarArchivoRfp(ev) {
       var file = ev && ev.target && ev.target.files && ev.target.files[0];
@@ -849,9 +938,7 @@
       reader.onload = function (e) {
         var txt = (e && e.target && e.target.result) || "";
         var area = document.getElementById("documento_levantamiento_o_rfp");
-        if (area) {
-          area.value = txt.slice(0, 50000);
-        }
+        if (area) area.value = txt.slice(0, 50000);
       };
       reader.readAsText(file, "utf-8");
     }
@@ -890,16 +977,9 @@
 
       try {
         paypal.Buttons({
-          style: {
-            shape: "pill",
-            color: "blue",
-            layout: "vertical",
-            label: "subscribe"
-          },
+          style: { shape: "pill", color: "blue", layout: "vertical", label: "subscribe" },
           createSubscription: function(data, actions) {
-            return actions.subscription.create({
-              plan_id: "P-3YY47806UU570990YNMKQ3NA"
-            });
+            return actions.subscription.create({ plan_id: "P-3YY47806UU570990YNMKQ3NA" });
           },
           onApprove: async function(data, actions) {
             var subId = (data && data.subscriptionID) || "";
@@ -912,10 +992,7 @@
                 method: "POST",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  subscription_id: subId,
-                  plan_id: "P-3YY47806UU570990YNMKQ3NA"
-                })
+                body: JSON.stringify({ subscription_id: subId, plan_id: "P-3YY47806UU570990YNMKQ3NA" })
               });
             } catch (e) {}
             alert(subId);
@@ -970,7 +1047,6 @@
         }
         modPrincipal.dispatchEvent(new Event("change"));
       }
-
       renderizarPaso2Preguntas(moduloGuiado);
     }
 
@@ -978,7 +1054,6 @@
       var cont = document.getElementById("paso2CamposDinamicos");
       if (!cont) return;
       var preguntas = PREGUNTAS_PASO2_POR_MODULO[moduloGuiado] || PREGUNTAS_PASO2_POR_MODULO["Módulo 1: IA & Plataformas Agénticas"];
-
       cont.innerHTML = preguntas.map(function (q, idx) {
         var inputId = "p2_campo_" + idx;
         return (
@@ -995,9 +1070,7 @@
 
     function marcarNoAplica(inputId) {
       var el = document.getElementById(inputId);
-      if (el) {
-        el.value = "No aplica";
-      }
+      if (el) el.value = "No aplica";
     }
 
     function recolectarRespuestasPaso2() {
@@ -1013,11 +1086,8 @@
     function aplicarPaso2AFormulario() {
       var moduloGuiado = (document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "";
       var resp = recolectarRespuestasPaso2();
-
       var resumenLineas = ["[Paso 1: " + moduloGuiado + "]"];
-      Object.keys(resp).forEach(function (k) {
-        resumenLineas.push(k + ": " + resp[k]);
-      });
+      Object.keys(resp).forEach(function (k) { resumenLineas.push(k + ": " + resp[k]); });
 
       if (resp.soluciones_portafolio && resp.soluciones_portafolio.toLowerCase() !== "no aplica") {
         var solEl = document.getElementById("cs_soluciones_evaluar");
@@ -1040,9 +1110,7 @@
     function aplicarYGenerarDesdePaso2() {
       aplicarPaso2AFormulario();
       var form = document.getElementById("formConsultoria");
-      if (form) {
-        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-      }
+      if (form) form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
     }
 
     if (typeof mermaid !== "undefined") {
@@ -1055,11 +1123,8 @@
       var data = null;
 
       if (contentType.indexOf("application/json") !== -1) {
-        try {
-          data = JSON.parse(rawBody);
-        } catch (e) {
-          throw new Error("El servidor devolvió un JSON inválido (HTTP " + r.status + ").");
-        }
+        try { data = JSON.parse(rawBody); }
+        catch (e) { throw new Error("El servidor devolvió un JSON inválido (HTTP " + r.status + ")."); }
       } else {
         if (r.status === 401 || rawBody.indexOf("login") !== -1 || rawBody.indexOf("<!DOCTYPE") !== -1) {
           window.location.href = "/login";
@@ -1077,10 +1142,7 @@
     function descargarDiagramaSvg(contenedorId, nombreArchivo) {
       var cont = document.getElementById(contenedorId);
       var svg = cont ? cont.querySelector("svg") : null;
-      if (!svg) {
-        alert("No hay un diagrama renderizado para descargar.");
-        return;
-      }
+      if (!svg) { alert("No hay un diagrama renderizado para descargar."); return; }
       var serializer = new XMLSerializer();
       var svgStr = serializer.serializeToString(svg);
       var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
@@ -1095,10 +1157,7 @@
     function descargarDiagramaPng(contenedorId, nombreArchivo) {
       var cont = document.getElementById(contenedorId);
       var svg = cont ? cont.querySelector("svg") : null;
-      if (!svg) {
-        alert("No hay un diagrama renderizado para descargar.");
-        return;
-      }
+      if (!svg) { alert("No hay un diagrama renderizado para descargar."); return; }
       var rect = svg.getBoundingClientRect();
       var width = Math.max(800, Math.round(rect.width || 1200));
       var height = Math.max(500, Math.round(rect.height || 700));
@@ -1123,7 +1182,6 @@
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         URL.revokeObjectURL(url);
-
         canvas.toBlob(function (pngBlob) {
           if (!pngBlob) return;
           var pngUrl = URL.createObjectURL(pngBlob);
@@ -1139,8 +1197,87 @@
         URL.revokeObjectURL(url);
         alert("No se pudo convertir el diagrama a PNG; descarga el SVG en su lugar.");
       };
-
       img.src = url;
+    }
+
+    function actualizarControlesImagenesConsulta() {
+      var visuales = (propuestaActual && propuestaActual.activos_visuales_patch_v21) || {};
+      var arqUrl = visuales.img_arquitectura_url || "";
+      var flujoUrl = visuales.img_flujo_url || "";
+
+      var linkArq = document.getElementById("linkDescargarImgArq");
+      var imgArq = document.getElementById("imgArquitecturaGenerada");
+      var bloqueArq = document.getElementById("bloqueImgArquitectura");
+      if (linkArq) {
+        if (arqUrl) { linkArq.href = arqUrl; linkArq.classList.remove("hidden"); }
+        else { linkArq.removeAttribute("href"); linkArq.classList.add("hidden"); }
+      }
+      if (imgArq && bloqueArq && arqUrl) {
+        imgArq.src = arqUrl;
+        bloqueArq.classList.remove("hidden");
+      }
+
+      var linkFlujo = document.getElementById("linkDescargarImgFlujo");
+      var imgFlujo = document.getElementById("imgFlujoGenerada");
+      var bloqueFlujo = document.getElementById("bloqueImgFlujo");
+      if (linkFlujo) {
+        if (flujoUrl) { linkFlujo.href = flujoUrl; linkFlujo.classList.remove("hidden"); }
+        else { linkFlujo.removeAttribute("href"); linkFlujo.classList.add("hidden"); }
+      }
+      if (imgFlujo && bloqueFlujo && flujoUrl) {
+        imgFlujo.src = flujoUrl;
+        bloqueFlujo.classList.remove("hidden");
+      }
+
+      var bitacora = (propuestaActual && propuestaActual.bitacora_imagenes) || [];
+      var bloqueBit = document.getElementById("bloqueBitacoraImagenes");
+      var listaBit = document.getElementById("listaBitacoraImagenes");
+      if (bloqueBit && listaBit) {
+        if (bitacora.length > 0) {
+          listaBit.innerHTML = bitacora.map(function (item) {
+            var fecha = (item.fecha_utc || "").replace("T", " ").slice(0, 19);
+            return (
+              '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">' +
+                '<b>' + (item.tipo || "").toUpperCase() + '</b> · ' + fecha + ' · ' + (item.usuario_email || "") +
+                (item.url_descarga ? ' · <a href="' + item.url_descarga + '" download>Descargar PNG</a>' : '') +
+              '</div>'
+            );
+          }).join("");
+          bloqueBit.classList.remove("hidden");
+        } else {
+          listaBit.innerHTML = "";
+          bloqueBit.classList.add("hidden");
+        }
+      }
+    }
+
+    async function generarImagenDesdePrompt(tipo, textareaId) {
+      if (!consultaActivaId) {
+        alert("Primero genera o abre una consulta guardada.");
+        return;
+      }
+      var ta = document.getElementById(textareaId);
+      var promptTexto = ta ? ta.value.trim() : "";
+      if (!promptTexto) { alert("El prompt está vacío."); return; }
+
+      try {
+        var r = await fetch("/api/consultoria/consultas/" + consultaActivaId + "/imagen", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tipo: tipo, prompt_personalizado: promptTexto })
+        });
+        var data = await leerRespuestaJsonSegura(r, "No se pudo generar la imagen.");
+        if (!data) return;
+
+        propuestaActual = propuestaActual || {};
+        propuestaActual.activos_visuales_patch_v21 = data.activos_visuales_patch_v21 || {};
+        propuestaActual.bitacora_imagenes = data.bitacora_imagenes || [];
+        actualizarControlesImagenesConsulta();
+        alert("Imagen de " + tipo + " generada y guardada en la bitácora.");
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     function cerrarTutor() {
@@ -1150,6 +1287,9 @@
 
     function recolectarBorradorFormulario() {
       return {
+        usuario_nombre: (document.getElementById("usuario_nombre") && document.getElementById("usuario_nombre").value) || "",
+        usuario_cargo: (document.getElementById("usuario_cargo") && document.getElementById("usuario_cargo").value) || "",
+        modalidad_proyecto: (document.getElementById("modalidad_proyecto") && document.getElementById("modalidad_proyecto").value) || "",
         cliente_nombre: (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value) || "",
         modulo_principal: (document.getElementById("modulo_principal") && document.getElementById("modulo_principal").value) || "",
         forma_conexion_identidad: (document.getElementById("forma_conexion_identidad") && document.getElementById("forma_conexion_identidad").value) || "",
@@ -1206,7 +1346,7 @@
         sugerenciasTutorActuales = t.sugerencias_campos || [];
         estado.textContent = "Área: " + (t.area_evaluada || area);
 
-        var pregsHtml = (t.preguntas_clave_dimensionamiento || []).map(function (p) {
+        var pregsHtml = (t.preguntas_clave_dimensionamiento || []).slice(0, 3).map(function (p) {
           return "<li>" + p + "</li>";
         }).join("");
 
@@ -1225,7 +1365,7 @@
 
         cont.innerHTML =
           '<p style="margin-top:0;">' + (t.guia_dimensionamiento || "") + '</p>' +
-          (pregsHtml ? '<div class="font-bold">Qué validar para dimensionar:</div><ul>' + pregsHtml + '</ul>' : '') +
+          (pregsHtml ? '<div class="font-bold">Preguntas clave (máx. 3):</div><ul>' + pregsHtml + '</ul>' : '') +
           (sugsHtml ? '<div class="font-bold" style="margin-top:8px;">Valores Recomendados:</div>' + sugsHtml + btnAplicar : '');
       } catch (err) {
         estado.textContent = "Error del tutor";
@@ -1234,9 +1374,7 @@
     }
 
     function filtrarSeccion(seccionId, btnEl) {
-      document.querySelectorAll("#barraFiltroSecciones .pill-nav").forEach(function (b) {
-        b.classList.remove("active");
-      });
+      document.querySelectorAll("#barraFiltroSecciones .pill-nav").forEach(function (b) { b.classList.remove("active"); });
       if (btnEl) btnEl.classList.add("active");
 
       var bloques = document.querySelectorAll(".seccion-bloque");
@@ -1258,12 +1396,8 @@
       var sel = document.getElementById("forma_conexion_identidad");
       var inp = document.getElementById("forma_conexion_personalizada");
       if (!sel || !inp) return;
-      if (sel.value === "PERSONALIZADA") {
-        inp.classList.remove("hidden");
-        inp.focus();
-      } else {
-        inp.classList.add("hidden");
-      }
+      if (sel.value === "PERSONALIZADA") { inp.classList.remove("hidden"); inp.focus(); }
+      else { inp.classList.add("hidden"); }
     }
 
     function obtenerConexionSeleccionada() {
@@ -1500,36 +1634,6 @@
       }
     }
 
-    function pintarActivosVisualesPatchV21() {
-      var visuales = (propuestaActual && propuestaActual.activos_visuales_patch_v21) || {};
-      var arqUrl = visuales.img_arquitectura_url || "";
-      var flujoUrl = visuales.img_flujo_url || "";
-
-      var bloqueArq = document.getElementById("bloqueImgArquitectura");
-      var imgArq = document.getElementById("imgArquitecturaGenerada");
-      if (bloqueArq && imgArq) {
-        if (arqUrl) {
-          imgArq.src = arqUrl;
-          bloqueArq.classList.remove("hidden");
-        } else {
-          imgArq.removeAttribute("src");
-          bloqueArq.classList.add("hidden");
-        }
-      }
-
-      var bloqueFlujo = document.getElementById("bloqueImgFlujo");
-      var imgFlujo = document.getElementById("imgFlujoGenerada");
-      if (bloqueFlujo && imgFlujo) {
-        if (flujoUrl) {
-          imgFlujo.src = flujoUrl;
-          bloqueFlujo.classList.remove("hidden");
-        } else {
-          imgFlujo.removeAttribute("src");
-          bloqueFlujo.classList.add("hidden");
-        }
-      }
-    }
-
     function pintarPropuestaEnPantalla() {
       if (!propuestaActual) return;
       var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
@@ -1600,7 +1704,22 @@
 
       var arte = propuestaActual.arte_y_diagramas_specs || {};
       document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
+      document.getElementById("edit_prompt_arquitectura").value = arte.prompt_arquitectura_espanol || "";
+      document.getElementById("edit_prompt_flujo").value = arte.prompt_flujo_espanol || "";
       document.getElementById("edit_prompt_imagen").value = arte.prompt_maestro_infografia_ingles || "";
+
+      var mlPayload = propuestaActual.ml_learning_payload;
+      var bloqueMl = document.getElementById("bloqueMlPayload");
+      var preMl = document.getElementById("preMlPayload");
+      if (bloqueMl && preMl) {
+        if (mlPayload) {
+          preMl.textContent = JSON.stringify(mlPayload, null, 2);
+          bloqueMl.classList.remove("hidden");
+        } else {
+          preMl.textContent = "";
+          bloqueMl.classList.add("hidden");
+        }
+      }
 
       var tdr = propuestaActual.terminos_de_referencia_tdr || {};
       document.getElementById("bloqueTdr").innerHTML =
@@ -1620,7 +1739,7 @@
         (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
 
       recalcularTablasFinancieras();
-      pintarActivosVisualesPatchV21();
+      actualizarControlesImagenesConsulta();
       renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
       renderizarMermaidEnContenedor(propuestaActual.diagrama_flujo_mermaid || "", "mermaidFlujoContainer", "flujo");
       filtrarSeccion("todas", document.querySelector("#barraFiltroSecciones .pill-nav"));
@@ -1660,9 +1779,7 @@
         var r = await fetch(url, { credentials: "include" });
         var lista = await leerRespuestaJsonSegura(r, "No se pudo cargar el historial.");
         if (!lista) return;
-        if (!clienteFiltro) {
-          actualizarSelectorClientes(lista);
-        }
+        if (!clienteFiltro) actualizarSelectorClientes(lista);
         actualizarIndicadorCuotaInformes();
         if (!lista || lista.length === 0) {
           cont.textContent = clienteFiltro
@@ -1761,13 +1878,9 @@
 
       var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
       var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value
-        .split(",")
-        .map(function (s) { return s.trim(); })
-        .filter(Boolean);
+        .split(",").map(function (s) { return s.trim(); }).filter(Boolean);
       var marcas = document.getElementById("marcas_competencia").value
-        .split(",")
-        .map(function (m) { return m.trim(); })
-        .filter(Boolean);
+        .split(",").map(function (m) { return m.trim(); }).filter(Boolean);
 
       var conexionActiva = obtenerConexionSeleccionada();
       var fundResumen = [
@@ -1781,6 +1894,9 @@
 
       var payload = {
         rol_operador: rolOp,
+        usuario_nombre: document.getElementById("usuario_nombre").value.trim(),
+        usuario_cargo: document.getElementById("usuario_cargo").value.trim(),
+        modalidad_proyecto: document.getElementById("modalidad_proyecto").value,
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
         modulo_principal: document.getElementById("modulo_principal").value,
@@ -1833,6 +1949,9 @@
 
         consultaActivaId = data.consulta_id || null;
         propuestaActual = data.propuesta || {};
+        if (data.ml_learning_payload && !propuestaActual.ml_learning_payload) {
+          propuestaActual.ml_learning_payload = data.ml_learning_payload;
+        }
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
         pintarPropuestaEnPantalla();
         await cargarSesion();
@@ -1857,7 +1976,14 @@
         resumen_ejecutivo: document.getElementById("edit_resumen").value,
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
+        activos_visuales_patch_v21: propuestaActual.activos_visuales_patch_v21 || {
+          img_flujo_url: "",
+          img_arquitectura_url: ""
+        },
+        bitacora_imagenes: propuestaActual.bitacora_imagenes || [],
         arte_y_diagramas_specs: Object.assign({}, artePrev, {
+          prompt_arquitectura_espanol: document.getElementById("edit_prompt_arquitectura").value,
+          prompt_flujo_espanol: document.getElementById("edit_prompt_flujo").value,
           prompt_maestro_infografia_ingles: document.getElementById("edit_prompt_imagen").value
         })
       });
