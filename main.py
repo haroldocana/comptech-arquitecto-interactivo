@@ -984,23 +984,24 @@ async def api_generar_consultoria(
 ):
     _validar_cuota_informes_o_error(db, usuario)
     try:
-        resultado = generar_propuesta_ia(req, incluir_imagenes=False)
+        req_efectiva = req.model_copy(update={"rol_operador": req.rol_operador or usuario.get("rol_efectivo")})
+        resultado = generar_propuesta_ia(req_efectiva, incluir_imagenes=False)
         guardada = _guardar_consulta_en_bd(
             db=db,
             usuario=usuario,
-            cliente_nombre=req.cliente_nombre,
-            pais_moneda=req.pais_moneda,
-            modulo_principal=req.modulo_principal,
-            horizonte_meses=req.horizonte_meses,
-            solicitud_obj=req,
+            cliente_nombre=req_efectiva.cliente_nombre,
+            pais_moneda=req_efectiva.pais_moneda,
+            modulo_principal=req_efectiva.modulo_principal,
+            horizonte_meses=req_efectiva.horizonte_meses,
+            solicitud_obj=req_efectiva,
             propuesta_dict=resultado,
         )
         _encolar_notificacion_consultoria(
             background_tasks=background_tasks,
             usuario=usuario,
-            cliente_nombre=req.cliente_nombre,
-            modulo_principal=req.modulo_principal,
-            horizonte_meses=req.horizonte_meses,
+            cliente_nombre=req_efectiva.cliente_nombre,
+            modulo_principal=req_efectiva.modulo_principal,
+            horizonte_meses=req_efectiva.horizonte_meses,
             propuesta_dict=resultado,
             consulta_id=guardada.id,
         )
@@ -1012,8 +1013,9 @@ async def api_generar_consultoria(
             "tenant": usuario.get("empresa_nombre"),
             "generado_por": usuario.get("email"),
             "rol_efectivo": usuario.get("rol_efectivo"),
-            "horizonte_meses": req.horizonte_meses,
+            "horizonte_meses": req_efectiva.horizonte_meses,
             "consulta_id": guardada.id,
+            "ml_learning_payload": propuesta_respuesta.get("ml_learning_payload"),
             "propuesta": propuesta_respuesta,
         }
     except HTTPException:
