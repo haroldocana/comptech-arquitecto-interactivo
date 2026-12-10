@@ -1,5 +1,6 @@
 import base64
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -21,6 +22,9 @@ from reportlab.platypus import (
 
 from ai_engine import mermaid_a_png_bytes
 
+BASE_DIR = Path(__file__).resolve().parent
+IMAGES_DIR = BASE_DIR / "generated_images"
+
 
 def _s(val: Any) -> str:
     if val is None:
@@ -38,6 +42,17 @@ def _data_url_a_bytes(data_url: str) -> bytes | None:
         b64_part = txt.split(";base64,", 1)[1].strip()
         try:
             return base64.b64decode(b64_part)
+        except Exception:
+            return None
+    if "/consultas/" in txt and txt.endswith(".png"):
+        try:
+            partes = txt.rstrip("/").split("/")
+            idx_c = partes.index("consultas")
+            cid = int(partes[idx_c + 1])
+            tipo = partes[idx_c + 2].replace(".png", "")
+            ruta = IMAGES_DIR / f"consulta_{cid}_{tipo}.png"
+            if ruta.exists():
+                return ruta.read_bytes()
         except Exception:
             return None
     return None
@@ -202,6 +217,13 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         meta_parts.append(f"Cliente: {_s(meta_cliente['cliente_nombre'])}")
     if meta_cliente and meta_cliente.get("pais_moneda"):
         meta_parts.append(f"País / Moneda: {_s(meta_cliente['pais_moneda'])}")
+    solicitante = _s(prop.get("usuario_nombre"))
+    cargo = _s(prop.get("usuario_cargo"))
+    if solicitante or cargo:
+        txt_sol = f"{solicitante} — {cargo}".strip(" —")
+        meta_parts.append(f"Preparado para: {txt_sol}")
+    if prop.get("modalidad_proyecto"):
+        meta_parts.append(f"Modalidad: {_s(prop.get('modalidad_proyecto'))}")
     if meta_cliente and meta_cliente.get("usuario_email"):
         meta_parts.append(f"Elaborado por: {_s(meta_cliente['usuario_email'])}")
     meta_parts.append(f"Horizonte: {meses} meses")
@@ -406,6 +428,16 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for q in (fin3.get("preguntas_parametros_recalculo") or []):
             doc.add_paragraph(_s(q), style="List Bullet")
 
+    bitacora_img = prop.get("bitacora_imagenes") or []
+    if bitacora_img:
+        doc.add_heading("9. Bitácora de Imágenes Generadas", level=1)
+        for item in bitacora_img:
+            if isinstance(item, dict):
+                doc.add_paragraph(
+                    f"{_s(item.get('tipo')).upper()} · {_s(item.get('fecha_utc'))} · {_s(item.get('usuario_email'))} · {_s(item.get('archivo'))}",
+                    style="List Bullet",
+                )
+
     out = BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -468,6 +500,12 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         meta_parts.append(f"<b>Cliente:</b> {escape(_s(meta_cliente['cliente_nombre']))}")
     if meta_cliente and meta_cliente.get("pais_moneda"):
         meta_parts.append(f"<b>País / Moneda:</b> {escape(_s(meta_cliente['pais_moneda']))}")
+    solicitante = _s(prop.get("usuario_nombre"))
+    cargo = _s(prop.get("usuario_cargo"))
+    if solicitante or cargo:
+        meta_parts.append(f"<b>Preparado para:</b> {escape(f'{solicitante} — {cargo}'.strip(' —'))}")
+    if prop.get("modalidad_proyecto"):
+        meta_parts.append(f"<b>Modalidad:</b> {escape(_s(prop.get('modalidad_proyecto')))}")
     meta_parts.append(f"<b>Horizonte:</b> {meses} meses")
     story.append(Paragraph(" | ".join(meta_parts), body))
     story.append(Spacer(1, 8))
