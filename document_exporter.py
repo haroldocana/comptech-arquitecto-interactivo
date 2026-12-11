@@ -464,6 +464,22 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                     style="List Bullet",
                 )
 
+    val_prev = prop.get("validacion_previa") or {}
+    doc.add_heading("10. Validación Previa y Alcance Orientativo", level=1)
+    p_aviso = doc.add_paragraph(
+        "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de adquirir licenciamiento, "
+        "firmar contratos o ejecutar cambios en entornos productivos, conviene que una persona responsable revise los "
+        "supuestos técnicos, confirmaciones 'No aplica' y rubros de costo, y realice una validación puntual si el "
+        "impacto operativo o de seguridad es crítico."
+    )
+    p_aviso.runs[0].font.size = Pt(9.5)
+    if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
+        doc.add_paragraph(
+            f"Registro de revisión previa: {_s(val_prev.get('revisado_por')) or 'Sin nombre'} · "
+            f"Puntos marcados: {_s(val_prev.get('items_marcados') or 0)}/4 · "
+            f"Nota: {_s(val_prev.get('observacion')) or 'Sin observaciones adicionales'}"
+        )
+
     out = BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -674,6 +690,27 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             body,
         )
     )
+
+    val_prev = prop.get("validacion_previa") or {}
+    story.append(Paragraph("9. Validación Previa y Alcance Orientativo", h1))
+    story.append(
+        Paragraph(
+            "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de adquirir licenciamiento, "
+            "firmar contratos o ejecutar cambios en entornos productivos, conviene que una persona responsable revise los "
+            "supuestos técnicos, confirmaciones 'No aplica' y rubros de costo, y realice una validación puntual si el "
+            "impacto operativo o de seguridad es crítico.",
+            body,
+        )
+    )
+    if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
+        story.append(
+            Paragraph(
+                f"<b>Registro de revisión previa:</b> {escape(_s(val_prev.get('revisado_por')) or 'Sin nombre')} · "
+                f"<b>Puntos marcados:</b> {escape(_s(val_prev.get('items_marcados') or 0))}/4 · "
+                f"<b>Nota:</b> {escape(_s(val_prev.get('observacion')) or 'Sin observaciones adicionales')}",
+                body,
+            )
+        )
 
     doc.build(story)
     return buf.getvalue()
