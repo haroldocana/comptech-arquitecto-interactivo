@@ -73,6 +73,15 @@
   </main>
 
   <script>
+    function escaparHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function mostrarAlerta(msg, esError = false) {
       const el = document.getElementById("alerta");
       el.textContent = msg;
@@ -83,45 +92,51 @@
     }
 
     async function cargarSesion() {
-      const r = await fetch("/api/me");
+      const r = await fetch("/api/me", { credentials: "include" });
       if (!r.ok) { window.location.href = "/login"; return; }
       const u = await r.json();
       document.getElementById("infoSuperAdmin").textContent = `${u.nombre} (${u.email}) · Rol: ${u.rol}`;
     }
 
     async function cargarEmpresas() {
-      const r = await fetch("/api/super-admin/empresas");
+      const r = await fetch("/api/super-admin/empresas", { credentials: "include" });
       if (!r.ok) return;
       const lista = await r.json();
       const tbody = document.getElementById("tablaEmpresas");
-      tbody.innerHTML = lista.map(e => `
-        <tr>
-          <td class="p-3">
-            <div class="font-bold text-slate-900">${e.nombre_empresa}</div>
-            <div class="text-[11px] text-slate-500">${e.dominio_corporativo || "Sin dominio fijo"}</div>
-          </td>
-          <td class="p-3 text-slate-700">${(e.admins || []).join(", ") || "-"}</td>
-          <td class="p-3">
-            <div class="flex items-center gap-1.5">
-              <span>${e.usuarios_activos} /</span>
-              <input id="cupo-${e.id}" type="number" min="1" value="${e.max_usuarios}" class="w-16 border rounded-lg px-2 py-1 text-xs">
-              <button onclick="guardarCupo(${e.id})" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Guardar</button>
-            </div>
-          </td>
-          <td class="p-3 text-slate-700">${e.fecha_vencimiento || "Sin fecha"}</td>
-          <td class="p-3">
-            ${e.estado_pago
-              ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>'
-              : '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold">Suspendido</span>'}
-          </td>
-          <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
-            <button onclick="togglePago(${e.id}, ${!e.estado_pago})" class="px-2.5 py-1 rounded-lg font-semibold ${e.estado_pago ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
-              ${e.estado_pago ? "Suspender por Pago" : "Habilitar"}
-            </button>
-            <button onclick="eliminarEmpresa(${e.id})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
-          </td>
-        </tr>
-      `).join("") || '<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay empresas registradas.</td></tr>';
+      tbody.innerHTML = lista.map(e => {
+        const eid = parseInt(e.id, 10) || 0;
+        const maxUsr = parseInt(e.max_usuarios, 10) || 1;
+        const nextPago = !e.estado_pago;
+        const adminsTxt = (e.admins || []).join(", ") || "-";
+        return `
+          <tr>
+            <td class="p-3">
+              <div class="font-bold text-slate-900">${escaparHtml(e.nombre_empresa)}</div>
+              <div class="text-[11px] text-slate-500">${escaparHtml(e.dominio_corporativo || "Sin dominio fijo")}</div>
+            </td>
+            <td class="p-3 text-slate-700">${escaparHtml(adminsTxt)}</td>
+            <td class="p-3">
+              <div class="flex items-center gap-1.5">
+                <span>${escaparHtml(e.usuarios_activos)} /</span>
+                <input id="cupo-${eid}" type="number" min="1" value="${maxUsr}" class="w-16 border rounded-lg px-2 py-1 text-xs">
+                <button onclick="guardarCupo(${eid})" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Guardar</button>
+              </div>
+            </td>
+            <td class="p-3 text-slate-700">${escaparHtml(e.fecha_vencimiento || "Sin fecha")}</td>
+            <td class="p-3">
+              ${e.estado_pago
+                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>'
+                : '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold">Suspendido</span>'}
+            </td>
+            <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="togglePago(${eid}, ${nextPago})" class="px-2.5 py-1 rounded-lg font-semibold ${e.estado_pago ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                ${e.estado_pago ? "Suspender por Pago" : "Habilitar"}
+              </button>
+              <button onclick="eliminarEmpresa(${eid})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay empresas registradas.</td></tr>';
     }
 
     document.getElementById("formCrearEmpresa").addEventListener("submit", async (ev) => {
@@ -135,10 +150,11 @@
       };
       const r = await fetch("/api/super-admin/empresas", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) return mostrarAlerta(data.detail || "Error al crear empresa.", true);
       ev.target.reset();
       document.getElementById("max_usuarios").value = 5;
@@ -149,6 +165,7 @@
     async function togglePago(id, nuevoEstado) {
       const r = await fetch(`/api/super-admin/empresas/${id}`, {
         method: "PATCH",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado_pago: nuevoEstado }),
       });
@@ -161,10 +178,11 @@
       const nuevoCupo = parseInt(document.getElementById(`cupo-${id}`).value, 10);
       const r = await fetch(`/api/super-admin/empresas/${id}`, {
         method: "PATCH",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ max_usuarios: nuevoCupo }),
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) return mostrarAlerta(d.detail || "Error al actualizar cupo.", true);
       mostrarAlerta("Cupo de licencias actualizado.");
       cargarEmpresas();
@@ -172,7 +190,10 @@
 
     async function eliminarEmpresa(id) {
       if (!confirm("¿Eliminar esta empresa y todos sus usuarios?")) return;
-      const r = await fetch(`/api/super-admin/empresas/${id}`, { method: "DELETE" });
+      const r = await fetch(`/api/super-admin/empresas/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
       if (!r.ok) return mostrarAlerta("No se pudo eliminar la empresa.", true);
       mostrarAlerta("Empresa eliminada.");
       cargarEmpresas();
