@@ -3,76 +3,338 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Panel Super-Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Master Admin · Soporte y Organizaciones</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
-    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+      --accent-indigo: #4f46e5;
+      --accent-blue: #0284c7;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      color: #ffffff;
+      padding: 12px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title { font-weight: 800; font-size: 15px; }
+    .sub { font-size: 11.5px; color: #cbd5e1; }
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-light { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+    .btn-indigo { background: var(--accent-indigo); color: #fff; }
+    .btn-blue { background: var(--accent-blue); color: #fff; }
+    .btn-emerald { background: var(--accent-emerald); color: #fff; }
+    .btn-amber { background: var(--accent-amber); color: #fff; }
+    .btn-rose { background: var(--accent-rose); color: #fff; }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+      border: 0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 22px auto 0;
+      padding: 0 24px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 780px) { .grid-form { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    .flex-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 9px 10px;
+      font-weight: 700;
+    }
+    td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; vertical-align: top; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .badge-ok { background: var(--accent-emerald); }
+    .badge-off { background: var(--accent-rose); }
+    .badge-info { background: var(--accent-blue); }
+
+    .msg-ok {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .msg-err {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .hidden { display: none !important; }
+    .acciones-celda { display: flex; flex-wrap: wrap; gap: 5px; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 pb-12">
-  <header class="bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-950 text-white font-bold flex items-center justify-center">C</div>
-        <div>
-          <div class="text-sm font-bold">comptech-arquitecto-interactivo · Super-Admin</div>
-          <div class="text-xs text-slate-500" id="infoSuperAdmin">Cargando sesión...</div>
-        </div>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="title">Master Admin · Gestión Multi-Tenant y Soporte de Clientes</div>
+        <div class="sub" id="sesionAdminInfo">Verificando sesión de Master Admin...</div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <a href="/dashboard" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold">Dashboard</a>
-        <a href="/admin-cliente" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold">Vista Admin Cliente</a>
-        <a href="/auth/logout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Cerrar sesión</a>
+      <div class="nav-actions">
+        <a href="/dashboard" class="btn btn-light">Ir a Consultoría</a>
+        <a href="/admin-cliente" class="btn btn-light">Admin Equipo</a>
+        <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-6 mt-6 space-y-6">
-    <div id="alerta" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Organizaciones</div>
+        <div class="kpi-val" id="kpiEmpresas">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Suspendidas / Morosas</div>
+        <div class="kpi-val" id="kpiSuspendidas" style="color:var(--accent-rose);">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Informes en Plataforma</div>
+        <div class="kpi-val" id="kpiInformes">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Suscripciones Registradas</div>
+        <div class="kpi-val" id="kpiSuscripciones">0</div>
+      </div>
+    </div>
 
-    <section class="box shadow-sm">
-      <h2 class="text-base font-bold mb-1">Crear Nueva Empresa Cliente</h2>
-      <p class="text-xs text-slate-500 mb-4">Asigna licencias (max_usuarios), fecha de vencimiento y el correo del primer admin_cliente.</p>
-
-      <form id="formCrearEmpresa" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
-        <input id="nombre_empresa" type="text" required placeholder="Nombre de la empresa" class="border border-slate-300 rounded-xl px-3 py-2">
-        <input id="dominio_corporativo" type="text" placeholder="Dominio (opcional, ej. empresa.com)" class="border border-slate-300 rounded-xl px-3 py-2">
-        <input id="max_usuarios" type="number" min="1" value="5" required placeholder="Máx. usuarios" class="border border-slate-300 rounded-xl px-3 py-2">
-        <input id="fecha_vencimiento" type="date" class="border border-slate-300 rounded-xl px-3 py-2">
-        <input id="admin_email" type="email" required placeholder="Correo primer admin_cliente" class="border border-slate-300 rounded-xl px-3 py-2">
-        <div class="md:col-span-5 flex justify-end">
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold">Crear Empresa y Admin</button>
+    <section class="card">
+      <h2>Crear Nueva Organización (Tenant)</h2>
+      <form id="formCrearEmpresa" class="grid-form">
+        <div>
+          <label for="emp_nombre">Nombre de la Organización</label>
+          <input id="emp_nombre" type="text" required placeholder="Ej. Empresa Demo LATAM" />
+        </div>
+        <div>
+          <label for="emp_dominio">Dominio Corporativo (Opcional)</label>
+          <input id="emp_dominio" type="text" placeholder="Ej. empresademo.com" />
+        </div>
+        <div>
+          <label for="emp_vence">Fecha de Vencimiento (Opcional)</label>
+          <input id="emp_vence" type="date" />
+        </div>
+        <div>
+          <label for="adm_email">Correo Primer Admin Cliente</label>
+          <input id="adm_email" type="email" required placeholder="admin@empresa.com" />
+        </div>
+        <div>
+          <label for="adm_nombre">Nombre Admin Cliente</label>
+          <input id="adm_nombre" type="text" placeholder="Nombre del administrador" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label for="emp_max_usr">Máx. Usuarios</label>
+            <input id="emp_max_usr" type="number" min="1" max="5000" value="3" />
+          </div>
+          <div>
+            <label for="emp_max_inf">Máx. Informes</label>
+            <input id="emp_max_inf" type="number" min="1" max="100000" value="60" />
+          </div>
+        </div>
+        <div style="grid-column: 1 / -1; margin-top: 4px;">
+          <button type="submit" class="btn btn-indigo">Crear Organización</button>
         </div>
       </form>
+      <div id="estadoFormEmpresa" class="hidden"></div>
     </section>
 
-    <section class="box shadow-sm space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold">Empresas Registradas (Tenants)</h2>
-        <button onclick="cargarEmpresas()" class="text-xs font-semibold text-indigo-700 hover:underline">Actualizar</button>
+    <section class="card">
+      <div class="flex-between">
+        <h2 style="margin:0;">Organizaciones Registradas</h2>
+        <button type="button" class="btn btn-blue" onclick="cargarTodo()">Actualizar</button>
       </div>
-
-      <div class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-slate-50 border-b text-slate-600">
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="p-3">Empresa</th>
-              <th class="p-3">Admin Inicial</th>
-              <th class="p-3">Licencias</th>
-              <th class="p-3">Vencimiento</th>
-              <th class="p-3">Estado Pago</th>
-              <th class="p-3 text-right">Acciones</th>
+              <th>ID</th>
+              <th>Organización</th>
+              <th>Admins</th>
+              <th>Usuarios</th>
+              <th>Informes</th>
+              <th>Vencimiento</th>
+              <th>Estado</th>
+              <th>Acciones de Soporte</th>
             </tr>
           </thead>
-          <tbody id="tablaEmpresas" class="divide-y"></tbody>
+          <tbody id="tbodyEmpresas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="flex-between">
+        <h2 style="margin:0;">Bitácora de Soporte, Accesos y Eventos</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="filtroEmpresaBitacora" onchange="cargarBitacora()" style="width:auto;padding:5px 9px;font-size:11.5px;">
+            <option value="">Todas las organizaciones</option>
+          </select>
+          <select id="filtroAccionBitacora" onchange="cargarBitacora()" style="width:auto;padding:5px 9px;font-size:11.5px;">
+            <option value="">Todas las acciones</option>
+            <option value="login_exitoso_google">login_exitoso_google</option>
+            <option value="login_rechazado_google">login_rechazado_google</option>
+            <option value="reset_acceso_sesion">reset_acceso_sesion</option>
+            <option value="actualizacion_soporte">actualizacion_soporte</option>
+            <option value="cambio_estado_pago">cambio_estado_pago</option>
+            <option value="crear_empresa">crear_empresa</option>
+            <option value="crear_usuario_tenant">crear_usuario_tenant</option>
+            <option value="suscripcion_paypal">suscripcion_paypal</option>
+          </select>
+          <button type="button" class="btn btn-light" style="color:#0f172a;border-color:#cbd5e1;" onclick="cargarBitacora()">Refrescar Bitácora</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha UTC</th>
+              <th>Empresa ID</th>
+              <th>Actor</th>
+              <th>Acción</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyBitacora"></tbody>
         </table>
       </div>
     </section>
   </main>
 
   <script>
+    var empresasCache = [];
+
     function escaparHtml(str) {
       return String(str == null ? "" : str)
         .replace(/&/g, "&amp;")
@@ -82,125 +344,226 @@
         .replace(/'/g, "&#39;");
     }
 
-    function mostrarAlerta(msg, esError = false) {
-      const el = document.getElementById("alerta");
-      el.textContent = msg;
-      el.className = esError
-        ? "rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-900"
-        : "rounded-xl px-4 py-3 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900";
+    function mostrarMensaje(elId, texto, esError) {
+      var el = document.getElementById(elId);
+      if (!el) return;
+      el.className = esError ? "msg-err" : "msg-ok";
+      el.textContent = texto;
       el.classList.remove("hidden");
     }
 
-    async function cargarSesion() {
-      const r = await fetch("/api/me", { credentials: "include" });
-      if (!r.ok) { window.location.href = "/login"; return; }
-      const u = await r.json();
-      document.getElementById("infoSuperAdmin").textContent = `${u.nombre} (${u.email}) · Rol: ${u.rol}`;
+    async function leerJson(r, msgDefecto) {
+      var raw = await r.text();
+      if (r.status === 401 || raw.indexOf("<!DOCTYPE") !== -1) {
+        window.location.href = "/login";
+        return null;
+      }
+      var data = null;
+      try { data = JSON.parse(raw); } catch (e) { throw new Error("Respuesta no JSON (HTTP " + r.status + ")."); }
+      if (!r.ok) throw new Error((data && data.detail) || msgDefecto || ("Error HTTP " + r.status));
+      return data;
     }
 
-    async function cargarEmpresas() {
-      const r = await fetch("/api/super-admin/empresas", { credentials: "include" });
-      if (!r.ok) return;
-      const lista = await r.json();
-      const tbody = document.getElementById("tablaEmpresas");
-      tbody.innerHTML = lista.map(e => {
-        const eid = parseInt(e.id, 10) || 0;
-        const maxUsr = parseInt(e.max_usuarios, 10) || 1;
-        const nextPago = !e.estado_pago;
-        const adminsTxt = (e.admins || []).join(", ") || "-";
-        return `
-          <tr>
-            <td class="p-3">
-              <div class="font-bold text-slate-900">${escaparHtml(e.nombre_empresa)}</div>
-              <div class="text-[11px] text-slate-500">${escaparHtml(e.dominio_corporativo || "Sin dominio fijo")}</div>
-            </td>
-            <td class="p-3 text-slate-700">${escaparHtml(adminsTxt)}</td>
-            <td class="p-3">
-              <div class="flex items-center gap-1.5">
-                <span>${escaparHtml(e.usuarios_activos)} /</span>
-                <input id="cupo-${eid}" type="number" min="1" value="${maxUsr}" class="w-16 border rounded-lg px-2 py-1 text-xs">
-                <button onclick="guardarCupo(${eid})" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Guardar</button>
-              </div>
-            </td>
-            <td class="p-3 text-slate-700">${escaparHtml(e.fecha_vencimiento || "Sin fecha")}</td>
-            <td class="p-3">
-              ${e.estado_pago
-                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>'
-                : '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold">Suspendido</span>'}
-            </td>
-            <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="togglePago(${eid}, ${nextPago})" class="px-2.5 py-1 rounded-lg font-semibold ${e.estado_pago ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
-                ${e.estado_pago ? "Suspender por Pago" : "Habilitar"}
-              </button>
-              <button onclick="eliminarEmpresa(${eid})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
-            </td>
-          </tr>
-        `;
-      }).join("") || '<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay empresas registradas.</td></tr>';
+    async function cargarSesionAdmin() {
+      try {
+        var r = await fetch("/api/me", { credentials: "include" });
+        var u = await leerJson(r, "Sesión no válida.");
+        if (!u) return;
+        document.getElementById("sesionAdminInfo").textContent =
+          u.email + " · Rol: " + (u.rol_efectivo || u.rol);
+      } catch (e) {
+        document.getElementById("sesionAdminInfo").textContent = "Master Admin";
+      }
     }
 
-    document.getElementById("formCrearEmpresa").addEventListener("submit", async (ev) => {
+    function poblarFiltroEmpresas(empresas) {
+      var sel = document.getElementById("filtroEmpresaBitacora");
+      if (!sel) return;
+      var prev = sel.value || "";
+      sel.innerHTML = '<option value="">Todas las organizaciones</option>' + (empresas || []).map(function (e) {
+        var eid = String(e.id);
+        return '<option value="' + escaparHtml(eid) + '"' + (eid === prev ? ' selected' : '') + '>' +
+          escaparHtml(e.nombre_empresa) + ' (#' + escaparHtml(eid) + ')</option>';
+      }).join("");
+    }
+
+    async function cargarResumenYEmpresas() {
+      var rRes = await fetch("/api/master-admin/resumen", { credentials: "include" });
+      var res = await leerJson(rRes, "No se pudo cargar el resumen.");
+      if (res) {
+        document.getElementById("kpiEmpresas").textContent = res.total_organizaciones || 0;
+        document.getElementById("kpiSuspendidas").textContent = (res.alertas && res.alertas.total_suspendidas) || 0;
+        document.getElementById("kpiInformes").textContent = res.total_informes_plataforma || 0;
+        document.getElementById("kpiSuscripciones").textContent = res.total_suscripciones_registradas || 0;
+      }
+
+      var rEmp = await fetch("/api/super-admin/empresas", { credentials: "include" });
+      var empresas = await leerJson(rEmp, "No se pudieron cargar las organizaciones.");
+      if (!empresas) return;
+      empresasCache = empresas;
+      poblarFiltroEmpresas(empresas);
+
+      var tbody = document.getElementById("tbodyEmpresas");
+      if (!empresas.length) {
+        tbody.innerHTML = '<tr><td colspan="8">No hay organizaciones registradas aún.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = empresas.map(function (e) {
+        var eid = parseInt(e.id, 10) || 0;
+        var estadoBadge = e.estado_pago
+          ? '<span class="badge badge-ok">Activo</span>'
+          : '<span class="badge badge-off">Suspendido</span>';
+        var adminsTxt = (e.admins && e.admins.length) ? e.admins.join(", ") : "-";
+        var sigPago = !e.estado_pago;
+
+        return (
+          '<tr>' +
+            '<td>' + escaparHtml(eid) + '</td>' +
+            '<td class="font-bold">' + escaparHtml(e.nombre_empresa) +
+              (e.dominio_corporativo ? '<div style="font-size:11px;color:#64748b;font-weight:400;">' + escaparHtml(e.dominio_corporativo) + '</div>' : '') +
+            '</td>' +
+            '<td>' + escaparHtml(adminsTxt) + '</td>' +
+            '<td>' + escaparHtml(e.usuarios_activos || 0) + ' / ' + escaparHtml(e.max_usuarios || 3) + '</td>' +
+            '<td>' + escaparHtml(e.informes_usados || 0) + ' / ' + escaparHtml(e.max_informes || 60) + '</td>' +
+            '<td>' + escaparHtml(e.fecha_vencimiento || "-") + '</td>' +
+            '<td>' + estadoBadge + '</td>' +
+            '<td>' +
+              '<div class="acciones-celda">' +
+                '<button type="button" class="btn-sm btn-emerald" onclick="togglePagoEmpresa(' + eid + ', ' + sigPago + ')">' +
+                  (e.estado_pago ? "Suspender" : "Activar") +
+                '</button>' +
+                '<button type="button" class="btn-sm btn-amber" onclick="registrarActualizacionSoporte(' + eid + ')">Actualización</button>' +
+                '<a href="/admin-cliente?empresa_id=' + eid + '" class="btn-sm btn-blue" style="text-decoration:none;">Usuarios / Reset</a>' +
+                '<button type="button" class="btn-sm btn-rose" onclick="eliminarEmpresa(' + eid + ')">Borrar</button>' +
+              '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
+    async function cargarBitacora() {
+      var empSel = document.getElementById("filtroEmpresaBitacora");
+      var accSel = document.getElementById("filtroAccionBitacora");
+      var params = [];
+      if (empSel && empSel.value) params.push("empresa_id=" + encodeURIComponent(empSel.value));
+      if (accSel && accSel.value) params.push("accion=" + encodeURIComponent(accSel.value));
+      var url = "/api/master-admin/bitacora" + (params.length ? ("?" + params.join("&")) : "");
+
+      try {
+        var r = await fetch(url, { credentials: "include" });
+        var eventos = await leerJson(r, "No se pudo cargar la bitácora.");
+        if (!eventos) return;
+        var tbody = document.getElementById("tbodyBitacora");
+        if (!eventos.length) {
+          tbody.innerHTML = '<tr><td colspan="5">No hay eventos registrados con ese filtro.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = eventos.map(function (ev) {
+          var fecha = (ev.creada_en || "").replace("T", " ").slice(0, 19);
+          return (
+            '<tr>' +
+              '<td>' + escaparHtml(fecha || "-") + '</td>' +
+              '<td>' + escaparHtml(ev.empresa_id != null ? ev.empresa_id : "-") + '</td>' +
+              '<td>' + escaparHtml(ev.actor_email || "") + ' <span style="color:#64748b;">(' + escaparHtml(ev.actor_rol || "") + ')</span></td>' +
+              '<td><span class="badge badge-info">' + escaparHtml(ev.accion || "") + '</span></td>' +
+              '<td>' + escaparHtml(ev.detalle || "") + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      } catch (e) {
+        document.getElementById("tbodyBitacora").innerHTML =
+          '<tr><td colspan="5">Error al cargar bitácora: ' + escaparHtml(e.message) + '</td></tr>';
+      }
+    }
+
+    async function togglePagoEmpresa(empresaId, nuevoEstado) {
+      try {
+        var r = await fetch("/api/super-admin/empresas/" + empresaId, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estado_pago: Boolean(nuevoEstado) })
+        });
+        await leerJson(r, "No se pudo cambiar el estado de pago.");
+        cargarTodo();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function registrarActualizacionSoporte(empresaId) {
+      var titulo = prompt("Título de la actualización o soporte aplicado:");
+      if (!titulo || !titulo.trim()) return;
+      var notas = prompt("Detalle de la actualización, intervención o soporte realizado:");
+      if (!notas || !notas.trim()) return;
+
+      try {
+        var r = await fetch("/api/super-admin/empresas/" + empresaId + "/actualizacion-soporte", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ titulo: titulo.trim(), notas: notas.trim() })
+        });
+        await leerJson(r, "No se pudo registrar la actualización de soporte.");
+        alert("Actualización registrada en la bitácora de soporte.");
+        cargarBitacora();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function eliminarEmpresa(empresaId) {
+      if (!confirm("¿Eliminar esta organización y sus registros asociados?")) return;
+      try {
+        var r = await fetch("/api/super-admin/empresas/" + empresaId, {
+          method: "DELETE",
+          credentials: "include"
+        });
+        await leerJson(r, "No se pudo eliminar la organización.");
+        cargarTodo();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    document.getElementById("formCrearEmpresa").addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      const body = {
-        nombre_empresa: document.getElementById("nombre_empresa").value.trim(),
-        dominio_corporativo: document.getElementById("dominio_corporativo").value.trim() || null,
-        max_usuarios: parseInt(document.getElementById("max_usuarios").value, 10) || 5,
-        fecha_vencimiento: document.getElementById("fecha_vencimiento").value || null,
-        admin_email: document.getElementById("admin_email").value.trim(),
+      var payload = {
+        nombre_empresa: document.getElementById("emp_nombre").value.trim(),
+        dominio_corporativo: document.getElementById("emp_dominio").value.trim() || null,
+        fecha_vencimiento: document.getElementById("emp_vence").value || null,
+        admin_email: document.getElementById("adm_email").value.trim(),
+        admin_nombre: document.getElementById("adm_nombre").value.trim() || null,
+        max_usuarios: parseInt(document.getElementById("emp_max_usr").value, 10) || 3,
+        max_informes: parseInt(document.getElementById("emp_max_inf").value, 10) || 60
       };
-      const r = await fetch("/api/super-admin/empresas", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) return mostrarAlerta(data.detail || "Error al crear empresa.", true);
-      ev.target.reset();
-      document.getElementById("max_usuarios").value = 5;
-      mostrarAlerta("Empresa creada correctamente.");
-      cargarEmpresas();
+      try {
+        var r = await fetch("/api/super-admin/empresas", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var res = await leerJson(r, "No se pudo crear la organización.");
+        if (res) {
+          mostrarMensaje("estadoFormEmpresa", "Organización '" + res.nombre_empresa + "' creada correctamente.", false);
+          document.getElementById("formCrearEmpresa").reset();
+          cargarTodo();
+        }
+      } catch (e) {
+        mostrarMensaje("estadoFormEmpresa", e.message, true);
+      }
     });
 
-    async function togglePago(id, nuevoEstado) {
-      const r = await fetch(`/api/super-admin/empresas/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado_pago: nuevoEstado }),
-      });
-      if (!r.ok) return mostrarAlerta("No se pudo actualizar estado de pago.", true);
-      mostrarAlerta(nuevoEstado ? "Empresa habilitada al instante." : "Empresa suspendida por falta de pago.");
-      cargarEmpresas();
+    async function cargarTodo() {
+      await cargarResumenYEmpresas();
+      await cargarBitacora();
     }
 
-    async function guardarCupo(id) {
-      const nuevoCupo = parseInt(document.getElementById(`cupo-${id}`).value, 10);
-      const r = await fetch(`/api/super-admin/empresas/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ max_usuarios: nuevoCupo }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return mostrarAlerta(d.detail || "Error al actualizar cupo.", true);
-      mostrarAlerta("Cupo de licencias actualizado.");
-      cargarEmpresas();
-    }
-
-    async function eliminarEmpresa(id) {
-      if (!confirm("¿Eliminar esta empresa y todos sus usuarios?")) return;
-      const r = await fetch(`/api/super-admin/empresas/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!r.ok) return mostrarAlerta("No se pudo eliminar la empresa.", true);
-      mostrarAlerta("Empresa eliminada.");
-      cargarEmpresas();
-    }
-
-    cargarSesion();
-    cargarEmpresas();
+    cargarSesionAdmin();
+    cargarTodo();
   </script>
 </body>
 </html>
