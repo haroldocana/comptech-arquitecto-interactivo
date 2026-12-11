@@ -57,6 +57,7 @@ from models import (
     BitacoraSoporte,
     ConsultaGuardada,
     Empresa,
+    PerfilCalibracionTenant,
     SessionLocal,
     SuscripcionPago,
     Usuario,
@@ -73,7 +74,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
@@ -148,6 +149,99 @@ def _registrar_bitacora(
     return evento
 
 
+def _obtener_o_crear_perfil_calibracion(
+    db: Session,
+    empresa_id: Optional[int],
+    modulo_principal: str,
+) -> Optional[PerfilCalibracionTenant]:
+    if not empresa_id:
+        return None
+    mod = (modulo_principal or "General").strip()[:180] or "General"
+    perfil = (
+        db.query(PerfilCalibracionTenant)
+        .filter(
+            PerfilCalibracionTenant.empresa_id == empresa_id,
+            PerfilCalibracionTenant.modulo_principal == mod,
+        )
+        .first()
+    )
+    if not perfil:
+        perfil = PerfilCalibracionTenant(
+            empresa_id=empresa_id,
+            modulo_principal=mod,
+            margen_sugerido_pct=15,
+            margen_activo_pct=15,
+            factor_aprendido="1.0000",
+            muestras_calibracion=0,
+        )
+        db.add(perfil)
+        db.commit()
+        db.refresh(perfil)
+    return perfil
+
+
+def _actualizar_aprendizaje_desde_edicion(
+    db: Session,
+    usuario: dict,
+    consulta: ConsultaGuardada,
+    propuesta_anterior: dict,
+    propuesta_nueva: dict,
+) -> Optional[dict]:
+    empresa_id = consulta.empresa_id or usuario.get("empresa_id")
+    if not empresa_id:
+        return None
+
+    tco_prev = float(propuesta_anterior.get("tco_total_usd") or 0.0)
+    tco_curr = float(propuesta_nueva.get("tco_total_usd") or 0.0)
+    if tco_prev <= 0 or tco_curr <= 0:
+        return None
+
+    ratio_observado = tco_curr / tco_prev
+    # Limitar ratio a un rango prudente (0.50x a 2.00x) para evitar saltos extremos por errores de dedo
+    ratio_acotado = max(0.50, min(2.00, ratio_observado))
+    if abs(ratio_acotado - 1.0) < 0.005:
+        return None
+
+    perfil = _obtener_o_crear_perfil_calibracion(db, empresa_id, consulta.modulo_principal or "General")
+    if not perfil:
+        return None
+
+    try:
+        factor_prev = float(perfil.factor_aprendido or "1.0")
+    except ValueError:
+        factor_prev = 1.0
+    if factor_prev <= 0:
+        factor_prev = 1.0
+
+    muestras_prev = max(0, int(perfil.muestras_calibracion or 0))
+    peso_nuevo = 0.35 if muestras_prev > 0 else 0.50
+    factor_nuevo = round(max(0.50, min(2.00, factor_prev * (1.0 - peso_nuevo) + ratio_acotado * peso_nuevo)), 4)
+
+    perfil.factor_aprendido = f"{factor_nuevo:.4f}"
+    perfil.muestras_calibracion = muestras_prev + 1
+    db.commit()
+    db.refresh(perfil)
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="calibracion_ml_aprendida",
+        detalle=(
+            f"Consulta #{consulta.id} ('{consulta.cliente_nombre}') editada de ${tco_prev:,.2f} a ${tco_curr:,.2f} USD. "
+            f"Factor ML actualizado en módulo '{perfil.modulo_principal}' a {perfil.factor_aprendido}x "
+            f"(muestras={perfil.muestras_calibracion})."
+        ),
+        empresa_id=empresa_id,
+        usuario_objetivo_id=usuario.get("id"),
+    )
+
+    return {
+        "modulo_principal": perfil.modulo_principal,
+        "factor_aprendido": factor_nuevo,
+        "muestras_calibracion": perfil.muestras_calibracion,
+    }
+
+
 def _enviar_correo_notificacion(asunto: str, cuerpo: str) -> None:
     host = (os.getenv("SMTP_HOST") or "").strip()
     puerto = int(os.getenv("SMTP_PORT") or "587")
@@ -201,7 +295,7 @@ def _encolar_notificacion_consultoria(
         f"Horizonte: {horizonte_meses} meses\n"
         f"Consumo Base / Mes: ${cons_mes:,.2f} USD\n"
         f"TCO Base: ${tco_base:,.2f} USD\n"
-        f"TCO Blindado (+15%): ${tco_blind:,.2f} USD\n"
+        f"TCO con Margen: ${tco_blind:,.2f} USD\n"
     )
     background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
 
@@ -338,6 +432,13 @@ class ResetAccesoReq(BaseModel):
 class ActualizacionSoporteReq(BaseModel):
     titulo: str = Field(..., min_length=2, max_length=160)
     notas: str = Field(..., min_length=2, max_length=1500)
+
+
+class PoliticaMargenReq(BaseModel):
+    modulo_principal: str = Field(default="General", min_length=1, max_length=180)
+    margen_sugerido_pct: int = Field(default=15, ge=0, le=100)
+    margen_activo_pct: int = Field(default=15, ge=0, le=100)
+    reset_aprendizaje: bool = Field(default=False)
 
 
 class TutorDimensionamientoReq(BaseModel):
@@ -755,6 +856,80 @@ async def api_me(usuario: dict = Depends(requerir_usuario), db: Session = Depend
     return info
 
 
+@app.get("/api/calibracion/politica")
+async def api_obtener_politica_calibracion(
+    modulo_principal: str = "General",
+    empresa_id: Optional[int] = None,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    target_emp_id = empresa_id if (_es_master_admin(usuario) and empresa_id) else usuario.get("empresa_id")
+    perfil = _obtener_o_crear_perfil_calibracion(db, target_emp_id, modulo_principal)
+    if not perfil:
+        return {
+            "empresa_id": None,
+            "modulo_principal": modulo_principal,
+            "margen_sugerido_pct": 15,
+            "margen_activo_pct": 15,
+            "factor_aprendido": 1.0,
+            "muestras_calibracion": 0,
+        }
+    try:
+        factor_flt = float(perfil.factor_aprendido or "1.0")
+    except ValueError:
+        factor_flt = 1.0
+    return {
+        "empresa_id": perfil.empresa_id,
+        "modulo_principal": perfil.modulo_principal,
+        "margen_sugerido_pct": perfil.margen_sugerido_pct,
+        "margen_activo_pct": perfil.margen_activo_pct,
+        "factor_aprendido": factor_flt,
+        "muestras_calibracion": perfil.muestras_calibracion,
+    }
+
+
+@app.put("/api/calibracion/politica")
+async def api_actualizar_politica_calibracion(
+    payload: PoliticaMargenReq,
+    empresa_id: Optional[int] = None,
+    usuario: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    target_emp_id = empresa_id if (_es_master_admin(usuario) and empresa_id) else usuario.get("empresa_id")
+    perfil = _obtener_o_crear_perfil_calibracion(db, target_emp_id, payload.modulo_principal)
+    if not perfil:
+        raise HTTPException(status_code=400, detail="No se encontró organización para aplicar la política.")
+
+    perfil.margen_sugerido_pct = payload.margen_sugerido_pct
+    perfil.margen_activo_pct = payload.margen_activo_pct
+    if payload.reset_aprendizaje:
+        perfil.factor_aprendido = "1.0000"
+        perfil.muestras_calibracion = 0
+    db.commit()
+    db.refresh(perfil)
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="actualizar_politica_margen",
+        detalle=(
+            f"Política de margen actualizada para '{perfil.modulo_principal}': "
+            f"sugerido={perfil.margen_sugerido_pct}%, activo={perfil.margen_activo_pct}%, "
+            f"factor={perfil.factor_aprendido}x (reset={payload.reset_aprendizaje})."
+        ),
+        empresa_id=perfil.empresa_id,
+    )
+    return {
+        "actualizada": True,
+        "empresa_id": perfil.empresa_id,
+        "modulo_principal": perfil.modulo_principal,
+        "margen_sugerido_pct": perfil.margen_sugerido_pct,
+        "margen_activo_pct": perfil.margen_activo_pct,
+        "factor_aprendido": float(perfil.factor_aprendido or "1.0"),
+        "muestras_calibracion": perfil.muestras_calibracion,
+    }
+
+
 @app.get("/api/master-admin/resumen")
 async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
     empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
@@ -966,6 +1141,7 @@ async def eliminar_empresa(
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
     nombre_emp = empresa.nombre_empresa
+    db.query(PerfilCalibracionTenant).filter(PerfilCalibracionTenant.empresa_id == empresa_id).delete(synchronize_session=False)
     db.query(BitacoraSoporte).filter(BitacoraSoporte.empresa_id == empresa_id).delete(synchronize_session=False)
     db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa_id).delete(synchronize_session=False)
     db.query(SuscripcionPago).filter(SuscripcionPago.empresa_id == empresa_id).delete(synchronize_session=False)
@@ -1277,7 +1453,32 @@ async def api_generar_consultoria(
 ):
     _validar_cuota_informes_o_error(db, usuario)
     try:
-        req_efectiva = req.model_copy(update={"rol_operador": req.rol_operador or usuario.get("rol_efectivo")})
+        perfil_cal = _obtener_o_crear_perfil_calibracion(db, usuario.get("empresa_id"), req.modulo_principal)
+        margen_sug_bd = perfil_cal.margen_sugerido_pct if perfil_cal else 15
+        margen_act_bd = float(perfil_cal.margen_activo_pct) if perfil_cal else float(margen_sug_bd)
+        try:
+            factor_bd = float(perfil_cal.factor_aprendido or "1.0") if perfil_cal else 1.0
+        except ValueError:
+            factor_bd = 1.0
+        muestras_bd = int(perfil_cal.muestras_calibracion or 0) if perfil_cal else 0
+
+        ml_state_combinado = dict(req.ml_state or {})
+        if "factor_aprendido" not in ml_state_combinado and "multiplicador_costos" not in ml_state_combinado:
+            ml_state_combinado["factor_aprendido"] = factor_bd
+            ml_state_combinado["multiplicador_costos"] = factor_bd
+        ml_state_combinado["muestras_calibracion"] = muestras_bd
+
+        margen_req = req.margen_porcentaje if req.margen_porcentaje is not None else margen_act_bd
+        margen_sug_req = req.margen_sugerido_pct if req.margen_sugerido_pct is not None else margen_sug_bd
+
+        req_efectiva = req.model_copy(
+            update={
+                "rol_operador": req.rol_operador or usuario.get("rol_efectivo"),
+                "margen_sugerido_pct": margen_sug_req,
+                "margen_porcentaje": margen_req,
+                "ml_state": ml_state_combinado,
+            }
+        )
         resultado = generar_propuesta_ia(req_efectiva, incluir_imagenes=False)
         guardada = _guardar_consulta_en_bd(
             db=db,
@@ -1308,6 +1509,12 @@ async def api_generar_consultoria(
             "rol_efectivo": usuario.get("rol_efectivo"),
             "horizonte_meses": req_efectiva.horizonte_meses,
             "consulta_id": guardada.id,
+            "calibracion": {
+                "margen_sugerido_pct": propuesta_respuesta.get("margen_sugerido_pct"),
+                "margen_efectivo_pct": propuesta_respuesta.get("margen_efectivo_pct"),
+                "factor_aprendido": factor_bd,
+                "muestras_calibracion": muestras_bd,
+            },
             "ml_learning_payload": propuesta_respuesta.get("ml_learning_payload"),
             "propuesta": propuesta_respuesta,
         }
@@ -1453,6 +1660,11 @@ async def api_actualizar_consulta(
     if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para editar esta consulta.")
 
+    try:
+        prop_anterior = json.loads(c.propuesta_json or "{}")
+    except Exception:
+        prop_anterior = {}
+
     prop_dict = {
         k: v for k, v in (payload.propuesta or {}).items()
         if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
@@ -1472,7 +1684,20 @@ async def api_actualizar_consulta(
 
     db.commit()
     db.refresh(c)
-    return {"actualizada": True, "id": c.id, "titulo_propuesta": c.titulo_propuesta}
+
+    calibracion_actualizada = _actualizar_aprendizaje_desde_edicion(
+        db=db,
+        usuario=usuario,
+        consulta=c,
+        propuesta_anterior=prop_anterior,
+        propuesta_nueva=prop_dict,
+    )
+    return {
+        "actualizada": True,
+        "id": c.id,
+        "titulo_propuesta": c.titulo_propuesta,
+        "calibracion": calibracion_actualizada,
+    }
 
 
 @app.get("/api/consultoria/consultas")
