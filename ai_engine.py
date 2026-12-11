@@ -31,32 +31,12 @@ FALLBACK_TUTOR_MODELS = list(
 )
 
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
-    "Google SecOps": {
-        "licenciamiento": "Ingesta GB/día (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. ~$1.95-$4.60/GB/año (~$0.45-$0.85/GB/día ref.); impl. 120-320 hrs",
-    },
-    "Mandiant": {
-        "licenciamiento": "Threat Intelligence / Mandiant Hunt / Retainer CSIRT",
-        "precio_publico_o_ref": "Cotización empresarial; integrado en SecOps Enterprise/Plus o bolsa de horas CSIRT",
-    },
-    "Blackpoint Cyber": {
-        "licenciamiento": "Suscripción por endpoint o usuario/mes (CompassOne MDR 24/7 + Response)",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. socios ~$8-$18/endpoint/mes; impl. 16-40 hrs",
-    },
-    "Darktrace": {
-        "licenciamiento": "Suscripción mensual por ancho de banda (Mbps) y dispositivos (NDR/Cloud/Email IA)",
-        "precio_publico_o_ref": "Cotización empresarial; ref. desde ~$3,500-$8,000+/mes; impl. 40-80 hrs",
-    },
-    "Wiz": {
-        "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. desde ~$25,000/año según escala cloud",
-    },
     "MSP360": {
         "licenciamiento": "Licenciamiento por servidor/host/buzón o plan MSP/Backup",
         "precio_publico_o_ref": "Planes según edición/cargas; ref. en cotización MSP + Wasabi",
     },
     "Wasabi": {
-        "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Wasabi Cloud NAS",
+        "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
         "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado",
     },
     "Wasabi Hot Cloud Storage": {
@@ -74,6 +54,26 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "CrowdStrike Falcon": {
         "licenciamiento": "Plataforma EDR/XDR/Identity por endpoint/mes",
         "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes",
+    },
+    "Blackpoint Cyber": {
+        "licenciamiento": "Suscripción por endpoint o usuario/mes (CompassOne MDR 24/7 + Response)",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. socios ~$8-$18/endpoint/mes; impl. 16-40 hrs",
+    },
+    "Darktrace": {
+        "licenciamiento": "Suscripción mensual por ancho de banda (Mbps) y dispositivos (NDR/Cloud/Email IA)",
+        "precio_publico_o_ref": "Cotización empresarial; ref. desde ~$3,500-$8,000+/mes; impl. 40-80 hrs",
+    },
+    "Google SecOps": {
+        "licenciamiento": "Ingesta GB/día (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. ~$1.95-$4.60/GB/año (~$0.45-$0.85/GB/día ref.); impl. 120-320 hrs",
+    },
+    "Mandiant": {
+        "licenciamiento": "Threat Intelligence / Mandiant Hunt / Retainer CSIRT",
+        "precio_publico_o_ref": "Cotización empresarial; integrado en SecOps Enterprise/Plus o bolsa de horas CSIRT",
+    },
+    "Wiz": {
+        "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. desde ~$25,000/año según escala cloud",
     },
     "Cloud NGFW": {
         "licenciamiento": "Firewall de siguiente generación gestionado en nube (consumo/unidades)",
@@ -99,13 +99,17 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Controles nativos IAM/KMS/VPC SC/SCC (consumo y tiers)",
         "precio_publico_o_ref": "Consumo / licenciamiento según servicios y Security Command Center",
     },
-    "Palo Alto Networks": {
-        "licenciamiento": "VM-Series / Prisma en Cloud Marketplace (PAYG por hora o BYOL + amenazas)",
-        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr por instancia + ~40% amenazas; impl. 40-100 hrs",
+    "Fortinet (solo Cloud Marketplace)": {
+        "licenciamiento": "FortiGate VM vía Cloud Marketplace (PAYG / BYOL)",
+        "precio_publico_o_ref": "PAYG / BYOL en Cloud Marketplace según vCPU y suscripciones",
     },
     "Palo Alto Networks (solo Cloud Marketplace)": {
         "licenciamiento": "VM-Series vía Cloud Marketplace (PAYG / Private Offer)",
-        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + amenazas",
+        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + ~40% amenazas; impl. 40-100 hrs",
+    },
+    "Palo Alto Networks": {
+        "licenciamiento": "VM-Series / Prisma en Cloud Marketplace (PAYG por hora o BYOL + amenazas)",
+        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr por instancia + ~40% amenazas; impl. 40-100 hrs",
     },
     "Check Point": {
         "licenciamiento": "CloudGuard / Quantum Virtual vía Marketplace o suscripción",
@@ -114,10 +118,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Fortinet FortiGate VM": {
         "licenciamiento": "PAYG por hora en Marketplace o BYOL + FortiCare/FortiGuard",
         "precio_publico_o_ref": "PAYG / BYOL según vCPU y suscripciones de seguridad",
-    },
-    "Fortinet (solo Cloud Marketplace)": {
-        "licenciamiento": "FortiGate VM vía Cloud Marketplace",
-        "precio_publico_o_ref": "PAYG / BYOL en Cloud Marketplace",
     },
     "Cisco Catalyst 8000V": {
         "licenciamiento": "Router/SD-WAN virtual (tier throughput + suscripción Advantage/DNA)",
@@ -226,6 +226,10 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Azure": {
         "licenciamiento": "Consumo PAYG / Reservations / Hybrid Benefit (VMs, AKS, Azure AI Foundry)",
         "precio_publico_o_ref": "Calculadora pública Azure; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes, ND/H100 ~$3.50-$10.00+/hr",
+    },
+    "Monday.com": {
+        "licenciamiento": "Suscripción por asiento/mes (Basic / Standard / Pro / Enterprise)",
+        "precio_publico_o_ref": "Planes públicos por asiento/mes según tier",
     },
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
@@ -966,6 +970,10 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
         if req.ml_state
         else "Sin ajustes previos de ml_state."
     )
+    catalogo_txt = "\n".join(
+        f"- {k}: Licenciamiento='{v['licenciamiento']}' | Precio/Ref='{v['precio_publico_o_ref']}'"
+        for k, v in CATALOGO_MARCAS_Y_PRECIOS.items()
+    )
 
     modulos_stack_txt = "\n".join(
         f"- {m.modulo}: Modelos IA/ML='{m.modelos_ia_y_ml or 'Base/Recomendar'}' | Stack/MLOps='{m.lenguajes_frameworks_y_mlops or 'Base/Recomendar'}'"
@@ -1007,6 +1015,9 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Horizonte (Meses): {req.horizonte_meses}
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
+
+    Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
+    {catalogo_txt}
     """
 
     config = types.GenerateContentConfig(
