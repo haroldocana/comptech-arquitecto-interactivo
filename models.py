@@ -1,7 +1,19 @@
-from datetime import datetime, timezone
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, create_engine, inspect, text
-from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 import os
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    inspect,
+    text,
+)
+from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 DATABASE_URL = (os.getenv("DATABASE_URL") or "sqlite:///./comptech-arquitecto-interactivo.db").strip()
 if DATABASE_URL.startswith("postgres://"):
@@ -91,6 +103,19 @@ class BitacoraSoporte(Base):
     accion = Column(String(80), nullable=False, index=True)
     detalle = Column(Text, default="", nullable=False)
     creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class PerfilCalibracionTenant(Base):
+    __tablename__ = "perfiles_calibracion_tenant"
+
+    id = Column(Integer, primary_key=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=False, index=True)
+    modulo_principal = Column(String(180), default="General", nullable=False, index=True)
+    margen_sugerido_pct = Column(Integer, default=15, nullable=False)
+    margen_activo_pct = Column(Integer, default=15, nullable=False)
+    factor_aprendido = Column(String(20), default="1.000", nullable=False)
+    muestras_calibracion = Column(Integer, default=0, nullable=False)
+    actualizado_en = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
 
 def _asegurar_columnas_compatibles() -> None:
