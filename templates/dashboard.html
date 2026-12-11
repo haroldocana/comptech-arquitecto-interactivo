@@ -88,6 +88,7 @@
     .btn-na {
       background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
       border-radius: 7px; padding: 3px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
     }
     .btn-na:hover { background: #e2e8f0; }
     .btn-primary-lg {
@@ -199,8 +200,11 @@
       padding: 9px 10px; margin-top: 8px;
     }
     .step-item-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 4px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      margin-bottom: 5px;
+    }
+    .step-help {
+      font-size: 11px; color: #475569; margin-bottom: 6px; line-height: 1.4;
     }
 
     .agent-card, .mod-stack-card {
@@ -389,9 +393,9 @@
             </select>
 
             <div id="paso2Box" style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;">
-              <span class="step-badge" style="background:#0284c7;">PASO 2 · Volumetría y Alcance</span>
+              <span class="step-badge" style="background:#0284c7;">PASO 2 · Guion Dinámico por Tipo de Proyecto</span>
               <div style="font-size:11.5px;color:#334155;margin-bottom:6px;">
-                Completa lo que aplique o marca <b>No aplica</b>. Si no sabes un dato, usa el estándar como supuesto técnico.
+                Responde únicamente los puntos de este módulo. Puedes escribir o hacer clic en <b>No aplica</b> en cualquier punto que no necesites.
               </div>
               <div id="paso2CamposDinamicos"></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
@@ -498,6 +502,24 @@
             </div>
           </div>
 
+          <div class="sub-box sub-blue">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="font-bold">Motor de Aprendizaje Continuo (ML_STATE Local)</span>
+              <button type="button" class="btn-na" onclick="resetearMlState()">Reiniciar ML_STATE</button>
+            </div>
+            <div id="mlStateResumen" style="font-size:11.5px;color:#334155;margin-bottom:8px;">Sin calibraciones guardadas.</div>
+            <div class="row-2" style="margin-bottom:0;">
+              <div>
+                <label class="field-label" for="ml_multiplicador_costos">Factor Calibración Costos (Ej. 1.00)</label>
+                <input id="ml_multiplicador_costos" type="number" step="0.05" min="0.5" max="3.0" value="1.00" onchange="guardarMlStateDesdeFormulario()" />
+              </div>
+              <div>
+                <label class="field-label" for="ml_nota_preferencia">Preferencia / Supuesto Aprendido</label>
+                <input id="ml_nota_preferencia" type="text" placeholder="Ej. Priorizar TCO y SLA 24/7" onchange="guardarMlStateDesdeFormulario()" />
+              </div>
+            </div>
+          </div>
+
           <div class="sub-box">
             <div class="flex-between" style="margin-bottom:4px;">
               <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
@@ -569,8 +591,8 @@
               </div>
             </div>
             <div class="form-group" style="margin-bottom:0;">
-              <label class="field-label" for="cs_soluciones_evaluar">Soluciones a Evaluar / Implementar (Separadas por Coma)</label>
-              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. Google SecOps, Blackpoint Cyber, Darktrace, Wiz, Wasabi" />
+              <label class="field-label" for="cs_soluciones_evaluar">Soluciones del Portafolio a Posicionar (Separadas por Coma)</label>
+              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz" />
             </div>
           </div>
 
@@ -593,13 +615,13 @@
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="marcas_competencia">Marcas a Comparar / Competencia (Opcional, Separadas por Coma)</label>
+            <label class="field-label" for="marcas_competencia">Herramienta Actual a Reemplazar / Comparar (Opcional, Separadas por Coma)</label>
             <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Check Point, Fortinet, CrowdStrike, Veeam" />
           </div>
 
           <div class="form-group">
             <div class="flex-between" style="margin-bottom:4px;">
-              <label class="field-label" for="documento_levantamiento_o_rfp" style="margin-bottom:0;">Extracto de Levantamiento / RFP</label>
+              <label class="field-label" for="documento_levantamiento_o_rfp" style="margin-bottom:0;">Extracto de Levantamiento / RFP (Máx. 2 MB)</label>
               <input id="archivo_rfp_input" type="file" accept=".txt,.md,.csv,.json,.log" onchange="cargarArchivoRfp(event)" style="width:auto;font-size:11px;padding:3px;" />
             </div>
             <textarea id="documento_levantamiento_o_rfp" rows="3" placeholder="Pega aquí el levantamiento técnico o RFP o adjunta un archivo .txt/.md/.csv/.json..."></textarea>
@@ -686,7 +708,7 @@
           </div>
 
           <div id="bloqueImgFlujo" class="hidden" style="margin-bottom:10px;">
-            <div class="font-semibold" style="margin-bottom:6px;">Imagen de Flujo y Motor ML Generada en la App</div>
+            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Trabajo Operativo y Motor ML de Última Generación</div>
             <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos y Motor ML" />
           </div>
 
@@ -695,6 +717,11 @@
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidFlujoContainer', 'diagrama-flujo.png')">Descargar PNG Flujo</button>
             <button type="button" class="btn-add" onclick="descargarDiagramaSvg('mermaidFlujoContainer', 'diagrama-flujo.svg')">Descargar SVG Flujo</button>
+          </div>
+
+          <div id="bloqueMarcadorImgFlujo" class="white-box">
+            <div class="font-bold" style="margin-bottom:4px;">Flujo de Trabajo Operativo y Motor ML de Última Generación (Incrustar aquí {{IMG_FLUJO}})</div>
+            <div id="textoMarcadorImgFlujo" style="font-size:11.5px;color:#334155;"></div>
           </div>
 
           <div class="white-box">
@@ -843,8 +870,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Herramienta / Servicio</th>
-                  <th>Módulo / Nube</th>
+                  <th>Marca / Servicio</th>
+                  <th>Licenciamiento / Módulo</th>
+                  <th>Tarifa Pública / Ref.</th>
                   <th class="text-right">Impl.</th>
                   <th class="text-right">Cons./Mes</th>
                   <th class="text-right">Sop./Mes</th>
@@ -878,6 +906,7 @@
 
   <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
+    var ML_STATE_STORAGE_KEY = "comptech_ml_state_v1";
     var agentesConfig = [];
     var propuestaActual = null;
     var consultaActivaId = null;
@@ -889,36 +918,199 @@
 
     var PREGUNTAS_PASO2_POR_MODULO = {
       "Módulo 1: IA & Plataformas Agénticas": [
-        { key: "caso_uso", label: "1. Caso de uso principal (atención, RAG, automatización, agentes)", placeholder: "Ej. Atención interna, análisis documental RAG y automatización" },
-        { key: "ecosistema_ia", label: "2. Ecosistema y modelos (Vertex AI, Bedrock, Azure AI Foundry, Gemini Enterprise)", placeholder: "Ej. Vertex AI Agent Builder / Gemini Enterprise" },
-        { key: "consumo_gcp", label: "3. ¿Incluye consumo cloud/tokens o No aplica?", placeholder: "Ej. No aplica consumo cloud / 50,000 inferencias/mes" },
-        { key: "volumen_integraciones", label: "4. Usuarios, integraciones APIs/MCP o No aplica", placeholder: "Ej. 150 usuarios, integraciones ERP y MCP" }
+        {
+          key: "caso_uso",
+          label: "1. Caso de uso principal",
+          help: "¿Qué problema resolverán los agentes (atención al cliente, automatización interna, análisis documental/RAG, ventas, soporte técnico)?",
+          placeholder: "Ej. Atención interna, análisis documental RAG o automatización"
+        },
+        {
+          key: "ecosistema_ia",
+          label: "2. Ecosistema y Modelos",
+          help: "¿Se usará Gemini Enterprise / Vertex AI Agent Builder, orquestación multi-modelo o una plataforma agéntica independiente?",
+          placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder o multi-modelo"
+        },
+        {
+          key: "consumo_gcp",
+          label: "3. Consumo de GCP",
+          help: "¿Este proyecto incluye consumo de infraestructura GCP o No aplica consumo de GCP (ej. licencias fijas, despliegue híbrido/local o plataforma externa)?",
+          placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado"
+        },
+        {
+          key: "volumen_integraciones",
+          label: "4. Volumen e Integraciones",
+          help: "Cantidad estimada de usuarios/interacciones al mes y sistemas con los que se conectará (CRM, ERP, Google Workspace, bases de datos, APIs).",
+          placeholder: "Ej. 150 usuarios, 50,000 interacciones/mes, ERP y APIs"
+        },
+        {
+          key: "comparativa",
+          label: "5. Comparativa",
+          help: "¿Reemplaza alguna solución o bot actual, o No aplica?",
+          placeholder: "Ej. Reemplaza bot actual o No aplica"
+        }
       ],
       "Módulo 2: Infraestructura Cloud & DR": [
-        { key: "nube_destino", label: "1. Nube destino (Google Cloud, AWS o Azure)", placeholder: "Ej. Google Cloud / AWS / Azure" },
-        { key: "cargas_trabajo", label: "2. Cargas de trabajo (VMs, K8s, GPUs, TB de datos)", placeholder: "Ej. 25 cargas cloud, 2.5 TB DB/archivos" },
-        { key: "conectividad_red", label: "3. Conectividad y red (VPN, Interconnect, NGFW/WAF, Zero Trust)", placeholder: "Ej. Federación SAML/OIDC + conectividad privada" },
-        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / DR o No aplica", placeholder: "Ej. No aplica" }
+        {
+          key: "nube_destino",
+          label: "1. Nube destino",
+          help: "¿El diseño se realizará sobre Google Cloud, AWS o Azure?",
+          placeholder: "Ej. Google Cloud / AWS / Azure"
+        },
+        {
+          key: "cargas_trabajo",
+          label: "2. Cargas de trabajo",
+          help: "Cantidad y tipo de servidores/VMs, bases de datos, almacenamiento (TB) y aplicaciones críticas a alojar o migrar.",
+          placeholder: "Ej. 25 VMs/contenedores, DB SQL, 2.5 TB y apps críticas"
+        },
+        {
+          key: "conectividad_red",
+          label: "3. Conectividad y Red",
+          help: "¿Requiere enlace dedicado (Interconnect / Direct Connect / ExpressRoute), VPN Site-to-Site o acceso Zero Trust?",
+          placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust"
+        },
+        {
+          key: "sitio_alterno_dr",
+          label: "4. Sitio Alterno / Disaster Recovery (DR)",
+          help: "¿Requiere Sitio Alterno o DR? Si aplica, indica RPO (pérdida máxima de datos tolerable) y RTO (tiempo máximo de recuperación), o responde No aplica.",
+          placeholder: "Ej. RPO 15 min, RTO 2h o No aplica"
+        },
+        {
+          key: "comparativa_origen",
+          label: "5. Comparativa / Origen",
+          help: "¿Viene de On-Premise o de otra nube (ej. comparar AWS vs. GCP), o No aplica?",
+          placeholder: "Ej. Viene de On-Premise / Comparar AWS vs. GCP o No aplica"
+        }
       ],
       "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
-        { key: "soluciones_portafolio", label: "1. Soluciones a evaluar/posicionar (Google SecOps, Blackpoint Cyber, Darktrace, Wiz, Wasabi)", placeholder: "Ej. Google SecOps, Blackpoint Cyber, Wasabi Hot Cloud Storage" },
-        { key: "dimensiones_ciber", label: "2. Endpoints, cargas cloud, GB/día de logs o TB a respaldar", placeholder: "Ej. 600 endpoints, 25 cargas cloud, 60 GB/día logs" },
-        { key: "marca_reemplazar", label: "3. Marca actual a reemplazar / comparar o No aplica", placeholder: "Ej. Lumu Defender, Palo Alto, Fortinet o No aplica" },
-        { key: "recuperacion_aislada", label: "4. Recuperación aislada / DR o No aplica", placeholder: "Ej. No aplica" }
+        {
+          key: "soluciones_portafolio",
+          label: "1. Solución(es) de nuestro portafolio a posicionar",
+          help: "Portafolio exclusivo: Blackpoint Cyber (MDR endpoints/servidores), Google SecOps + Mandiant (SIEM/SOAR/logs GB/día), Wiz (CNAPP nubes/cargas), Chrome Enterprise Premium / Cloud NGFW / Cloud Armor (usuarios/apps web) y MSP360 + Wasabi (servidores/buzones y TB respaldo inmutable).",
+          placeholder: "Ej. Blackpoint Cyber (150 endpoints), Google SecOps + Mandiant (60 GB/día), Wiz (25 cargas), MSP360 + Wasabi (2.5 TB)"
+        },
+        {
+          key: "marca_actual_reemplazar",
+          label: "2. Herramienta actual a reemplazar (Comparativa)",
+          help: "¿Qué marca tiene hoy el cliente (ej. Lumu, Fortinet, Check Point, Veeam, Acronis, antivirus tradicional) o No aplica?",
+          placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam, Acronis o No aplica"
+        },
+        {
+          key: "sitio_alterno_ransomware",
+          label: "3. Sitio Alterno / Recuperación ante Ransomware",
+          help: "¿Se incluirá estrategia de recuperación aislada o No aplica?",
+          placeholder: "Ej. Recuperación aislada inmutable o No aplica"
+        }
       ],
       "Módulo 4: Migración a Google Workspace": [
-        { key: "entorno_origen", label: "1. Entorno de origen (Microsoft 365, Exchange, etc.)", placeholder: "Ej. Microsoft 365" },
-        { key: "usuarios_licencias", label: "2. Cantidad de usuarios y edición de Google Workspace", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise" },
-        { key: "volumen_datos_ws", label: "3. Volumen de correo y TB en Drive/OneDrive/SharePoint", placeholder: "Ej. 2.5 TB en correo y archivos" },
-        { key: "coexistencia_dominios", label: "4. Coexistencia o No aplica", placeholder: "Ej. Coexistencia en transición o No aplica" }
+        {
+          key: "entorno_origen",
+          label: "1. Entorno de origen",
+          help: "¿Desde qué plataforma migra el cliente (Microsoft 365, Exchange On-Premise, Zimbra, Zoho u otro)?",
+          placeholder: "Ej. Microsoft 365 / Exchange On-Premise / Zimbra / Zoho"
+        },
+        {
+          key: "usuarios_licenciamiento",
+          label: "2. Cantidad de usuarios y Licenciamiento",
+          help: "Total de buzones/usuarios y edición de Google Workspace objetivo (Business Starter, Standard, Plus, Enterprise o complementos como Gemini / Vault).",
+          placeholder: "Ej. 150 usuarios · Business Standard / Enterprise + Gemini"
+        },
+        {
+          key: "volumen_datos",
+          label: "3. Volumen de datos",
+          help: "Tamaño promedio de buzones y cantidad de Terabytes en OneDrive / SharePoint / archivos compartidos a migrar.",
+          placeholder: "Ej. Buzones ~20 GB promedio y 2.5 TB en Drive/SharePoint"
+        },
+        {
+          key: "coexistencia_dominios",
+          label: "4. Coexistencia y Dominios",
+          help: "¿Cantidad de dominios y si requiere coexistencia temporal (Dual/Split Delivery) durante el corte, o No aplica?",
+          placeholder: "Ej. 2 dominios con Dual Delivery o No aplica"
+        }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        { key: "modulos_combinados", label: "1. Módulos combinados y objetivo integral", placeholder: "Ej. IA Agéntica + Datos/ML + Ciberseguridad" },
-        { key: "usuarios_cargas", label: "2. Usuarios, cargas cloud, logs/día y TB de datos", placeholder: "Ej. 150 usuarios, 25 cargas cloud, 60 GB/día, 2.5 TB" },
-        { key: "consumo_gcp_dr", label: "3. Consumo cloud y Sitio Alterno/DR (o No aplica)", placeholder: "Ej. No aplica DR / Consumo moderado" },
-        { key: "marcas_comparar", label: "4. Soluciones a evaluar y marcas a comparar o No aplica", placeholder: "Ej. Google SecOps vs. Lumu Defender" }
+        {
+          key: "modulos_y_objetivo",
+          label: "1. Alcance híbrido, nube/ecosistema y consumo",
+          help: "Indica los módulos combinados, nube o plataforma IA/Workspace y si aplica consumo cloud/GCP o No aplica.",
+          placeholder: "Ej. IA Agéntica + Ciberseguridad + Workspace; sin consumo GCP"
+        },
+        {
+          key: "volumetria_integral",
+          label: "2. Volumetría consolidada (usuarios, logs/GB-día, cargas/VMs, TB)",
+          help: "Resume usuarios, buzones/endpoints, GB/día de logs, cargas/VMs y TB de datos o respaldos (o indica No aplica en lo que no corresponda).",
+          placeholder: "Ej. 150 usuarios, 60 GB/día logs, 25 cargas, 2.5 TB"
+        },
+        {
+          key: "comparativa_y_dr",
+          label: "3. Comparativa / reemplazo y Sitio Alterno o DR",
+          help: "Indica marcas actuales a comparar/reemplazar y si requiere Sitio Alterno/DR o recuperación aislada (o No aplica).",
+          placeholder: "Ej. Comparar vs. Lumu/Veeam; DR: No aplica"
+        }
       ]
     };
+
+    function escaparHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function obtenerMlState() {
+      try {
+        var raw = localStorage.getItem(ML_STATE_STORAGE_KEY);
+        var parsed = raw ? JSON.parse(raw) : {};
+        return Object.assign({ multiplicador_costos: 1.0, preferencia_nota: "", casos_aprendidos: 0 }, parsed || {});
+      } catch (e) {
+        return { multiplicador_costos: 1.0, preferencia_nota: "", casos_aprendidos: 0 };
+      }
+    }
+
+    function guardarMlState(st) {
+      try {
+        localStorage.setItem(ML_STATE_STORAGE_KEY, JSON.stringify(st || {}));
+      } catch (e) {}
+      pintarMlStateEnFormulario();
+    }
+
+    function guardarMlStateDesdeFormulario() {
+      var st = obtenerMlState();
+      var multEl = document.getElementById("ml_multiplicador_costos");
+      var notaEl = document.getElementById("ml_nota_preferencia");
+      var mult = parseFloat(multEl && multEl.value);
+      st.multiplicador_costos = (!isNaN(mult) && mult >= 0.5 && mult <= 3.0) ? Number(mult.toFixed(2)) : 1.0;
+      st.preferencia_nota = (notaEl && notaEl.value.trim()) || "";
+      guardarMlState(st);
+    }
+
+    function resetearMlState() {
+      guardarMlState({ multiplicador_costos: 1.0, preferencia_nota: "", casos_aprendidos: 0 });
+    }
+
+    function pintarMlStateEnFormulario() {
+      var st = obtenerMlState();
+      var multEl = document.getElementById("ml_multiplicador_costos");
+      var notaEl = document.getElementById("ml_nota_preferencia");
+      var resEl = document.getElementById("mlStateResumen");
+      if (multEl) multEl.value = (st.multiplicador_costos || 1.0).toFixed(2);
+      if (notaEl) notaEl.value = st.preferencia_nota || "";
+      if (resEl) {
+        resEl.textContent =
+          "Factor activo: " + Number(st.multiplicador_costos || 1.0).toFixed(2) + "x · " +
+          "Casos aprendidos: " + (st.casos_aprendidos || 0) +
+          (st.preferencia_nota ? (" · Nota: " + st.preferencia_nota) : "");
+      }
+    }
+
+    function registrarAprendizajeDesdePropuesta(prop) {
+      if (!prop || !prop.ml_learning_payload) return;
+      var st = obtenerMlState();
+      st.casos_aprendidos = (st.casos_aprendidos || 0) + 1;
+      st.ultimo_caso = prop.ml_learning_payload;
+      guardarMlState(st);
+    }
 
     function cambiarTabFormulario(tabId, btnEl) {
       document.querySelectorAll(".form-tab-btn").forEach(function (b) {
@@ -934,6 +1126,11 @@
     function cargarArchivoRfp(ev) {
       var file = ev && ev.target && ev.target.files && ev.target.files[0];
       if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        alert("El archivo de levantamiento/RFP supera el límite de 2 MB.");
+        ev.target.value = "";
+        return;
+      }
       var reader = new FileReader();
       reader.onload = function (e) {
         var txt = (e && e.target && e.target.result) || "";
@@ -985,7 +1182,7 @@
             var subId = (data && data.subscriptionID) || "";
             if (msgEl) {
               msgEl.style.color = "#059669";
-              msgEl.textContent = "Suscripción aprobada: " + subId;
+              msgEl.textContent = "Suscripción registrada para verificación: " + subId;
             }
             try {
               await fetch("/api/pagos/paypal-suscripcion", {
@@ -1059,10 +1256,11 @@
         return (
           '<div class="step-item">' +
             '<div class="step-item-head">' +
-              '<label class="field-label" for="' + inputId + '" style="margin-bottom:0;">' + q.label + '</label>' +
+              '<label class="field-label" for="' + inputId + '" style="margin-bottom:0;">' + escaparHtml(q.label) + '</label>' +
               '<button type="button" class="btn-na" onclick="marcarNoAplica(\'' + inputId + '\')">No aplica</button>' +
             '</div>' +
-            '<input id="' + inputId + '" data-p2-key="' + q.key + '" type="text" placeholder="' + q.placeholder.replace(/"/g, "&quot;") + '" />' +
+            (q.help ? '<div class="step-help">' + escaparHtml(q.help) + '</div>' : '') +
+            '<input id="' + inputId + '" data-p2-key="' + escaparHtml(q.key) + '" type="text" placeholder="' + escaparHtml(q.placeholder) + '" />' +
           '</div>'
         );
       }).join("");
@@ -1093,12 +1291,10 @@
         var solEl = document.getElementById("cs_soluciones_evaluar");
         if (solEl) solEl.value = resp.soluciones_portafolio;
       }
-      if (resp.marca_reemplazar && resp.marca_reemplazar.toLowerCase() !== "no aplica") {
+      var marcaComp = resp.marca_actual_reemplazar || resp.comparativa || resp.comparativa_y_dr || "";
+      if (marcaComp && marcaComp.toLowerCase() !== "no aplica") {
         var compEl = document.getElementById("marcas_competencia");
-        if (compEl) compEl.value = resp.marca_reemplazar;
-      } else if (resp.marcas_comparar && resp.marcas_comparar.toLowerCase() !== "no aplica") {
-        var compEl2 = document.getElementById("marcas_competencia");
-        if (compEl2) compEl2.value = resp.marcas_comparar;
+        if (compEl) compEl.value = marcaComp;
       }
 
       var ctxEl = document.getElementById("contexto_cliente");
@@ -1229,17 +1425,30 @@
         bloqueFlujo.classList.remove("hidden");
       }
 
+      var elMarcador = document.getElementById("textoMarcadorImgFlujo");
+      if (elMarcador) {
+        var procTxt = (propuestaActual && propuestaActual.proceso_explicativo_implementacion) || "";
+        if (flujoUrl) {
+          elMarcador.innerHTML = 'Imagen incrustada en <b>{{IMG_FLUJO}}</b> · <a href="' + escaparHtml(flujoUrl) + '" download>Descargar PNG para informe</a>';
+        } else {
+          elMarcador.textContent = procTxt || "Pendiente de generar imagen en Paso 4 (Google Nano Banana) para incrustar en {{IMG_FLUJO}}.";
+        }
+      }
+
       var bitacora = (propuestaActual && propuestaActual.bitacora_imagenes) || [];
       var bloqueBit = document.getElementById("bloqueBitacoraImagenes");
       var listaBit = document.getElementById("listaBitacoraImagenes");
       if (bloqueBit && listaBit) {
         if (bitacora.length > 0) {
           listaBit.innerHTML = bitacora.map(function (item) {
-            var fecha = (item.fecha_utc || "").replace("T", " ").slice(0, 19);
+            var fecha = escaparHtml((item.fecha_utc || "").replace("T", " ").slice(0, 19));
+            var tipo = escaparHtml((item.tipo || "").toUpperCase());
+            var usr = escaparHtml(item.usuario_email || "");
+            var hrefSegura = (item.url_descarga && item.url_descarga.indexOf("/api/") === 0) ? escaparHtml(item.url_descarga) : "";
             return (
               '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">' +
-                '<b>' + (item.tipo || "").toUpperCase() + '</b> · ' + fecha + ' · ' + (item.usuario_email || "") +
-                (item.url_descarga ? ' · <a href="' + item.url_descarga + '" download>Descargar PNG</a>' : '') +
+                '<b>' + tipo + '</b> · ' + fecha + ' · ' + usr +
+                (hrefSegura ? ' · <a href="' + hrefSegura + '" download>Descargar PNG</a>' : '') +
               '</div>'
             );
           }).join("");
@@ -1347,14 +1556,14 @@
         estado.textContent = "Área: " + (t.area_evaluada || area);
 
         var pregsHtml = (t.preguntas_clave_dimensionamiento || []).slice(0, 3).map(function (p) {
-          return "<li>" + p + "</li>";
+          return "<li>" + escaparHtml(p) + "</li>";
         }).join("");
 
         var sugsHtml = sugerenciasTutorActuales.map(function (s) {
           return (
             '<div style="margin-top:6px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">' +
-              '<div class="font-bold">' + (s.campo_id || "") + ': ' + (s.valor_sugerido || "") + '</div>' +
-              '<div style="color:#475569;margin-top:2px;">' + (s.motivo || "") + '</div>' +
+              '<div class="font-bold">' + escaparHtml(s.campo_id || "") + ': ' + escaparHtml(s.valor_sugerido || "") + '</div>' +
+              '<div style="color:#475569;margin-top:2px;">' + escaparHtml(s.motivo || "") + '</div>' +
             '</div>'
           );
         }).join("");
@@ -1364,12 +1573,15 @@
           : "";
 
         cont.innerHTML =
-          '<p style="margin-top:0;">' + (t.guia_dimensionamiento || "") + '</p>' +
+          '<p style="margin-top:0;">' + escaparHtml(t.guia_dimensionamiento || "") + '</p>' +
           (pregsHtml ? '<div class="font-bold">Preguntas clave (máx. 3):</div><ul>' + pregsHtml + '</ul>' : '') +
           (sugsHtml ? '<div class="font-bold" style="margin-top:8px;">Valores Recomendados:</div>' + sugsHtml + btnAplicar : '');
       } catch (err) {
         estado.textContent = "Error del tutor";
-        cont.innerHTML = '<div class="error-box">' + err.message + "</div>";
+        var errBox = document.createElement("div");
+        errBox.className = "error-box";
+        errBox.textContent = err.message;
+        cont.appendChild(errBox);
       }
     }
 
@@ -1442,11 +1654,11 @@
       cont.innerHTML = mods.map(function (mod) {
         var prev = valoresModulosGuardados[mod] || { modelos_ia_y_ml: "", lenguajes_frameworks_y_mlops: "" };
         return (
-          '<div class="mod-stack-card" data-modulo="' + mod.replace(/"/g, "&quot;") + '">' +
-            '<div class="font-bold" style="margin-bottom:6px;">' + mod + '</div>' +
+          '<div class="mod-stack-card" data-modulo="' + escaparHtml(mod) + '">' +
+            '<div class="font-bold" style="margin-bottom:6px;">' + escaparHtml(mod) + '</div>' +
             '<div class="row-2" style="margin-bottom:0;">' +
-              '<div><label class="field-label">Modelos IA / ML</label><input type="text" class="ms-modelos" placeholder="Heredar base o recomendar" value="' + String(prev.modelos_ia_y_ml).replace(/"/g, "&quot;") + '" /></div>' +
-              '<div><label class="field-label">Lenguajes, Frameworks y MLOps</label><input type="text" class="ms-stack" placeholder="Heredar base o recomendar" value="' + String(prev.lenguajes_frameworks_y_mlops).replace(/"/g, "&quot;") + '" /></div>' +
+              '<div><label class="field-label">Modelos IA / ML</label><input type="text" class="ms-modelos" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.modelos_ia_y_ml) + '" /></div>' +
+              '<div><label class="field-label">Lenguajes, Frameworks y MLOps</label><input type="text" class="ms-stack" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.lenguajes_frameworks_y_mlops) + '" /></div>' +
             '</div>' +
           '</div>'
         );
@@ -1491,16 +1703,16 @@
           '<button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button>' +
         '</div>' +
         '<div class="row-2" style="margin-bottom:6px;">' +
-          '<div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + String(item.nombre_arquetipo).replace(/"/g, "&quot;") + '" /></div>' +
-          '<div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + String(item.disparador).replace(/"/g, "&quot;") + '" /></div>' +
+          '<div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + escaparHtml(item.nombre_arquetipo) + '" /></div>' +
+          '<div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + escaparHtml(item.disparador) + '" /></div>' +
         '</div>' +
         '<div class="row-2" style="margin-bottom:6px;">' +
-          '<div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + String(item.modelo_ia_ml_agente).replace(/"/g, "&quot;") + '" /></div>' +
-          '<div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + String(item.stack_agente).replace(/"/g, "&quot;") + '" /></div>' +
+          '<div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + escaparHtml(item.modelo_ia_ml_agente) + '" /></div>' +
+          '<div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + escaparHtml(item.stack_agente) + '" /></div>' +
         '</div>' +
         '<div class="row-2" style="margin-bottom:0;">' +
-          '<div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + String(item.sistemas_conectores).replace(/"/g, "&quot;") + '" /></div>' +
-          '<div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + String(item.nivel_hitl).replace(/"/g, "&quot;") + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div>' +
+          '<div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + escaparHtml(item.sistemas_conectores) + '" /></div>' +
+          '<div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + escaparHtml(item.nivel_hitl) + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div>' +
         '</div>';
       cont.appendChild(div);
     }
@@ -1586,8 +1798,9 @@
         totalSopH += sopM * meses;
         return (
           '<tr>' +
-            '<td class="font-semibold">' + (h.herramienta_o_servicio || "") + '</td>' +
-            '<td>' + (h.modulo_y_nube || "") + '</td>' +
+            '<td class="font-semibold">' + escaparHtml(h.herramienta_o_servicio || "") + '</td>' +
+            '<td>' + escaparHtml(h.formato_licenciamiento || h.modulo_y_nube || "") + '</td>' +
+            '<td>' + escaparHtml(h.tarifa_publica_o_ref || "Ref. USD") + '</td>' +
             '<td class="text-right"><input type="number" step="10" value="' + impl + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
             '<td class="text-right"><input type="number" step="5" value="' + consM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
             '<td class="text-right"><input type="number" step="5" value="' + sopM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
@@ -1623,14 +1836,21 @@
       if (!cont) return;
       cont.innerHTML = "";
       if (typeof mermaid === "undefined" || !codigo) {
-        cont.innerHTML = '<pre style="white-space:pre-wrap;">' + (codigo || "") + "</pre>";
+        var pre = document.createElement("pre");
+        pre.style.whiteSpace = "pre-wrap";
+        pre.textContent = codigo || "";
+        cont.appendChild(pre);
         return;
       }
       try {
         var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), codigo);
         cont.innerHTML = res.svg || "";
       } catch (e) {
-        cont.innerHTML = '<pre style="color:#991b1b;white-space:pre-wrap;">' + codigo + "</pre>";
+        var preErr = document.createElement("pre");
+        preErr.style.color = "#991b1b";
+        preErr.style.whiteSpace = "pre-wrap";
+        preErr.textContent = codigo;
+        cont.appendChild(preErr);
       }
     }
 
@@ -1655,10 +1875,10 @@
       document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
         return (
           '<tr>' +
-            '<td class="font-bold">' + (fd.parametro_o_variable || "") + '</td>' +
-            '<td>' + (fd.valor_solicitado_o_base || "") + '</td>' +
-            '<td>' + (fd.dimensionamiento_aplicado || "") + '</td>' +
-            '<td>' + (fd.supuesto_o_validacion || "") + '</td>' +
+            '<td class="font-bold">' + escaparHtml(fd.parametro_o_variable || "") + '</td>' +
+            '<td>' + escaparHtml(fd.valor_solicitado_o_base || "") + '</td>' +
+            '<td>' + escaparHtml(fd.dimensionamiento_aplicado || "") + '</td>' +
+            '<td>' + escaparHtml(fd.supuesto_o_validacion || "") + '</td>' +
           '</tr>'
         );
       }).join("");
@@ -1666,10 +1886,10 @@
       document.getElementById("tbodyMlOps").innerHTML = (dim.mlops_detalle || []).map(function (ml) {
         return (
           '<tr>' +
-            '<td class="font-bold">' + (ml.componente_mlops || "") + '</td>' +
-            '<td>' + (ml.parametro_entrada || "") + '</td>' +
-            '<td>' + (ml.dimensionamiento_y_flujo || "") + '</td>' +
-            '<td>' + (ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
+            '<td class="font-bold">' + escaparHtml(ml.componente_mlops || "") + '</td>' +
+            '<td>' + escaparHtml(ml.parametro_entrada || "") + '</td>' +
+            '<td>' + escaparHtml(ml.dimensionamiento_y_flujo || "") + '</td>' +
+            '<td>' + escaparHtml(ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
           '</tr>'
         );
       }).join("");
@@ -1677,9 +1897,9 @@
       document.getElementById("tbodyCiberPentest").innerHTML = (dim.ciberseguridad_y_pentesting_detalle || []).map(function (cs) {
         return (
           '<tr>' +
-            '<td class="font-bold">' + (cs.linea_ciberseguridad || "") + '</td>' +
-            '<td>' + (cs.parametros_caso_negocio || "") + '</td>' +
-            '<td>' + (cs.estandar_y_metodologia || "") + '</td>' +
+            '<td class="font-bold">' + escaparHtml(cs.linea_ciberseguridad || "") + '</td>' +
+            '<td>' + escaparHtml(cs.parametros_caso_negocio || "") + '</td>' +
+            '<td>' + escaparHtml(cs.estandar_y_metodologia || "") + '</td>' +
             '<td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td>' +
             '<td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td>' +
           '</tr>'
@@ -1689,18 +1909,18 @@
       document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
         return (
           '<tr>' +
-            '<td class="font-bold">' + (c.opcion_o_proveedor || "") + '</td>' +
-            '<td>' + (c.capacidades_clave || "") + '</td>' +
-            '<td>' + (c.cumplimiento_seguridad_iso || "") + '</td>' +
-            '<td>' + (c.modelo_costos_sla || "") + '</td>' +
-            '<td class="font-semibold">' + (c.recomendacion || "") + '</td>' +
+            '<td class="font-bold">' + escaparHtml(c.opcion_o_proveedor || "") + '</td>' +
+            '<td>' + escaparHtml(c.capacidades_clave || "") + '</td>' +
+            '<td>' + escaparHtml(c.cumplimiento_seguridad_iso || "") + '</td>' +
+            '<td>' + escaparHtml(c.modelo_costos_sla || "") + '</td>' +
+            '<td class="font-semibold">' + escaparHtml(c.recomendacion || "") + '</td>' +
           '</tr>'
         );
       }).join("");
 
       var mig = propuestaActual.migracion_y_continuidad_drp || {};
       document.getElementById("bloqueMigracionDrp").innerHTML =
-        '<div><b>Migración y Continuidad (DRP):</b> ' + (mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
+        '<div><b>Migración y Continuidad (DRP):</b> ' + escaparHtml(mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
 
       var arte = propuestaActual.arte_y_diagramas_specs || {};
       document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
@@ -1723,17 +1943,17 @@
 
       var tdr = propuestaActual.terminos_de_referencia_tdr || {};
       document.getElementById("bloqueTdr").innerHTML =
-        '<div><b>TDR · Objeto y Alcance:</b> ' + (tdr.objeto_y_alcance || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>SLAs:</b> ' + (tdr.slas_exigidos || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + (tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
+        '<div><b>TDR · Objeto y Alcance:</b> ' + escaparHtml(tdr.objeto_y_alcance || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>SLAs:</b> ' + escaparHtml(tdr.slas_exigidos || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + escaparHtml(tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
 
       var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
       document.getElementById("bloqueTresRubros").innerHTML =
-        '<div><b>Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + (fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Rubro B · Implementación y Servicios Profesionales:</b> ' + (fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + (fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
+        '<div><b>Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + escaparHtml(fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Rubro B · Implementación y Servicios Profesionales:</b> ' + escaparHtml(fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + escaparHtml(fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
 
-      var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + q + "</li>"; }).join("");
+      var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + escaparHtml(q) + "</li>"; }).join("");
       document.getElementById("bloquePreguntasRecalculo").innerHTML =
         '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
         (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
@@ -1763,8 +1983,7 @@
       });
       clientesConocidosHistorial = nombres;
       sel.innerHTML = '<option value="">Todos los clientes</option>' + nombres.map(function (n) {
-        var esc = String(n).replace(/"/g, "&quot;");
-        return '<option value="' + esc + '"' + (n === actual ? ' selected' : '') + '>' + n + '</option>';
+        return '<option value="' + escaparHtml(n) + '"' + (n === actual ? ' selected' : '') + '>' + escaparHtml(n) + '</option>';
       }).join("");
     }
 
@@ -1788,15 +2007,16 @@
           return;
         }
         cont.innerHTML = lista.map(function (c) {
+          var cid = parseInt(c.id, 10) || 0;
           return (
             '<div class="flex-between" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;background:#f8fafc;">' +
               '<div>' +
-                '<div class="font-bold">' + (c.cliente_nombre || "") + ' · ' + (c.titulo_propuesta || "") + '</div>' +
-                '<div style="font-size:11px;color:#64748b;">' + (c.modulo_principal || "") + ' · TCO Base: $' + (c.tco_total_usd || "0.00") + ' · Blindado: $' + (c.tco_blindado_total_usd || "0.00") + '</div>' +
+                '<div class="font-bold">' + escaparHtml(c.cliente_nombre || "") + ' · ' + escaparHtml(c.titulo_propuesta || "") + '</div>' +
+                '<div style="font-size:11px;color:#64748b;">' + escaparHtml(c.modulo_principal || "") + ' · TCO Base: $' + escaparHtml(c.tco_total_usd || "0.00") + ' · Blindado: $' + escaparHtml(c.tco_blindado_total_usd || "0.00") + '</div>' +
               '</div>' +
               '<div style="display:flex;gap:6px;">' +
-                '<button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + c.id + ')">Abrir</button>' +
-                '<button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + c.id + ')">Borrar</button>' +
+                '<button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + cid + ')">Abrir</button>' +
+                '<button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + cid + ')">Borrar</button>' +
               '</div>' +
             '</div>'
           );
@@ -1876,6 +2096,9 @@
       document.getElementById("cargandoBox").classList.remove("hidden");
       document.getElementById("btnGenerar").disabled = true;
 
+      guardarMlStateDesdeFormulario();
+      var mlSt = obtenerMlState();
+
       var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
       var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value
         .split(",").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1902,6 +2125,7 @@
         modulo_principal: document.getElementById("modulo_principal").value,
         tipo_proyecto_guiado: (document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "",
         parametros_paso2: recolectarRespuestasPaso2(),
+        ml_state: mlSt,
         forma_conexion_identidad: conexionActiva,
         metodo_conexion: conexionActiva,
         modulos_adicionales: adicionales,
@@ -1953,6 +2177,7 @@
           propuestaActual.ml_learning_payload = data.ml_learning_payload;
         }
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
+        registrarAprendizajeDesdePropuesta(propuestaActual);
         pintarPropuestaEnPantalla();
         await cargarSesion();
         cargarConsultasGuardadas();
@@ -2023,6 +2248,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
+    pintarMlStateEnFormulario();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
     renderizarParametrosPorModulo();
     agregarAgente({
