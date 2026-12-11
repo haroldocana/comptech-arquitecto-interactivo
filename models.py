@@ -11,6 +11,8 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
@@ -117,14 +119,31 @@ class SuscripcionPago(Base):
     proveedor = Column(String(40), default="paypal", nullable=False)
     subscription_id = Column(String(160), nullable=False, index=True)
     plan_id = Column(String(160), nullable=False)
-    estado = Column(String(40), default="aprobada", nullable=False)
+    estado = Column(String(40), default="pendiente_verificacion", nullable=False)
     creada_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     empresa = relationship("Empresa", back_populates="suscripciones")
 
 
+def _asegurar_columnas_compatibles() -> None:
+    inspector = inspect(engine)
+    migraciones = [
+        ("empresas", "max_informes", "INTEGER NOT NULL DEFAULT 60"),
+        ("consultas_guardadas", "usuario_id", "INTEGER"),
+        ("suscripciones_pago", "usuario_id", "INTEGER"),
+    ]
+    with engine.begin() as conn:
+        for tabla, col, ddl in migraciones:
+            if not inspector.has_table(tabla):
+                continue
+            cols_existentes = {c["name"] for c in inspector.get_columns(tabla)}
+            if col not in cols_existentes:
+                conn.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {col} {ddl}"))
+
+
 def init_db():
     Base.metadata.create_all(bind=engine)
+    _asegurar_columnas_compatibles()
     db = SessionLocal()
     try:
         super_email = (os.getenv("SUPER_ADMIN_EMAIL") or "").strip().lower()
