@@ -97,13 +97,24 @@ def get_db():
         db.close()
 
 
+def _escapar_html_template(valor: Any) -> str:
+    return (
+        str(valor if valor is not None else "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&#39;")
+    )
+
+
 def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
     html = (TEMPLATES_DIR / filename).read_text(encoding="utf-8")
     merged = {"APP_NAME": APP_NAME}
     if context:
         merged.update(context)
     for k, v in merged.items():
-        html = html.replace(f"{{{{{k}}}}}", str(v))
+        html = html.replace(f"{{{{{k}}}}}", _escapar_html_template(v))
     return HTMLResponse(content=html)
 
 
@@ -630,17 +641,17 @@ async def ruta_raiz(usuario: dict = Depends(requerir_usuario)):
 
 
 @app.get("/super-admin", response_class=HTMLResponse)
-async def vista_super_admin(usuario: dict = Depends(requerir_master_admin)):
+async def vista_super_admin(_admin: dict = Depends(requerir_master_admin)):
     return render_template("super_admin.html")
 
 
 @app.get("/admin-cliente", response_class=HTMLResponse)
-async def vista_admin_cliente(usuario: dict = Depends(requerir_admin_cliente)):
+async def vista_admin_cliente(_admin: dict = Depends(requerir_admin_cliente)):
     return render_template("admin_cliente.html")
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
-async def vista_dashboard(usuario: dict = Depends(requerir_usuario)):
+async def vista_dashboard(_usuario: dict = Depends(requerir_usuario)):
     return render_template("dashboard.html")
 
 
