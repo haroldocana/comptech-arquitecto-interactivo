@@ -459,18 +459,17 @@ def _construir_prompt_imagen_desde_consulta(
 
     if tipo == "flujo":
         return (
-            f"Diagrama de flujo de procesos corporativo de alta resolución en español, "
-            f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
-            f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
-            f"Muestra paso a paso el flujo operativo de {consulta.modulo_principal} con {herr_txt} "
-            f"desde origen/usuarios, procesamiento, validación/controles y entrega final, "
-            f"con un bloque lateral conectado llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)' "
-            f"con telemetría y reentrenamiento que retroalimenta todo el flujo."
+            f"Flujo de Trabajo Operativo y Motor ML de Última Generación en alta resolución en español para Google Nano Banana, "
+            f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
+            f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
+            f"Muestra paso a paso ingesta, procesamiento, validación/controles y respuesta de {consulta.modulo_principal} "
+            f"con {herr_txt}, incluyendo un bloque lateral conectado llamado "
+            f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y recalibración."
         )
 
     return (
-        f"Diagrama de arquitectura técnica en la nube de alta resolución en español, "
-        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
+        f"Diagrama de arquitectura técnica en la nube de alta resolución en español para Google Nano Banana, "
+        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
         f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
         f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herramientas_txt}, "
