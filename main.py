@@ -53,7 +53,15 @@ from auth import (
     verificar_state_firmado,
 )
 from document_exporter import generar_docx_bytes, generar_pdf_bytes
-from models import ConsultaGuardada, Empresa, SessionLocal, SuscripcionPago, Usuario, init_db
+from models import (
+    BitacoraSoporte,
+    ConsultaGuardada,
+    Empresa,
+    SessionLocal,
+    SuscripcionPago,
+    Usuario,
+    init_db,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -116,6 +124,28 @@ def render_template(filename: str, context: dict | None = None) -> HTMLResponse:
     for k, v in merged.items():
         html = html.replace(f"{{{{{k}}}}}", _escapar_html_template(v))
     return HTMLResponse(content=html)
+
+
+def _registrar_bitacora(
+    db: Session,
+    actor: dict,
+    accion: str,
+    detalle: str,
+    empresa_id: Optional[int] = None,
+    usuario_objetivo_id: Optional[int] = None,
+) -> BitacoraSoporte:
+    evento = BitacoraSoporte(
+        empresa_id=empresa_id,
+        usuario_objetivo_id=usuario_objetivo_id,
+        actor_email=(actor.get("email") or "sistema")[:180],
+        actor_rol=(actor.get("rol_efectivo") or actor.get("rol") or "usuario")[:40],
+        accion=accion[:80],
+        detalle=detalle[:2000],
+    )
+    db.add(evento)
+    db.commit()
+    db.refresh(evento)
+    return evento
 
 
 def _enviar_correo_notificacion(asunto: str, cuerpo: str) -> None:
@@ -301,6 +331,15 @@ class UsuarioClienteActualizarIn(BaseModel):
     nombre: Optional[str] = None
 
 
+class ResetAccesoReq(BaseModel):
+    motivo: Optional[str] = Field(default="Reseteo de acceso / sesión solicitado", max_length=400)
+
+
+class ActualizacionSoporteReq(BaseModel):
+    titulo: str = Field(..., min_length=2, max_length=160)
+    notas: str = Field(..., min_length=2, max_length=1500)
+
+
 class TutorDimensionamientoReq(BaseModel):
     area: str = Field(default="General")
     borrador: dict = Field(default_factory=dict)
@@ -483,7 +522,7 @@ def _construir_prompt_imagen_desde_consulta(
         f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
         f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
-        f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herramientas_txt}, "
+        f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herr_txt}, "
         f"conectividad segura, capas de protección y flujo de datos con etiquetas cortas y claras."
     )
 
@@ -542,6 +581,14 @@ async def google_callback(
         )
     permitido, motivo, usuario = evaluar_acceso_usuario(db, perfil["email"], perfil["nombre"])
     if not permitido or not usuario:
+        _registrar_bitacora(
+            db=db,
+            actor={"email": perfil.get("email") or "desconocido", "rol": "sso_rechazado"},
+            accion="login_rechazado_google",
+            detalle=f"Intento de inicio SSO denegado ({motivo}) para {perfil.get('email')}.",
+            empresa_id=getattr(usuario, "empresa_id", None),
+            usuario_objetivo_id=getattr(usuario, "id", None),
+        )
         mensaje = (
             "Servicio suspendido por falta de pago o usuario deshabilitado"
             if motivo == "suspendido"
@@ -550,6 +597,15 @@ async def google_callback(
         resp = render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
         resp.delete_cookie(SESSION_COOKIE_NAME)
         return resp
+
+    _registrar_bitacora(
+        db=db,
+        actor={"email": usuario.email, "rol": _rol_normalizado(usuario.rol)},
+        accion="login_exitoso_google",
+        detalle=f"Inicio de sesión SSO exitoso para {usuario.email} (v{getattr(usuario, 'token_version', 1)}).",
+        empresa_id=usuario.empresa_id,
+        usuario_objetivo_id=usuario.id,
+    )
     destino = "/super-admin" if _es_master_admin({"rol": usuario.rol}) else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
@@ -607,12 +663,29 @@ async def microsoft_callback(
         )
     permitido, motivo, usuario = evaluar_acceso_usuario(db, perfil["email"], perfil["nombre"])
     if not permitido or not usuario:
+        _registrar_bitacora(
+            db=db,
+            actor={"email": perfil.get("email") or "desconocido", "rol": "sso_rechazado"},
+            accion="login_rechazado_microsoft",
+            detalle=f"Intento de inicio SSO denegado ({motivo}) para {perfil.get('email')}.",
+            empresa_id=getattr(usuario, "empresa_id", None),
+            usuario_objetivo_id=getattr(usuario, "id", None),
+        )
         mensaje = (
             "Servicio suspendido por falta de pago o usuario deshabilitado"
             if motivo == "suspendido"
             else "Tu correo no está autorizado. Solicita acceso al administrador de tu empresa"
         )
         return render_template("login.html", {"MENSAJE_BLOQUEO": mensaje, "TIPO_BLOQUEO": motivo})
+
+    _registrar_bitacora(
+        db=db,
+        actor={"email": usuario.email, "rol": _rol_normalizado(usuario.rol)},
+        accion="login_exitoso_microsoft",
+        detalle=f"Inicio de sesión SSO exitoso para {usuario.email} (v{getattr(usuario, 'token_version', 1)}).",
+        empresa_id=usuario.empresa_id,
+        usuario_objetivo_id=usuario.id,
+    )
     destino = "/super-admin" if _es_master_admin({"rol": usuario.rol}) else "/dashboard"
     resp = RedirectResponse(url=destino, status_code=302)
     resp.delete_cookie(STATE_COOKIE_NAME)
@@ -629,7 +702,17 @@ async def microsoft_callback(
 
 @app.post("/auth/logout")
 @app.get("/auth/logout")
-async def logout():
+async def logout(request: Request, db: Session = Depends(get_db)):
+    usuario_vivo = getattr(request.state, "usuario", None) or obtener_usuario_actual_en_vivo(request, db)
+    if usuario_vivo:
+        _registrar_bitacora(
+            db=db,
+            actor=usuario_vivo,
+            accion="logout",
+            detalle=f"Cierre de sesión de {usuario_vivo.get('email')}.",
+            empresa_id=usuario_vivo.get("empresa_id"),
+            usuario_objetivo_id=usuario_vivo.get("id"),
+        )
     resp = RedirectResponse(url="/login", status_code=302)
     resp.delete_cookie(SESSION_COOKIE_NAME)
     return resp
@@ -723,6 +806,34 @@ async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin)
     }
 
 
+@app.get("/api/master-admin/bitacora")
+async def api_listar_bitacora(
+    empresa_id: Optional[int] = None,
+    accion: Optional[str] = None,
+    _admin: dict = Depends(requerir_master_admin),
+    db: Session = Depends(get_db),
+):
+    q = db.query(BitacoraSoporte)
+    if empresa_id is not None:
+        q = q.filter(BitacoraSoporte.empresa_id == empresa_id)
+    if accion and accion.strip():
+        q = q.filter(BitacoraSoporte.accion == accion.strip())
+    eventos = q.order_by(BitacoraSoporte.id.desc()).limit(200).all()
+    return [
+        {
+            "id": ev.id,
+            "empresa_id": ev.empresa_id,
+            "usuario_objetivo_id": ev.usuario_objetivo_id,
+            "actor_email": ev.actor_email,
+            "actor_rol": ev.actor_rol,
+            "accion": ev.accion,
+            "detalle": ev.detalle,
+            "creada_en": ev.creada_en.isoformat() if ev.creada_en else None,
+        }
+        for ev in eventos
+    ]
+
+
 @app.get("/api/super-admin/empresas")
 async def listar_empresas(_admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
     empresas = db.query(Empresa).order_by(Empresa.id.desc()).all()
@@ -745,7 +856,11 @@ async def listar_empresas(_admin: dict = Depends(requerir_master_admin), db: Ses
 
 
 @app.post("/api/super-admin/empresas", status_code=201)
-async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
+async def crear_empresa(
+    payload: EmpresaCrearIn,
+    admin: dict = Depends(requerir_master_admin),
+    db: Session = Depends(get_db),
+):
     admin_email = payload.admin_email.strip().lower()
     if db.query(Usuario).filter(Usuario.email == admin_email).first():
         raise HTTPException(status_code=400, detail="El correo del primer admin_cliente ya está registrado.")
@@ -759,17 +874,27 @@ async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir
     )
     db.add(empresa)
     db.flush()
-    db.add(
-        Usuario(
-            email=admin_email,
-            nombre=(payload.admin_nombre or admin_email.split("@")[0]).strip(),
-            rol="admin_cliente",
-            empresa_id=empresa.id,
-            is_active=True,
-        )
+    nuevo_admin = Usuario(
+        email=admin_email,
+        nombre=(payload.admin_nombre or admin_email.split("@")[0]).strip(),
+        rol="admin_cliente",
+        empresa_id=empresa.id,
+        is_active=True,
+        token_version=1,
     )
+    db.add(nuevo_admin)
     db.commit()
     db.refresh(empresa)
+    db.refresh(nuevo_admin)
+
+    _registrar_bitacora(
+        db=db,
+        actor=admin,
+        accion="crear_empresa",
+        detalle=f"Organización '{empresa.nombre_empresa}' creada con admin_cliente {admin_email}.",
+        empresa_id=empresa.id,
+        usuario_objetivo_id=nuevo_admin.id,
+    )
     return {
         "id": empresa.id,
         "nombre_empresa": empresa.nombre_empresa,
@@ -784,12 +909,13 @@ async def crear_empresa(payload: EmpresaCrearIn, _admin: dict = Depends(requerir
 async def actualizar_empresa(
     empresa_id: int,
     payload: EmpresaActualizarIn,
-    _admin: dict = Depends(requerir_master_admin),
+    admin: dict = Depends(requerir_master_admin),
     db: Session = Depends(get_db),
 ):
     empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    pago_anterior = empresa.estado_pago
     if payload.nombre_empresa is not None:
         empresa.nombre_empresa = payload.nombre_empresa.strip()
     if payload.dominio_corporativo is not None:
@@ -804,6 +930,23 @@ async def actualizar_empresa(
         empresa.fecha_vencimiento = parsear_fecha(payload.fecha_vencimiento)
     db.commit()
     db.refresh(empresa)
+
+    if payload.estado_pago is not None and payload.estado_pago != pago_anterior:
+        _registrar_bitacora(
+            db=db,
+            actor=admin,
+            accion="cambio_estado_pago",
+            detalle=f"Estado de pago de '{empresa.nombre_empresa}' cambiado a {'Activo' if empresa.estado_pago else 'Suspendido'}.",
+            empresa_id=empresa.id,
+        )
+    else:
+        _registrar_bitacora(
+            db=db,
+            actor=admin,
+            accion="actualizar_empresa",
+            detalle=f"Configuración actualizada para '{empresa.nombre_empresa}' (cupo usuarios={empresa.max_usuarios}, informes={empresa.max_informes}).",
+            empresa_id=empresa.id,
+        )
     return {
         "id": empresa.id,
         "nombre_empresa": empresa.nombre_empresa,
@@ -814,15 +957,49 @@ async def actualizar_empresa(
 
 
 @app.delete("/api/super-admin/empresas/{empresa_id}")
-async def eliminar_empresa(empresa_id: int, _admin: dict = Depends(requerir_master_admin), db: Session = Depends(get_db)):
+async def eliminar_empresa(
+    empresa_id: int,
+    admin: dict = Depends(requerir_master_admin),
+    db: Session = Depends(get_db),
+):
     empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    nombre_emp = empresa.nombre_empresa
+    db.query(BitacoraSoporte).filter(BitacoraSoporte.empresa_id == empresa_id).delete(synchronize_session=False)
     db.query(ConsultaGuardada).filter(ConsultaGuardada.empresa_id == empresa_id).delete(synchronize_session=False)
     db.query(SuscripcionPago).filter(SuscripcionPago.empresa_id == empresa_id).delete(synchronize_session=False)
     db.delete(empresa)
     db.commit()
+
+    _registrar_bitacora(
+        db=db,
+        actor=admin,
+        accion="eliminar_empresa",
+        detalle=f"Organización '{nombre_emp}' (ID {empresa_id}) eliminada.",
+        empresa_id=None,
+    )
     return {"eliminada": True, "id": empresa_id}
+
+
+@app.post("/api/super-admin/empresas/{empresa_id}/actualizacion-soporte")
+async def api_registrar_actualizacion_soporte(
+    empresa_id: int,
+    payload: ActualizacionSoporteReq,
+    admin: dict = Depends(requerir_master_admin),
+    db: Session = Depends(get_db),
+):
+    empresa = db.query(Empresa).filter(Empresa.id == empresa_id).first()
+    if not empresa:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada.")
+    ev = _registrar_bitacora(
+        db=db,
+        actor=admin,
+        accion="actualizacion_soporte",
+        detalle=f"[{empresa.nombre_empresa}] {payload.titulo.strip()}: {payload.notas.strip()}",
+        empresa_id=empresa.id,
+    )
+    return {"registrada": True, "evento_id": ev.id, "empresa_id": empresa.id}
 
 
 def resolver_empresa_objetivo(usuario: dict, db: Session, empresa_id_query: Optional[int] = None) -> Empresa:
@@ -899,10 +1076,20 @@ async def crear_usuario_cliente(
         rol=payload.rol,
         empresa_id=empresa.id,
         is_active=True,
+        token_version=1,
     )
     db.add(nuevo)
     db.commit()
     db.refresh(nuevo)
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="crear_usuario_tenant",
+        detalle=f"Usuario {nuevo.email} ({nuevo.rol}) agregado a '{empresa.nombre_empresa}'.",
+        empresa_id=empresa.id,
+        usuario_objetivo_id=nuevo.id,
+    )
     return {
         "id": nuevo.id,
         "email": nuevo.email,
@@ -938,12 +1125,60 @@ async def actualizar_usuario_cliente(
         objetivo.nombre = payload.nombre.strip()
     db.commit()
     db.refresh(objetivo)
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="actualizar_usuario_tenant",
+        detalle=f"Usuario {objetivo.email} actualizado (activo={objetivo.is_active}, rol={objetivo.rol}).",
+        empresa_id=objetivo.empresa_id,
+        usuario_objetivo_id=objetivo.id,
+    )
     return {
         "id": objetivo.id,
         "email": objetivo.email,
         "nombre": objetivo.nombre,
         "rol": objetivo.rol,
         "is_active": objetivo.is_active,
+    }
+
+
+@app.post("/api/admin-cliente/usuarios/{user_id}/reset-acceso")
+async def api_resetear_acceso_usuario(
+    user_id: int,
+    payload: ResetAccesoReq = Body(default=ResetAccesoReq()),
+    actor: dict = Depends(requerir_admin_cliente),
+    db: Session = Depends(get_db),
+):
+    objetivo = db.query(Usuario).filter(Usuario.id == user_id).first()
+    if not objetivo or _es_master_admin({"rol": objetivo.rol}):
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if not _es_master_admin(actor) and objetivo.empresa_id != actor.get("empresa_id"):
+        raise HTTPException(status_code=403, detail="No puedes resetear accesos de otra empresa.")
+
+    objetivo.is_active = True
+    objetivo.token_version = int(getattr(objetivo, "token_version", 1) or 1) + 1
+    db.commit()
+    db.refresh(objetivo)
+
+    motivo_txt = (payload.motivo or "Reseteo de acceso / sesión").strip()
+    ev = _registrar_bitacora(
+        db=db,
+        actor=actor,
+        accion="reset_acceso_sesion",
+        detalle=(
+            f"Acceso reactivado y sesiones previas invalidadas (v{objetivo.token_version}) "
+            f"para {objetivo.email}. Motivo: {motivo_txt}"
+        ),
+        empresa_id=objetivo.empresa_id,
+        usuario_objetivo_id=objetivo.id,
+    )
+    return {
+        "reseteado": True,
+        "usuario_id": objetivo.id,
+        "email": objetivo.email,
+        "token_version": objetivo.token_version,
+        "evento_id": ev.id,
     }
 
 
@@ -958,8 +1193,19 @@ async def eliminar_usuario_cliente(
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
     if not _es_master_admin(usuario) and objetivo.empresa_id != usuario["empresa_id"]:
         raise HTTPException(status_code=403, detail="No puedes eliminar usuarios de otra empresa.")
+    emp_id = objetivo.empresa_id
+    email_usr = objetivo.email
     db.delete(objetivo)
     db.commit()
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="eliminar_usuario_tenant",
+        detalle=f"Usuario {email_usr} (ID {user_id}) eliminado de la organización.",
+        empresa_id=emp_id,
+        usuario_objetivo_id=None,
+    )
     return {"eliminado": True, "id": user_id}
 
 
@@ -983,6 +1229,14 @@ async def api_registrar_suscripcion_paypal(
     db.commit()
     db.refresh(registro)
 
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="suscripcion_paypal",
+        detalle=f"Suscripción PayPal {registro.subscription_id} (plan {registro.plan_id}) registrada.",
+        empresa_id=usuario.get("empresa_id"),
+        usuario_objetivo_id=usuario.get("id"),
+    )
     _encolar_notificacion_suscripcion(
         background_tasks=background_tasks,
         usuario=usuario,
