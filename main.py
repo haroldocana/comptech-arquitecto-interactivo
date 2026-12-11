@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import smtplib
 from datetime import datetime, timezone
@@ -15,11 +16,22 @@ from sqlalchemy.orm import Session
 
 load_dotenv()
 
+logger = logging.getLogger("comptech.app")
+
 APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 NOTIFY_EMAIL = (os.getenv("NOTIFY_EMAIL") or "haroldocana@comptech.lat").strip()
 MAX_USUARIOS_ADMIN_CLIENTE = 3
 MAX_INFORMES_POR_ORGANIZACION = 60
+
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in (
+        os.getenv("ALLOWED_ORIGINS")
+        or "https://comptech-arquitecto-interactivo.onrender.com,http://localhost:8000,http://127.0.0.1:8000"
+    ).split(",")
+    if o.strip()
+]
 
 from ai_engine import (
     SolicitudConsultoria,
@@ -51,10 +63,10 @@ IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title=APP_NAME)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -116,8 +128,8 @@ def _enviar_correo_notificacion(asunto: str, cuerpo: str) -> None:
             server.starttls()
             server.login(usuario, clave)
             server.send_message(msg)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Error enviando correo de notificación: %s", exc)
 
 
 def _encolar_notificacion_consultoria(
@@ -176,7 +188,7 @@ def _encolar_notificacion_suscripcion(
 
 
 @app.middleware("http")
-async def realtime_tenant_guard(request: Request, call_next):
+async def security_and_tenant_middleware(request: Request, call_next):
     rutas_publicas = ("/login", "/auth/", "/static", "/favicon.ico", "/health")
     ruta = request.url.path
     if ruta == "/" or not any(ruta.startswith(p) for p in rutas_publicas):
@@ -186,24 +198,41 @@ async def realtime_tenant_guard(request: Request, call_next):
             if not usuario_vivo:
                 if request.cookies.get(SESSION_COOKIE_NAME):
                     if ruta.startswith("/api/") or ruta.startswith("/export/"):
-                        return JSONResponse(
+                        resp = JSONResponse(
                             status_code=403,
                             content={"detail": "Servicio suspendido por falta de pago o usuario deshabilitado"},
                         )
-                    return render_template(
+                        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+                        resp.headers.setdefault("X-Frame-Options", "DENY")
+                        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                        return resp
+                    resp = render_template(
                         "login.html",
                         {
                             "MENSAJE_BLOQUEO": "Servicio suspendido por falta de pago o usuario deshabilitado",
                             "TIPO_BLOQUEO": "suspendido",
                         },
                     )
+                    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+                    resp.headers.setdefault("X-Frame-Options", "DENY")
+                    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                    return resp
                 if ruta.startswith("/api/") or ruta.startswith("/export/"):
-                    return JSONResponse(status_code=401, content={"detail": "Sesión no iniciada"})
+                    resp = JSONResponse(status_code=401, content={"detail": "Sesión no iniciada"})
+                    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+                    resp.headers.setdefault("X-Frame-Options", "DENY")
+                    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                    return resp
                 return RedirectResponse(url="/login", status_code=302)
             request.state.usuario = usuario_vivo
         finally:
             db.close()
-    return await call_next(request)
+
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 
 def requerir_usuario(request: Request, db: Session = Depends(get_db)) -> dict:
@@ -290,13 +319,13 @@ class ExportarDocumentoReq(BaseModel):
 
 
 class PaypalSuscripcionReq(BaseModel):
-    subscription_id: str = Field(..., min_length=3, max_length=160)
-    plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160)
+    subscription_id: str = Field(..., min_length=6, max_length=160, pattern=r"^[A-Za-z0-9\-_]+$")
+    plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160, pattern=r"^[A-Za-z0-9\-_]+$")
 
 
 class GenerarImagenConsultaReq(BaseModel):
     tipo: str = Field(default="arquitectura", pattern="^(arquitectura|flujo)$")
-    prompt_personalizado: Optional[str] = None
+    prompt_personalizado: Optional[str] = Field(default=None, max_length=2000)
 
 
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
@@ -938,7 +967,7 @@ async def api_registrar_suscripcion_paypal(
         proveedor="paypal",
         subscription_id=payload.subscription_id.strip()[:160],
         plan_id=payload.plan_id.strip()[:160],
-        estado="aprobada",
+        estado="pendiente_verificacion",
     )
     db.add(registro)
     db.commit()
@@ -956,6 +985,7 @@ async def api_registrar_suscripcion_paypal(
         "id": registro.id,
         "subscription_id": registro.subscription_id,
         "plan_id": registro.plan_id,
+        "estado": registro.estado,
     }
 
 
@@ -969,10 +999,9 @@ async def api_tutor_dimensionamiento(req: TutorDimensionamientoReq, usuario: dic
             "rol_efectivo": usuario.get("rol_efectivo"),
             "tutor": resultado,
         }
-    except RuntimeError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error en tutor de dimensionamiento: {exc}") from exc
+        logger.exception("Error en tutor de dimensionamiento: %s", exc)
+        raise HTTPException(status_code=500, detail="Error interno en el tutor de dimensionamiento.") from exc
 
 
 @app.post("/api/consultoria/generar")
@@ -1020,10 +1049,9 @@ async def api_generar_consultoria(
         }
     except HTTPException:
         raise
-    except RuntimeError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error al generar consultoría: {exc}") from exc
+        logger.exception("Error al generar consultoría: %s", exc)
+        raise HTTPException(status_code=500, detail="Error interno al generar la consultoría.") from exc
 
 
 @app.post("/api/consultoria/consultas/{consulta_id}/imagen")
@@ -1053,7 +1081,9 @@ async def api_generar_imagen_consulta(
         )
 
     nombre_archivo = f"consulta_{c.id}_{payload.tipo}.png"
-    ruta_archivo = IMAGES_DIR / nombre_archivo
+    ruta_archivo = (IMAGES_DIR / nombre_archivo).resolve()
+    if ruta_archivo.parent != IMAGES_DIR.resolve():
+        raise HTTPException(status_code=400, detail="Ruta de archivo inválida.")
     ruta_archivo.write_bytes(png_bytes)
 
     url_descarga = f"/api/consultoria/consultas/{c.id}/imagen/{payload.tipo}.png"
@@ -1105,14 +1135,15 @@ async def api_descargar_imagen_consulta(
     if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para descargar esta imagen.")
 
-    ruta_archivo = IMAGES_DIR / f"consulta_{c.id}_{tipo}.png"
-    if not ruta_archivo.exists():
+    ruta_archivo = (IMAGES_DIR / f"consulta_{c.id}_{tipo}.png").resolve()
+    if ruta_archivo.parent != IMAGES_DIR.resolve() or not ruta_archivo.exists():
         raise HTTPException(status_code=404, detail="La imagen aún no ha sido generada para esta consulta.")
 
+    nombre_seguro = "".join(ch if ch.isalnum() or ch in ("-", "_") else "-" for ch in (c.cliente_nombre or "cliente").lower())
     return Response(
         content=ruta_archivo.read_bytes(),
         media_type="image/png",
-        headers={"Content-Disposition": f'attachment; filename="{c.cliente_nombre.lower()}-{tipo}.png"'},
+        headers={"Content-Disposition": f'attachment; filename="{nombre_seguro}-{tipo}.png"'},
     )
 
 
@@ -1267,7 +1298,8 @@ async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requeri
             headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'},
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error al exportar .DOCX: {exc}") from exc
+        logger.exception("Error al exportar .DOCX: %s", exc)
+        raise HTTPException(status_code=500, detail="Error interno al exportar el documento .DOCX.") from exc
 
 
 @app.post("/export/pdf")
@@ -1286,7 +1318,8 @@ async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir
             headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'},
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Error al exportar .PDF: {exc}") from exc
+        logger.exception("Error al exportar .PDF: %s", exc)
+        raise HTTPException(status_code=500, detail="Error interno al exportar el documento .PDF.") from exc
 
 
 if __name__ == "__main__":
