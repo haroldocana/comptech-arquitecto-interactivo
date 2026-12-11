@@ -3,92 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Administración de Equipo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Admin Equipo · Gestión de Usuarios del Tenant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
-    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+      --accent-indigo: #4f46e5;
+      --accent-blue: #0284c7;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      color: #ffffff;
+      padding: 12px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title { font-weight: 800; font-size: 15px; }
+    .sub { font-size: 11.5px; color: #cbd5e1; }
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .btn-light { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+    .btn-indigo { background: var(--accent-indigo); color: #fff; }
+    .btn-blue { background: var(--accent-blue); color: #fff; }
+    .btn-rose { background: var(--accent-rose); color: #fff; }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+      border: 0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-amber-sm { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .btn-slate-sm { background: #e2e8f0; color: #0f172a; }
+    .btn-rose-sm { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
+
+    .container {
+      max-width: 1160px;
+      margin: 22px auto 0;
+      padding: 0 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #f8fafc; color: #334155; border-bottom: 1px solid #cbd5e1; padding: 9px 10px; font-weight: 700; }
+    td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #fff; }
+    .badge-ok { background: var(--accent-emerald); }
+    .badge-off { background: var(--accent-rose); }
+
+    .msg-ok {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; font-weight: 600;
+    }
+    .msg-err {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 12px; font-weight: 600;
+    }
+    .hidden { display: none !important; }
+    .acciones-celda { display: flex; flex-wrap: wrap; gap: 5px; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 pb-12">
-  <header class="bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-20">
-    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-700 text-white font-bold flex items-center justify-center">C</div>
-        <div>
-          <div class="text-sm font-bold" id="tituloEmpresaHeader">comptech-arquitecto-interactivo · Organización</div>
-          <div class="text-xs text-slate-500" id="subtituloAdmin">Cargando...</div>
-        </div>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="title">Admin Equipo · Usuarios y Acceso de la Organización</div>
+        <div class="sub" id="infoOrganizacion">Cargando organización...</div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <a href="/dashboard" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold">Dashboard</a>
-        <a href="/auth/logout" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Cerrar sesión</a>
+      <div class="nav-actions">
+        <a href="/dashboard" class="btn btn-light">Ir a Consultoría</a>
+        <a id="linkVolverMaster" href="/super-admin" class="btn btn-light hidden">Master Admin</a>
+        <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-6 mt-6 space-y-6">
-    <div id="alerta" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
-
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="box shadow-sm flex flex-wrap items-center justify-between gap-4">
+  <main class="container">
+    <section class="card">
+      <h2>Agregar Usuario a la Organización</h2>
+      <form id="formCrearUsuario" class="grid-3">
         <div>
-          <div class="text-xs font-semibold text-indigo-700 uppercase">Usuarios de la Organización</div>
-          <div class="text-xl font-bold mt-0.5" id="resumenCupos">0 de 3 usuarios</div>
+          <label for="usr_nombre">Nombre Completo</label>
+          <input id="usr_nombre" type="text" required placeholder="Ej. Ana López" />
         </div>
-        <div class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-950" id="cuposDisponiblesBadge">
-          Cupos disponibles: 3
-        </div>
-      </div>
-
-      <div class="box shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div class="text-xs font-semibold text-emerald-700 uppercase">Informes Totales (Organización)</div>
-          <div class="text-xl font-bold mt-0.5" id="resumenInformes">0 de 60 informes</div>
+          <label for="usr_email">Correo Corporativo (Google / Microsoft)</label>
+          <input id="usr_email" type="email" required placeholder="ana.lopez@empresa.com" />
         </div>
-        <div class="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-950" id="informesDisponiblesBadge">
-          Informes disponibles: 60
+        <div>
+          <label for="usr_rol">Rol en la Organización</label>
+          <select id="usr_rol">
+            <option value="tenant_user">tenant_user</option>
+            <option value="consultor">consultor</option>
+            <option value="admin_cliente">admin_cliente</option>
+          </select>
         </div>
-      </div>
-    </section>
-
-    <section class="box shadow-sm">
-      <h2 class="text-base font-bold mb-3">Agregar Usuario Corporativo</h2>
-      <form id="formAgregarUsuario" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-        <input id="usr_nombre" type="text" required placeholder="Nombre completo" class="border border-slate-300 rounded-xl px-3 py-2">
-        <input id="usr_email" type="email" required placeholder="correo@empresa.com" class="border border-slate-300 rounded-xl px-3 py-2">
-        <select id="usr_rol" class="border border-slate-300 rounded-xl px-3 py-2 bg-white">
-          <option value="tenant_user">tenant_user</option>
-          <option value="consultor">consultor</option>
-          <option value="admin_cliente">admin_cliente</option>
-        </select>
-        <button id="btnAgregarUsuario" type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold">Agregar Usuario</button>
+        <div style="grid-column: 1 / -1;">
+          <button type="submit" class="btn btn-indigo">Agregar Usuario</button>
+        </div>
       </form>
+      <div id="estadoFormUsuario" class="hidden"></div>
     </section>
 
-    <section class="box shadow-sm space-y-4">
-      <h2 class="text-base font-bold">Usuarios de la Organización</h2>
-      <div class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-slate-50 border-b text-slate-600">
+    <section class="card">
+      <h2>Usuarios del Tenant y Control de Acceso</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="p-3">Nombre</th>
-              <th class="p-3">Correo</th>
-              <th class="p-3">Rol</th>
-              <th class="p-3">Estado</th>
-              <th class="p-3 text-right">Acciones</th>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Acciones</th>
             </tr>
           </thead>
-          <tbody id="tablaUsuarios" class="divide-y"></tbody>
+          <tbody id="tbodyUsuarios"></tbody>
         </table>
       </div>
     </section>
   </main>
 
   <script>
-    const empresaIdParam = new URLSearchParams(window.location.search).get("empresa_id");
-    const queryEmpresa = empresaIdParam ? `?empresa_id=${encodeURIComponent(empresaIdParam)}` : "";
+    var empresaIdParam = new URLSearchParams(window.location.search).get("empresa_id") || "";
 
     function escaparHtml(str) {
       return String(str == null ? "" : str)
@@ -99,111 +204,163 @@
         .replace(/'/g, "&#39;");
     }
 
-    function mostrarAlerta(msg, esError = false) {
-      const el = document.getElementById("alerta");
-      el.textContent = msg;
-      el.className = esError
-        ? "rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-900"
-        : "rounded-xl px-4 py-3 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900";
+    function mostrarMensaje(elId, texto, esError) {
+      var el = document.getElementById(elId);
+      if (!el) return;
+      el.className = esError ? "msg-err" : "msg-ok";
+      el.textContent = texto;
       el.classList.remove("hidden");
     }
 
-    async function cargarDatos() {
-      const meRes = await fetch("/api/me", { credentials: "include" });
-      if (!meRes.ok) { window.location.href = "/login"; return; }
-      const me = await meRes.json();
-      document.getElementById("subtituloAdmin").textContent = `${me.nombre} (${me.email})`;
-
-      const r = await fetch(`/api/admin-cliente/usuarios${queryEmpresa}`, { credentials: "include" });
-      if (!r.ok) {
-        const err = await r.json().catch(() => ({}));
-        mostrarAlerta(err.detail || "Error al cargar usuarios.", true);
-        return;
+    async function leerJson(r, msgDefecto) {
+      var raw = await r.text();
+      if (r.status === 401 || raw.indexOf("<!DOCTYPE") !== -1) {
+        window.location.href = "/login";
+        return null;
       }
-      const data = await r.json();
-      const emp = data.empresa;
-      const creados = emp.usuarios_creados ?? (data.usuarios || []).length;
-      const infUsados = emp.informes_usados ?? 0;
-      const infMax = emp.max_informes ?? 60;
-      const infDisp = emp.informes_disponibles ?? Math.max(0, infMax - infUsados);
-
-      document.getElementById("tituloEmpresaHeader").textContent = `comptech-arquitecto-interactivo · ${emp.nombre_empresa}`;
-      document.getElementById("resumenCupos").textContent = `${creados} de ${emp.max_usuarios} usuarios (${emp.licencias_usadas} activos)`;
-      document.getElementById("cuposDisponiblesBadge").textContent = `Cupos disponibles: ${emp.cupos_disponibles}`;
-      document.getElementById("resumenInformes").textContent = `${infUsados} de ${infMax} informes`;
-      document.getElementById("informesDisponiblesBadge").textContent = `Informes disponibles: ${infDisp}`;
-
-      const btnAdd = document.getElementById("btnAgregarUsuario");
-      if (btnAdd) {
-        btnAdd.disabled = emp.cupos_disponibles <= 0;
-      }
-
-      document.getElementById("tablaUsuarios").innerHTML = (data.usuarios || []).map(u => {
-        const uid = parseInt(u.id, 10) || 0;
-        const nextState = !u.is_active;
-        return `
-          <tr>
-            <td class="p-3 font-semibold text-slate-900">${escaparHtml(u.nombre)}</td>
-            <td class="p-3 text-slate-700">${escaparHtml(u.email)}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${escaparHtml(u.rol)}</span></td>
-            <td class="p-3">
-              ${u.is_active
-                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Activo</span>'
-                : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">Inactivo</span>'}
-            </td>
-            <td class="p-3 text-right space-x-1.5">
-              <button onclick="toggleUsuario(${uid}, ${nextState})" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">
-                ${u.is_active ? "Desactivar" : "Activar"}
-              </button>
-              <button onclick="eliminarUsuario(${uid})" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold">Eliminar</button>
-            </td>
-          </tr>
-        `;
-      }).join("") || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin usuarios registrados.</td></tr>';
+      var data = null;
+      try { data = JSON.parse(raw); } catch (e) { throw new Error("Respuesta no JSON (HTTP " + r.status + ")."); }
+      if (!r.ok) throw new Error((data && data.detail) || msgDefecto || ("Error HTTP " + r.status));
+      return data;
     }
 
-    document.getElementById("formAgregarUsuario").addEventListener("submit", async (ev) => {
+    async function cargarSesion() {
+      try {
+        var r = await fetch("/api/me", { credentials: "include" });
+        var u = await leerJson(r, "Sesión no válida.");
+        if (u && u.es_master_admin) {
+          document.getElementById("linkVolverMaster").classList.remove("hidden");
+        }
+      } catch (e) {}
+    }
+
+    async function cargarUsuarios() {
+      var url = "/api/admin-cliente/usuarios" + (empresaIdParam ? ("?empresa_id=" + encodeURIComponent(empresaIdParam)) : "");
+      try {
+        var r = await fetch(url, { credentials: "include" });
+        var data = await leerJson(r, "No se pudieron cargar los usuarios.");
+        if (!data) return;
+
+        var emp = data.empresa || {};
+        document.getElementById("infoOrganizacion").textContent =
+          (emp.nombre_empresa || "Organización") +
+          " · Usuarios: " + (emp.usuarios_creados || 0) + "/" + (emp.max_usuarios || 3) +
+          " · Informes: " + (emp.informes_usados || 0) + "/" + (emp.max_informes || 60);
+
+        var tbody = document.getElementById("tbodyUsuarios");
+        var lista = data.usuarios || [];
+        if (!lista.length) {
+          tbody.innerHTML = '<tr><td colspan="5">No hay usuarios registrados en esta organización.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = lista.map(function (u) {
+          var uid = parseInt(u.id, 10) || 0;
+          var badge = u.is_active
+            ? '<span class="badge badge-ok">Activo</span>'
+            : '<span class="badge badge-off">Inactivo</span>';
+          var nextActivo = !u.is_active;
+
+          return (
+            '<tr>' +
+              '<td class="font-bold">' + escaparHtml(u.nombre || "") + '</td>' +
+              '<td>' + escaparHtml(u.email || "") + '</td>' +
+              '<td>' + escaparHtml(u.rol || "") + '</td>' +
+              '<td>' + badge + '</td>' +
+              '<td>' +
+                '<div class="acciones-celda">' +
+                  '<button type="button" class="btn-sm btn-slate-sm" onclick="toggleUsuario(' + uid + ', ' + nextActivo + ')">' +
+                    (u.is_active ? "Desactivar" : "Activar") +
+                  '</button>' +
+                  '<button type="button" class="btn-sm btn-amber-sm" onclick="reiniciarAcceso(' + uid + ', \'' + escaparHtml(u.email || "") + '\')">Reiniciar Acceso</button>' +
+                  '<button type="button" class="btn-sm btn-rose-sm" onclick="eliminarUsuario(' + uid + ')">Eliminar</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      } catch (e) {
+        mostrarMensaje("estadoFormUsuario", e.message, true);
+      }
+    }
+
+    async function toggleUsuario(userId, activo) {
+      try {
+        var r = await fetch("/api/admin-cliente/usuarios/" + userId, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_active: Boolean(activo) })
+        });
+        await leerJson(r, "No se pudo actualizar el estado del usuario.");
+        cargarUsuarios();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function reiniciarAcceso(userId, emailUsuario) {
+      var motivo = prompt("Motivo del reinicio de acceso / sesión para " + emailUsuario + ":", "Reinicio de sesión y habilitación de acceso");
+      if (motivo === null) return;
+      try {
+        var r = await fetch("/api/admin-cliente/usuarios/" + userId + "/reset-acceso", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ motivo: motivo.trim() || "Reinicio de acceso / sesión" })
+        });
+        var res = await leerJson(r, "No se pudo reiniciar el acceso.");
+        if (res) {
+          alert("Acceso reiniciado y sesiones anteriores cerradas para " + res.email + " (versión v" + res.token_version + ").");
+          cargarUsuarios();
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function eliminarUsuario(userId) {
+      if (!confirm("¿Eliminar este usuario de la organización?")) return;
+      try {
+        var r = await fetch("/api/admin-cliente/usuarios/" + userId, {
+          method: "DELETE",
+          credentials: "include"
+        });
+        await leerJson(r, "No se pudo eliminar el usuario.");
+        cargarUsuarios();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    document.getElementById("formCrearUsuario").addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      const body = {
+      var url = "/api/admin-cliente/usuarios" + (empresaIdParam ? ("?empresa_id=" + encodeURIComponent(empresaIdParam)) : "");
+      var payload = {
         nombre: document.getElementById("usr_nombre").value.trim(),
         email: document.getElementById("usr_email").value.trim(),
-        rol: document.getElementById("usr_rol").value,
+        rol: document.getElementById("usr_rol").value
       };
-      const r = await fetch(`/api/admin-cliente/usuarios${queryEmpresa}`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return mostrarAlerta(d.detail || "No se pudo agregar el usuario.", true);
-      ev.target.reset();
-      mostrarAlerta("Usuario agregado correctamente.");
-      cargarDatos();
+      try {
+        var r = await fetch(url, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var res = await leerJson(r, "No se pudo agregar el usuario.");
+        if (res) {
+          mostrarMensaje("estadoFormUsuario", "Usuario " + res.email + " agregado correctamente.", false);
+          document.getElementById("formCrearUsuario").reset();
+          cargarUsuarios();
+        }
+      } catch (e) {
+        mostrarMensaje("estadoFormUsuario", e.message, true);
+      }
     });
 
-    async function toggleUsuario(id, nuevoEstado) {
-      const r = await fetch(`/api/admin-cliente/usuarios/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: nuevoEstado }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return mostrarAlerta(d.detail || "No se pudo actualizar el usuario.", true);
-      mostrarAlerta("Estado de usuario actualizado.");
-      cargarDatos();
-    }
-
-    async function eliminarUsuario(id) {
-      if (!confirm("¿Eliminar este usuario de la organización?")) return;
-      const r = await fetch(`/api/admin-cliente/usuarios/${id}`, { method: "DELETE", credentials: "include" });
-      if (!r.ok) return mostrarAlerta("No se pudo eliminar el usuario.", true);
-      mostrarAlerta("Usuario eliminado.");
-      cargarDatos();
-    }
-
-    cargarDatos();
+    cargarSesion();
+    cargarUsuarios();
   </script>
 </body>
 </html>
