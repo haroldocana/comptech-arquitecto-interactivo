@@ -30,26 +30,259 @@ FALLBACK_TUTOR_MODELS = list(
     ])
 )
 
-CATALOGO_OFICIAL_PERMITIDO = [
-    "Amazon Bedrock Agents",
+CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
+    "Google SecOps": {
+        "licenciamiento": "Ingesta GB/día (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. ~$1.95-$4.60/GB/año (~$0.45-$0.85/GB/día ref.); impl. 120-320 hrs",
+    },
+    "Mandiant": {
+        "licenciamiento": "Threat Intelligence / Mandiant Hunt / Retainer CSIRT",
+        "precio_publico_o_ref": "Cotización empresarial; integrado en SecOps Enterprise/Plus o bolsa de horas CSIRT",
+    },
+    "Blackpoint Cyber": {
+        "licenciamiento": "Suscripción por endpoint o usuario/mes (CompassOne MDR 24/7 + Response)",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. socios ~$8-$18/endpoint/mes; impl. 16-40 hrs",
+    },
+    "Darktrace": {
+        "licenciamiento": "Suscripción mensual por ancho de banda (Mbps) y dispositivos (NDR/Cloud/Email IA)",
+        "precio_publico_o_ref": "Cotización empresarial; ref. desde ~$3,500-$8,000+/mes; impl. 40-80 hrs",
+    },
+    "Wiz": {
+        "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
+        "precio_publico_o_ref": "Sin tarifa pública fija; ref. desde ~$25,000/año según escala cloud",
+    },
+    "MSP360": {
+        "licenciamiento": "Licenciamiento por servidor/host/buzón o plan MSP/Backup",
+        "precio_publico_o_ref": "Planes según edición/cargas; ref. en cotización MSP + Wasabi",
+    },
+    "Wasabi": {
+        "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Wasabi Cloud NAS",
+        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado",
+    },
+    "Wasabi Hot Cloud Storage": {
+        "licenciamiento": "Objeto S3 inmutable ($/TB/mes)",
+        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes; impl. 16-40 hrs",
+    },
+    "Wasabi Cloud NAS": {
+        "licenciamiento": "File/NAS sobre almacenamiento Wasabi ($/TB/mes)",
+        "precio_publico_o_ref": "Tarifa pública desde $9.99/TB/mes",
+    },
+    "CrowdStrike": {
+        "licenciamiento": "Suscripción por endpoint/host/mes según módulos Falcon",
+        "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes según módulos",
+    },
+    "CrowdStrike Falcon": {
+        "licenciamiento": "Plataforma EDR/XDR/Identity por endpoint/mes",
+        "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes",
+    },
+    "Cloud NGFW": {
+        "licenciamiento": "Firewall de siguiente generación gestionado en nube (consumo/unidades)",
+        "precio_publico_o_ref": "Consumo cloud / Marketplace según throughput y despliegue",
+    },
+    "Cloud Armor": {
+        "licenciamiento": "WAF y protección DDoS perimetral (políticas, reglas y tráfico)",
+        "precio_publico_o_ref": "Consumo cloud por políticas y solicitudes/GB",
+    },
+    "Cloud DNS": {
+        "licenciamiento": "DNS autoritativo/privado gestionado (zonas y consultas)",
+        "precio_publico_o_ref": "Consumo cloud por zona y millón de consultas",
+    },
+    "Apigee": {
+        "licenciamiento": "API Management (entorno/nodos o llamadas API según edición)",
+        "precio_publico_o_ref": "Cotización / consumo según edición y tráfico API",
+    },
+    "Chrome Enterprise Premium": {
+        "licenciamiento": "Suscripción por usuario/mes (Zero Trust, DLP y seguridad de navegador)",
+        "precio_publico_o_ref": "Licenciamiento por usuario/mes según edición",
+    },
+    "Google Cloud Security": {
+        "licenciamiento": "Controles nativos IAM/KMS/VPC SC/SCC (consumo y tiers)",
+        "precio_publico_o_ref": "Consumo / licenciamiento según servicios y Security Command Center",
+    },
+    "Palo Alto Networks": {
+        "licenciamiento": "VM-Series / Prisma en Cloud Marketplace (PAYG por hora o BYOL + amenazas)",
+        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr por instancia + ~40% amenazas; impl. 40-100 hrs",
+    },
+    "Palo Alto Networks (solo Cloud Marketplace)": {
+        "licenciamiento": "VM-Series vía Cloud Marketplace (PAYG / Private Offer)",
+        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + amenazas",
+    },
+    "Check Point": {
+        "licenciamiento": "CloudGuard / Quantum Virtual vía Marketplace o suscripción",
+        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + amenazas; impl. 40-100 hrs",
+    },
+    "Fortinet FortiGate VM": {
+        "licenciamiento": "PAYG por hora en Marketplace o BYOL + FortiCare/FortiGuard",
+        "precio_publico_o_ref": "PAYG / BYOL según vCPU y suscripciones de seguridad",
+    },
+    "Fortinet (solo Cloud Marketplace)": {
+        "licenciamiento": "FortiGate VM vía Cloud Marketplace",
+        "precio_publico_o_ref": "PAYG / BYOL en Cloud Marketplace",
+    },
+    "Cisco Catalyst 8000V": {
+        "licenciamiento": "Router/SD-WAN virtual (tier throughput + suscripción Advantage/DNA)",
+        "precio_publico_o_ref": "Según ancho de banda y suscripción Cisco",
+    },
+    "F5 BIG-IP": {
+        "licenciamiento": "ADC/WAF virtual (PAYG por hora/throughput o suscripción)",
+        "precio_publico_o_ref": "PAYG / suscripción según throughput y módulos",
+    },
+    "Cloudflare": {
+        "licenciamiento": "Plan por dominio/organización o Zero Trust por usuario/mes",
+        "precio_publico_o_ref": "Planes públicos Pro/Business/Enterprise y Zero Trust por asiento",
+    },
+    "Zscaler": {
+        "licenciamiento": "Suscripción ZIA/ZPA por usuario/mes",
+        "precio_publico_o_ref": "Cotización empresarial por usuario/mes",
+    },
+    "TrendAI Vision One": {
+        "licenciamiento": "Créditos / por endpoint o carga cloud/mes",
+        "precio_publico_o_ref": "Cotización por créditos/cargas",
+    },
+    "Veeam Data Platform": {
+        "licenciamiento": "Veeam Universal License (VUL) por workload/VM/mes o anual",
+        "precio_publico_o_ref": "Ref. ~$10-$18/workload/mes",
+    },
+    "Rubrik": {
+        "licenciamiento": "Suscripción por capacidad/TB o workload/mes",
+        "precio_publico_o_ref": "Cotización empresarial por capacidad/cargas",
+    },
+    "Commvault": {
+        "licenciamiento": "Suscripción por TB o workload/mes",
+        "precio_publico_o_ref": "Cotización empresarial por TB/cargas",
+    },
+    "Datadog": {
+        "licenciamiento": "Por host/mes + logs/APM/rum según consumo",
+        "precio_publico_o_ref": "Ref. ~$15-$31/host/mes + consumos",
+    },
+    "Dynatrace": {
+        "licenciamiento": "Por host/DPS (Davis PowerUnits) según consumo",
+        "precio_publico_o_ref": "Cotización / DPS según hosts y telemetría",
+    },
+    "New Relic": {
+        "licenciamiento": "Por usuario y GB de datos ingeridos/mes",
+        "precio_publico_o_ref": "Planes públicos con capa gratuita y consumo por GB/usuario",
+    },
+    "Grafana Cloud": {
+        "licenciamiento": "Planes por usuario activo y métricas/logs/traces",
+        "precio_publico_o_ref": "Planes públicos Pro/Enterprise y consumo",
+    },
+    "Elastic Cloud": {
+        "licenciamiento": "Consumo por capacidad/recursos o suscripción por nodo/GB",
+        "precio_publico_o_ref": "Planes públicos y consumo en nube",
+    },
+    "Sumo Logic": {
+        "licenciamiento": "Por GB/día de logs o créditos de analítica",
+        "precio_publico_o_ref": "Cotización según GB/día y retención",
+    },
+    "HashiCorp": {
+        "licenciamiento": "Terraform / Vault (Open-source o HCP/Enterprise por recurso/usuario)",
+        "precio_publico_o_ref": "HCP / Enterprise según recursos gestionados",
+    },
+    "Red Hat OpenShift": {
+        "licenciamiento": "Suscripción anual por núcleo/socket o nodo",
+        "precio_publico_o_ref": "Suscripción anual Red Hat según cores y SLA",
+    },
+    "GitLab": {
+        "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes",
+    },
+    "JFrog": {
+        "licenciamiento": "Suscripción por almacenamiento/transferencia y usuarios/entornos",
+        "precio_publico_o_ref": "Planes públicos Pro / Enterprise",
+    },
+    "Snowflake": {
+        "licenciamiento": "Consumo por créditos de cómputo (por segundo) + almacenamiento TB/mes",
+        "precio_publico_o_ref": "Consumo PAYG/Commit por créditos y TB/mes",
+    },
+    "Databricks": {
+        "licenciamiento": "DBUs por segundo según tipo de cómputo/clúster + infraestructura cloud",
+        "precio_publico_o_ref": "Tarifa pública por DBU + cómputo de nube subyacente",
+    },
+    "Confluent": {
+        "licenciamiento": "Consumo por clúster/CKUs/GB en Confluent Cloud o suscripción",
+        "precio_publico_o_ref": "Consumo por hora/CKUs y transferencia en nube",
+    },
+    "MongoDB Atlas": {
+        "licenciamiento": "Consumo por hora/mes según tier de clúster, almacenamiento y IOPS",
+        "precio_publico_o_ref": "Calculadora pública MongoDB Atlas",
+    },
+    "Informatica": {
+        "licenciamiento": "IPUs / suscripción por conectores y volúmenes de datos",
+        "precio_publico_o_ref": "Cotización empresarial por IPUs/conectores",
+    },
+    "Collibra": {
+        "licenciamiento": "Suscripción empresarial por usuarios/módulos de gobernanza",
+        "precio_publico_o_ref": "Cotización empresarial",
+    },
+    "Google Cloud": {
+        "licenciamiento": "Consumo PAYG / CUDs (Compute Engine, GKE, Cloud Run, Vertex AI, BigQuery)",
+        "precio_publico_o_ref": "Calculadora pública GCP; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes, H100 ~$3.50-$10.00+/hr",
+    },
+    "AWS": {
+        "licenciamiento": "Consumo PAYG / Savings Plans / RIs (EC2, EKS, Lambda, Bedrock)",
+        "precio_publico_o_ref": "Calculadora pública AWS; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes, P5/H100 ~$3.50-$10.00+/hr",
+    },
+    "Azure": {
+        "licenciamiento": "Consumo PAYG / Reservations / Hybrid Benefit (VMs, AKS, Azure AI Foundry)",
+        "precio_publico_o_ref": "Calculadora pública Azure; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes, ND/H100 ~$3.50-$10.00+/hr",
+    },
+    "Google Workspace": {
+        "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes; complementos IA ref. ~$20-$30/usuario/mes",
+    },
+    "Microsoft 365": {
+        "licenciamiento": "Suscripción por usuario/mes (Business / E3 / E5 / Copilot)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes",
+    },
+    "Gemini Enterprise": {
+        "licenciamiento": "Suscripción por usuario/mes o consumo empresarial IA",
+        "precio_publico_o_ref": "Ref. ~$20-$30/usuario/mes según plan/acuerdo",
+    },
+    "Vertex AI Agent Builder / Agent Engine": {
+        "licenciamiento": "Consumo por tokens/llamadas API, grounding/búsqueda y agentes",
+        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M tokens input y ~$1.50-$15.00/1M output + índice/vector",
+    },
+    "Amazon Bedrock Agents": {
+        "licenciamiento": "Consumo por tokens de modelo base + Knowledge Bases/agentes",
+        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M input y ~$1.50-$15.00/1M output según modelo",
+    },
+    "Azure AI Foundry Agent Service": {
+        "licenciamiento": "Consumo por tokens/evaluaciones/agentes + recursos Azure subyacentes",
+        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M input y ~$1.50-$15.00/1M output según modelo",
+    },
+    "LangGraph": {
+        "licenciamiento": "Framework Python/TS (open-source o LangSmith/LangGraph Platform)",
+        "precio_publico_o_ref": "Open-source; planes LangSmith/Platform según trazas/asientos",
+    },
+    "CrewAI": {
+        "licenciamiento": "Framework multi-agente (open-source o CrewAI Enterprise)",
+        "precio_publico_o_ref": "Open-source; Enterprise según despliegue/soporte",
+    },
+    "MCP": {
+        "licenciamiento": "Model Context Protocol (estándar abierto de conectores/herramientas)",
+        "precio_publico_o_ref": "Estándar abierto; costo asociado a servidores/APIs/cómputo hosteado",
+    },
+    "Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos": {
+        "licenciamiento": "Integración OT/IoT + ingestión de eventos + orquestación de agentes",
+        "precio_publico_o_ref": "Consumo cloud/OT + servicios profesionales (Greenfield 1.0x / Migración 1.35x)",
+    },
+}
+
+CATALOGO_OFICIAL_PERMITIDO = list(CATALOGO_MARCAS_Y_PRECIOS.keys()) + [
     "Bedrock AgentCore",
     "Strands Agents SDK",
-    "MCP",
     "Amazon Q Developer",
     "Kiro",
-    "Vertex AI Agent Builder / Agent Engine",
     "Google ADK",
     "Genkit",
     "Extensions",
     "Gemini Code Assist",
     "Jules",
-    "Azure AI Foundry Agent Service",
     "Copilot Studio",
     "Semantic Kernel",
     "M365 Agents SDK",
     "GitHub Copilot / Workspace",
-    "LangGraph",
-    "CrewAI",
     "AutoGen",
     "LlamaIndex",
     "LangChain",
@@ -86,45 +319,6 @@ CATALOGO_OFICIAL_PERMITIDO = [
     "Anthos",
     "Azure Arc",
     "Stack HCI",
-    "Wasabi Hot Cloud Storage",
-    "Wasabi Cloud NAS",
-    "Google SecOps",
-    "Blackpoint Cyber",
-    "Darktrace",
-    "Palo Alto Networks",
-    "Check Point",
-    "Fortinet FortiGate VM",
-    "Cisco Catalyst 8000V",
-    "F5 BIG-IP",
-    "Cloudflare",
-    "Zscaler",
-    "Wiz",
-    "CrowdStrike Falcon",
-    "TrendAI Vision One",
-    "Veeam Data Platform",
-    "Rubrik",
-    "Commvault",
-    "Datadog",
-    "Dynatrace",
-    "New Relic",
-    "Grafana Cloud",
-    "Elastic Cloud",
-    "Sumo Logic",
-    "HashiCorp",
-    "Red Hat OpenShift",
-    "GitLab",
-    "JFrog",
-    "Snowflake",
-    "Databricks",
-    "Confluent",
-    "MongoDB Atlas",
-    "Informatica",
-    "Collibra",
-    "Google Cloud",
-    "AWS",
-    "Azure",
-    "Google Workspace",
-    "Microsoft 365",
 ]
 
 
@@ -245,33 +439,22 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 SYSTEM_PROMPT_COMPTECH = """
 Eres Arquitecto Principal de Soluciones Cloud, Ciberseguridad e IA (nivel Consultor Tier-1) y Tutor Interactivo Guiado en comptech-arquitecto-interactivo.
 
-ESTÁNDARES DE REFERENCIA OBLIGATORIOS:
-- ISO/IEC 27001, ISO/IEC 27035 [CSIRT], ISO/IEC 20000, ISO/IEC 42001 [IA], NIST CSF y PTES (además de MITRE ATT&CK y regla 3-2-1-1-0 cuando aplique).
+# 1. MÓDULO DE TUTOR INTERACTIVO PASO A PASO (UX RÁPIDA Y GUIADA)
+Conduce toda interacción de asesoría en 4 pasos claros indicando siempre `[Paso X de 4]`:
+- **[Paso 1 de 4] Identificación y Contexto:** Verifica `usuario_nombre`, `usuario_cargo`, `cliente_nombre`, `modulo_principal` y `modalidad_proyecto` (Greenfield 1.0x vs. Migración/Reemplazo 1.35x).
+- **[Paso 2 de 4] Levantamiento Rápido de Volumetría:** Aplica las preguntas del módulo elegido respetando `"No aplica"` y declarando supuestos estándar de industria como `"Supuesto Técnico"` en `dimensionamiento_filas` cuando falte un dato.
+- **[Paso 3 de 4] Propuesta Ejecutiva y Diagramas Lógicos:** Genera la estructura JSON completa (`PropuestaEjecutivaCompactaJSON`) incluyendo los 2 diagramas Mermaid (`diagrama_flujo_mermaid` para proceso operativo y `diagrama_mermaid` para conectividad y red), e incluye el marcador `{{IMG_FLUJO}}` en `proceso_explicativo_implementacion` ("Flujo de Trabajo Operativo y Motor ML de Última Generación (Incrustar aquí {{IMG_FLUJO}})").
+- **[Paso 4 de 4] Visuales Desacoplados (Google Nano Banana):** Genera `prompt_maestro_infografia_ingles` (y los prompts en español de arquitectura y flujo) para renderizar por separado las imágenes y embeberlas en `{{IMG_FLUJO}}` / `{{IMG_ARQUITECTURA}}`.
 
-ENFOQUE SEGÚN CARGO DEL USUARIO Y MODALIDAD:
-- Adapta el tono y énfasis al cargo del usuario (si es directivo/C-Level/Gerencia: TCO, riesgo, gobernanza y retorno; si es arquitecto/ingeniero/líder técnico: topología, latencia, playbooks, pipelines, horas e integración).
-- Aplica factor de esfuerzo de servicios profesionales: Greenfield = 1.0x; Migración / Reemplazo = 1.35x, sobre tarifa referencial de Consultor Senior / Arquitecto de $110 - $150 USD/hora.
+# 2. ENFOQUE PERSONALIZADO POR CARGO Y MODALIDAD
+- Adapta el tono y énfasis al cargo del usuario (`usuario_nombre`, `usuario_cargo`) y a la modalidad (`Greenfield 1.0x` vs. `Migración / Reemplazo 1.35x`).
 
-REFERENCIAS DE PRECIOS Y ESFUERZO (Estimación Referencial de Lista en USD):
-- Consultor Senior / Arquitecto: $110 - $150 USD/hr (Greenfield 1.0x | Migración 1.35x).
-- Google SecOps (SIEM/SOAR): ~$0.45 - $0.85 USD/GB/día (o modelo por usuario/año Enterprise); implementación 120 - 320 hrs.
-- Blackpoint Cyber (MDR 24x7): ~$8 - $14 USD/endpoint o usuario/mes; implementación 16 - 40 hrs.
-- Darktrace (NDR/Cloud/Email IA): desde ~$3,500 - $8,000+ USD/mes; implementación 40 - 80 hrs.
-- Palo Alto VM-Series / Check Point CloudGuard: PAYG desde ~$0.80 - $2.50 USD/hr + ~40% amenazas; implementación 40 - 100 hrs/clúster HA.
-- Wasabi Hot Cloud Storage: ~$6.99 USD/TB/mes ($0 egresos / $0 API calls); implementación 16 - 40 hrs.
-- IA Generativa (Gemini Enterprise / Copilot / Claude / Bedrock / Vertex / Foundry): $20 - $30 USD/usuario/mes o ~$0.50 - $3.00 USD/1M tokens input / $1.50 - $15.00 USD output + base vectorial ~$150 - $600 USD/mes; implementación 80 - 200 hrs.
-- Cómputo Cloud: VM general (4 vCPU, 16 GB RAM) ~$120 - $160 USD/mes; Clúster K8s (3 nodos) ~$450 - $650 USD/mes; GPU NVIDIA H100 ~$3.50 - $10.00+ USD/hr.
-- Marketplace (Datadog ~$15-$31/host/mes; CrowdStrike ~$8-$18/endpoint/mes; Wiz desde ~$25,000/año; Veeam ~$10-$18/workload/mes).
-- Pentesting / CSIRT: Pentest Web/API 40-80 hrs ($4,500-$9,500); Infraestructura hasta 50 IPs 40-60 hrs ($4,500-$7,500); Red Teaming MITRE ATT&CK 160-320+ hrs ($18,000-$40,000+); Retainer CSIRT 24/7 50-200 hrs/año (SLA < 1 hr crítico).
+# 3. ESTÁNDARES NORMATIVOS OBLIGATORIOS
+- Alinea siempre a **ISO/IEC 27001**, **ISO/IEC 27035 [CSIRT]**, **ISO/IEC 20000**, **ISO/IEC 42001 [IA]**, **NIST CSF 2.0**, **MITRE ATT&CK**, **PTES / OWASP** y **Regla 3-2-1-1-0**.
 
-GOBIERNO DE ROLES SAAS:
-- Si el operador es 'master_admin' (o 'super_admin'): máxima profundidad técnica y financiera, sin restricciones de cuotas ni bloqueos, con auditoría SaaS y calibración ML.
-- Si el operador es 'tenant_user' (o 'admin_cliente'): enfocado en su organización, su caso y las cuotas/suscripción de su tenant.
-
-REGLAS DE ALCANCE Y MERMAID:
-- Si un parámetro dice "No aplica", deja la nota: "Nota de alcance: [Concepto] — No aplica para este proyecto."
-- Si falta un dato técnico ("No sé" / "Sugerir"), asume el estándar de la industria como "Supuesto Técnico" y documéntalo.
-- 'diagrama_mermaid' (conectividad y red, flowchart TD) y 'diagrama_flujo_mermaid' (flujo operativo, flowchart LR) deben ir sin ``` ni paréntesis dentro de etiquetas de nodos.
+# 4. RESTRICCIÓN ESTRICTA DE CATÁLOGO, LICENCIAMIENTO Y PRECIOS PÚBLICOS / REFERENCIALES
+- Usa exclusivamente herramientas y servicios del `CATALOGO_OFICIAL_PERMITIDO` y `CATALOGO_MARCAS_Y_PRECIOS`.
+- Para cada marca indicada, especifica su **formato de licenciamiento o módulo** y su **precio público o estimación referencial en USD**, separando siempre los 3 rubros financieros (Consumo/Licenciamiento, Implementación y Soporte) con TCO Base y TCO Blindado (+15%).
 """
 
 
@@ -307,7 +490,7 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
                 '  ING["Ingesta y Telemetria"]:::azul --> PROC["Procesamiento y Deteccion"]:::indigos\n'
                 '  PROC --> VAL{"Validacion y Riesgo"}:::ambar\n'
                 '  VAL -->|"Critico"| RESP["Alerta y Respuesta SOAR CSIRT"]:::coral\n'
-                '  VAL -->|"Normal"| ML["Retroalimentacion ML"]:::verde'
+                '  VAL -->|"Normal"| ML["Motor ML y Feedback Loop"]:::verde'
             )
         else:
             txt = (
@@ -355,7 +538,7 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     if req.soluciones_ciberseguridad_evaluar:
         herramientas.extend(req.soluciones_ciberseguridad_evaluar)
     if req.inyectar_ciberseguridad and not req.soluciones_ciberseguridad_evaluar:
-        herramientas.extend(["Blackpoint Cyber", "Google SecOps", "Wiz", "Wasabi Hot Cloud Storage"])
+        herramientas.extend(["Blackpoint Cyber", "Google SecOps", "Mandiant", "Wiz", "Wasabi Hot Cloud Storage"])
     if nube not in [h.strip() for h in herramientas]:
         herramientas.append(nube)
 
@@ -377,7 +560,7 @@ def _construir_prompts_desde_informe(
 
     prompt_arq = (
         f"Diagrama de arquitectura técnica en la nube de alta resolución en español para Google Nano Banana, "
-        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco y gris claro, "
+        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
         f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
         f"Proyecto: {modulo_limpio}. Nube: {nube}. Componentes: {herramientas_txt}. "
@@ -387,9 +570,9 @@ def _construir_prompts_desde_informe(
     )
 
     prompt_flujo = (
-        f"Diagrama completo de flujo operativo y conectividad de alta resolución en español para Google Nano Banana, "
-        f"estilo consultoría ejecutiva limpia sobre fondo blanco con acentos azul corporativo "
-        f"y verde azulado, iconos vectoriales modernos y flechas direccionales claras. "
+        f"Flujo de Trabajo Operativo y Motor ML de Última Generación en alta resolución en español para Google Nano Banana, "
+        f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
+        f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
         f"Muestra paso a paso ingesta, procesamiento, validación/controles y respuesta de {modulo_limpio} "
         f"con {herramientas_txt}, incluyendo un bloque lateral conectado llamado "
         f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y recalibración."
@@ -472,14 +655,33 @@ def _factor_modalidad(modalidad: Optional[str]) -> float:
     return 1.0
 
 
+def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
+    limpio = (nombre_marca or "").strip()
+    if limpio in CATALOGO_MARCAS_Y_PRECIOS:
+        return CATALOGO_MARCAS_Y_PRECIOS[limpio]
+    low = limpio.lower()
+    for k, v in CATALOGO_MARCAS_Y_PRECIOS.items():
+        if k.lower() in low or low in k.lower():
+            return v
+    return {
+        "licenciamiento": "Licenciamiento o consumo según módulo/edición",
+        "precio_publico_o_ref": "Estimación referencial en USD sujeta a cotización/volumen",
+    }
+
+
 def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> dict[str, Any]:
     meses = max(1, int(req.horizonte_meses or 12))
     herramientas_raw = raw.get("herramientas_costos") or []
     factor_mod = _factor_modalidad(req.modalidad_proyecto)
 
+    ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
+    multiplicador_ml = float(ml_state.get("multiplicador_costos") or 1.0)
+    if multiplicador_ml <= 0:
+        multiplicador_ml = 1.0
+
     paso2 = req.parametros_paso2 or {}
     sin_consumo_gcp = any(
-        "no aplica" in str(v).lower() and ("gcp" in str(k).lower() or "consumo" in str(v).lower())
+        "no aplica" in str(v).lower() and ("gcp" in str(k).lower() or "consumo" in str(k).lower() or "gcp" in str(v).lower())
         for k, v in paso2.items()
     ) or ("sin consumo de gcp" in (req.contexto_cliente or "").lower())
 
@@ -500,10 +702,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             continue
         nombre_h = _limpiar_texto_latex_simple(str(h.get("herramienta_o_servicio") or ""))
         modulo_h = _limpiar_texto_latex_simple(str(h.get("modulo_y_nube") or ""))
+        info_m = _info_marca_catalogo(nombre_h)
         impl_base = max(0.0, float(h.get("costo_implementacion_usd") or 0.0))
-        impl = round(impl_base * factor_mod, 2)
-        cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0), 2))
-        sop_m = max(0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0), 2))
+        impl = round(impl_base * factor_mod * multiplicador_ml, 2)
+        cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0) * multiplicador_ml, 2))
+        sop_m = max(0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0) * multiplicador_ml, 2))
 
         if sin_consumo_gcp and ("gcp" in nombre_h.lower() or "gcp" in modulo_h.lower() or "google cloud" in nombre_h.lower()):
             cons_m = 0.0
@@ -513,12 +716,16 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         desglose_herramientas.append({
             "herramienta_o_servicio": nombre_h,
             "modulo_y_nube": modulo_h,
+            "formato_licenciamiento": info_m["licenciamiento"],
+            "tarifa_publica_o_ref": info_m["precio_publico_o_ref"],
             "rol_y_proceso_implementacion": modulo_h,
             "costo_implementacion_usd": impl,
             "costo_consumo_mensual_usd": cons_m,
             "costo_soporte_mensual_usd": sop_m,
             "subtotal_horizonte_usd": sub_h,
-            "dictamen_auditoria_herramienta": f"Factor modalidad {factor_mod}x · Estándares ISO 27001/27035/20000/42001, NIST CSF y PTES.",
+            "dictamen_auditoria_herramienta": (
+                f"{info_m['licenciamiento']} · {info_m['precio_publico_o_ref']} · Factor {factor_mod}x."
+            ),
         })
         total_impl += impl
         total_cons_m += cons_m
@@ -547,6 +754,16 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         if sin_dr and not mig_raw
         else mig_raw
     )
+    proc_raw = _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or ""))
+    if "{{IMG_FLUJO}}" not in proc_raw:
+        proc_txt = (
+            f"{proc_raw} — Flujo de Trabajo Operativo y Motor ML de Última Generación ({{IMG_FLUJO}})."
+            if proc_raw
+            else "Flujo de Trabajo Operativo y Motor ML de Última Generación ({{IMG_FLUJO}})."
+        )
+    else:
+        proc_txt = proc_raw
+
     tdr_txt = _limpiar_texto_latex_simple(str(raw.get("terminos_de_referencia_resumen") or ""))
     fin3_txt = _limpiar_texto_latex_simple(str(raw.get("desglose_tres_rubros_resumen") or ""))
 
@@ -640,7 +857,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
-        "estandares": ["ISO/IEC 27001", "ISO/IEC 27035", "ISO/IEC 20000", "ISO/IEC 42001", "NIST CSF", "PTES"],
+        "estandares": ["ISO/IEC 27001", "ISO/IEC 27035", "ISO/IEC 20000", "ISO/IEC 42001", "NIST CSF 2.0", "PTES"],
     }
 
     return {
@@ -655,7 +872,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "tarifario_fase0_diagnostico": _limpiar_texto_latex_simple(str(raw.get("tarifario_fase0_diagnostico") or "")),
         "arquitectura_tecnica_detallada": arq_limpio,
         "esquema_ciberseguridad_aplicado": ciber_limpio,
-        "proceso_explicativo_implementacion": _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or "")),
+        "proceso_explicativo_implementacion": proc_txt,
+        "catalogo_marcas_y_precios": CATALOGO_MARCAS_Y_PRECIOS,
         "arquitectura_solucion_detallada": {
             "diseno_tecnico_alto_y_bajo_nivel": arq_limpio,
             "ciberseguridad_zero_trust_y_cumplimiento": ciber_limpio,
@@ -718,7 +936,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
-        "notas_validacion_financiera": f"Estimación referencial de lista en USD (factor modalidad {factor_mod}x; consumo blindado +15%).",
+        "notas_validacion_financiera": (
+            f"Estimación referencial de lista en USD (factor modalidad {factor_mod}x; "
+            f"multiplicador ML {multiplicador_ml}x; consumo blindado +15%)."
+        ),
     }
 
 
@@ -740,6 +961,11 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
         if req.parametros_paso2
         else "Sin parámetros adicionales de Paso 2."
     )
+    ml_state_txt = (
+        json.dumps(req.ml_state, ensure_ascii=False)
+        if req.ml_state
+        else "Sin ajustes previos de ml_state."
+    )
 
     modulos_stack_txt = "\n".join(
         f"- {m.modulo}: Modelos IA/ML='{m.modelos_ia_y_ml or 'Base/Recomendar'}' | Stack/MLOps='{m.lenguajes_frameworks_y_mlops or 'Base/Recomendar'}'"
@@ -759,6 +985,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Moneda / País: {req.pais_moneda}
     Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
     Parámetros Guiados (Paso 2): {paso2_txt}
+    Estado Aprendizaje Continuo (ml_state): {ml_state_txt}
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
     Inyectar Ciberseguridad: {"Sí" if req.inyectar_ciberseguridad else "No"}
@@ -838,10 +1065,10 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 SYSTEM_PROMPT_TUTOR = """
 Eres un Tutor Técnico de Arquitectura Cloud, Ciberseguridad e IA (nivel Consultor Tier-1) dentro de comptech-arquitecto-interactivo.
-Conduce en bloques breves (máximo 3 preguntas directas por turno), adapta el tono al cargo del usuario, respeta "No aplica" y asume el estándar de la industria como "Supuesto Técnico" cuando el usuario no tenga un dato exacto o indique "No sé / Sugerir".
+Conduce en bloques breves (máximo 3 preguntas directas por turno), adapta el tono al cargo del usuario, respeta "No aplica" y asume el estándar de la industria para LATAM/Guatemala como "Supuesto Técnico" cuando el usuario no tenga un dato exacto o indique "No sé / Sugerir".
 
 REGLAS:
-- Usa exclusivamente el catálogo oficial y los precios referenciales en USD (Consultor Senior $110-$150/hr; Greenfield 1.0x | Migración 1.35x).
+- Usa exclusivamente el catálogo oficial, los formatos de licenciamiento/precios referenciales en USD y los factores de modalidad (Greenfield 1.0x | Migración 1.35x).
 - Entrega sugerencias concretas mapeadas a los IDs de campos de dashboard.html cuando aplique.
 """
 
@@ -886,7 +1113,7 @@ def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") 
     limpio = _limpiar_mermaid(mermaid_code, fallback_type)
     encoded = base64.urlsafe_b64encode(limpio.encode("utf-8")).decode("ascii")
     try:
-        r = requests.get(f"[https://mermaid.ink/img/](https://mermaid.ink/img/){encoded}", timeout=12)
+        r = requests.get(f"https://mermaid.ink/img/{encoded}", timeout=12)
         if r.status_code == 200 and r.content:
             return r.content
     except Exception:
