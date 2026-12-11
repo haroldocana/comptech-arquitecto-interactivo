@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 import re
 import time
@@ -9,24 +10,24 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or "gemini-3.8-flash").strip()
-PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
-IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-nano-banana-2.1").strip()
+logger = logging.getLogger("comptech.ai_engine")
+
+TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-2.5-flash-image").strip()
 
 FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
         PROPOSAL_MODEL,
-        "gemini-3.8-flash",
-        "gemini-4-hydrogen",
-        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
     ])
 )
 
 FALLBACK_TUTOR_MODELS = list(
     dict.fromkeys([
         TUTOR_MODEL,
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
     ])
 )
 
@@ -249,11 +250,11 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Amazon Bedrock Agents": {
         "licenciamiento": "Consumo por tokens de modelo base + Knowledge Bases/agentes",
-        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M input y ~$1.50-$15.00/1M output según modelo",
+        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M tokens input y ~$1.50-$15.00/1M output según modelo",
     },
     "Azure AI Foundry Agent Service": {
         "licenciamiento": "Consumo por tokens/evaluaciones/agentes + recursos Azure subyacentes",
-        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M input y ~$1.50-$15.00/1M output según modelo",
+        "precio_publico_o_ref": "Ref. ~$0.50-$3.00/1M tokens input y ~$1.50-$15.00/1M output según modelo",
     },
     "LangGraph": {
         "licenciamiento": "Framework Python/TS (open-source o LangSmith/LangGraph Platform)",
@@ -557,7 +558,7 @@ def _construir_prompts_desde_informe(
     arq_txt: str,
     ciber_txt: str,
 ) -> tuple[str, str]:
-    nube, herramientas_txt = _resumir_herramientas_y_nube(req)
+    nube, herr_txt = _resumir_herramientas_y_nube(req)
     modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:220])
     base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:140])
@@ -567,7 +568,7 @@ def _construir_prompts_desde_informe(
         f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
         f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
-        f"Proyecto: {modulo_limpio}. Nube: {nube}. Componentes: {herramientas_txt}. "
+        f"Proyecto: {modulo_limpio}. Nube: {nube}. Componentes: {herr_txt}. "
         f"Contexto: {base_resumen}. "
         f"{('Controles: ' + base_ciber + '. ') if base_ciber else ''}"
         f"Etiquetas cortas, claras y legibles en español, sin paréntesis largos."
@@ -578,7 +579,7 @@ def _construir_prompts_desde_informe(
         f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
         f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
         f"Muestra paso a paso ingesta, procesamiento, validación/controles y respuesta de {modulo_limpio} "
-        f"con {herramientas_txt}, incluyendo un bloque lateral conectado llamado "
+        f"con {herr_txt}, incluyendo un bloque lateral conectado llamado "
         f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y recalibración."
     )
     return prompt_arq, prompt_flujo
@@ -588,8 +589,6 @@ def generar_imagen_nano_banana(prompt: str) -> bytes | None:
     client = _get_genai_client()
     modelos_img = list(dict.fromkeys([
         IMAGE_GEN_MODEL,
-        "gemini-nano-banana-2.1",
-        "gemini-3.1-flash-image",
         "gemini-2.5-flash-image",
     ]))
     for mod in modelos_img:
@@ -614,7 +613,7 @@ def generar_imagen_nano_banana(prompt: str) -> bytes | None:
                         if isinstance(data, str):
                             return base64.b64decode(data)
         except Exception as exc:
-            print(f"[Nano Banana warning] modelo={mod} error={exc}")
+            logger.warning("Fallo generando imagen con modelo %s: %s", mod, exc)
             continue
     return None
 
