@@ -1,3 +1,4 @@
+import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -11,11 +12,16 @@ from sqlalchemy.orm import Session
 
 from models import Empresa, Usuario
 
+logger = logging.getLogger("comptech.auth")
+
 APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-change-me")
 JWT_ALGORITHM = "HS256"
 SESSION_COOKIE_NAME = "comptech_arquitecto_interactivo_session"
 STATE_COOKIE_NAME = "comptech_arquitecto_interactivo_oauth_state"
+
+if JWT_SECRET == "dev-secret-change-me":
+    logger.warning("JWT_SECRET usa el valor por defecto de desarrollo; configura un secreto fuerte en producción.")
 
 GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
 GOOGLE_CLIENT_SECRET = (os.getenv("GOOGLE_CLIENT_SECRET") or "").strip()
@@ -35,6 +41,10 @@ state_serializer = URLSafeTimedSerializer(JWT_SECRET, salt=f"{APP_NAME}-oauth-st
 
 def _ahora_utc() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _es_rol_master(rol: str | None) -> bool:
+    return rol in ("master_admin", "super_admin")
 
 
 def _esta_vencida(fecha_vencimiento: datetime | None) -> bool:
@@ -106,6 +116,8 @@ async def intercambiar_codigo_google(code: str) -> dict:
     email = (info.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="La cuenta de Google no proporcionó correo electrónico.")
+    if info.get("email_verified") is False:
+        raise HTTPException(status_code=401, detail="El correo de Google no está verificado.")
     return {
         "email": email,
         "nombre": info.get("name") or email.split("@")[0],
@@ -174,8 +186,8 @@ def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, 
         if not usuario:
             usuario = Usuario(
                 email=normal_email,
-                nombre=nombre or "Super Admin comptech-arquitecto-interactivo",
-                rol="super_admin",
+                nombre=nombre or "Master Admin comptech-arquitecto-interactivo",
+                rol="master_admin",
                 empresa_id=None,
                 is_active=True,
             )
@@ -183,7 +195,8 @@ def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, 
             db.commit()
             db.refresh(usuario)
         else:
-            usuario.rol = "super_admin"
+            if not _es_rol_master(usuario.rol):
+                usuario.rol = "master_admin"
             usuario.is_active = True
             if nombre and usuario.nombre != nombre:
                 usuario.nombre = nombre
@@ -202,7 +215,7 @@ def evaluar_acceso_usuario(db: Session, email: str, nombre: str) -> tuple[bool, 
     if not usuario.is_active:
         return False, "suspendido", usuario
 
-    if usuario.rol != "super_admin":
+    if not _es_rol_master(usuario.rol):
         if not usuario.empresa_id:
             return False, "no_autorizado", usuario
         empresa = db.query(Empresa).filter(Empresa.id == usuario.empresa_id).first()
@@ -255,7 +268,7 @@ def obtener_usuario_actual_en_vivo(request: Request, db: Session) -> dict | None
         return None
 
     empresa = None
-    if usuario.rol != "super_admin":
+    if not _es_rol_master(usuario.rol):
         if not usuario.empresa_id:
             return None
         empresa = db.query(Empresa).filter(Empresa.id == usuario.empresa_id).first()
@@ -274,4 +287,5 @@ def obtener_usuario_actual_en_vivo(request: Request, db: Session) -> dict | None
         "empresa_nombre": empresa.nombre_empresa if empresa else APP_NAME,
         "estado_pago": empresa.estado_pago if empresa else True,
         "max_usuarios": empresa.max_usuarios if empresa else None,
+        "max_informes": getattr(empresa, "max_informes", None) if empresa else None,
     }
