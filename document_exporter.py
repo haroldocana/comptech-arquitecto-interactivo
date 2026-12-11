@@ -178,7 +178,7 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
         for p in cell.paragraphs:
             for run in p.runs:
                 run.bold = True
-                run.font.size = Pt(9.5)
+                run.font.size = Pt(9.0)
                 run.font.color.rgb = RGBColor(15, 23, 42)
     for row in rows:
         cells = tbl.add_row().cells
@@ -186,9 +186,31 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
             cells[idx].text = _s(val)
             for p in cells[idx].paragraphs:
                 for run in p.runs:
-                    run.font.size = Pt(9.5)
+                    run.font.size = Pt(9.0)
                     run.font.color.rgb = RGBColor(30, 41, 59)
     doc.add_paragraph()
+
+
+def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: bytes | None, png_arq: bytes | None) -> None:
+    raw = _s(texto)
+    if not raw:
+        return
+    segmentos = raw.split("{{IMG_FLUJO}}")
+    for i, seg in enumerate(segmentos):
+        sub_segs = seg.split("{{IMG_ARQUITECTURA}}")
+        for j, s_part in enumerate(sub_segs):
+            limpio = s_part.strip()
+            if limpio:
+                doc.add_paragraph(limpio)
+            if j < len(sub_segs) - 1 and png_arq:
+                doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+        if i < len(segmentos) - 1:
+            if png_flujo:
+                p_lbl = doc.add_paragraph()
+                p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
+                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+            else:
+                doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML de Última Generación · {{IMG_FLUJO}}]")
 
 
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
@@ -232,6 +254,9 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_m.runs[0].font.size = Pt(9.5)
     p_m.runs[0].font.color.rgb = RGBColor(100, 116, 139)
 
+    png_arq = _obtener_imagen_arquitectura_bytes(prop)
+    png_flujo = _obtener_imagen_flujo_bytes(prop)
+
     doc.add_heading("1. Resumen Ejecutivo, Alcance y Tarifario Fase 0", level=1)
     resumen_items = _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
@@ -245,7 +270,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(txt)
 
     doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
-    png_arq = _obtener_imagen_arquitectura_bytes(prop)
     if png_arq:
         p_img = doc.add_paragraph()
         p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
@@ -353,17 +377,17 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p.add_run(f"{label}: ").bold = True
             p.add_run(txt)
 
-    doc.add_heading("6. Procesos, Flujos de Trabajo y TDR", level=1)
-    png_flujo = _obtener_imagen_flujo_bytes(prop)
-    if png_flujo:
-        p_img_f = doc.add_paragraph()
-        p_img_f.add_run("Diagrama de Flujo de Trabajo:").bold = True
-        doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
-    elif prop.get("diagrama_flujo_mermaid"):
-        doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
-
+    doc.add_heading("6. Flujo de Trabajo Operativo y Motor ML de Última Generación", level=1)
     if prop.get("proceso_explicativo_implementacion"):
-        doc.add_paragraph(_s(prop.get("proceso_explicativo_implementacion")))
+        _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo, png_arq)
+
+    if "{{IMG_FLUJO}}" not in _s(prop.get("proceso_explicativo_implementacion")):
+        if png_flujo:
+            p_img_f = doc.add_paragraph()
+            p_img_f.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
+            doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+        elif prop.get("diagrama_flujo_mermaid"):
+            doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
@@ -383,7 +407,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p_pr.add_run("Prompt Maestro para Infografía Técnica (Inglés): ").bold = True
         p_pr.add_run(_s(arte.get("prompt_maestro_infografia_ingles")))
 
-    doc.add_heading("7. Desglose Financiero y TCO (Base vs. Blindado +15%)", level=1)
+    doc.add_heading("7. Desglose Financiero, Licenciamiento y TCO (Base vs. Blindado +15%)", level=1)
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
     fin_items = _deduplicar_textos([
         ("1. Costo por Herramienta / Licenciamiento", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
@@ -398,7 +422,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     herramientas = [
         [
             _s(item.get("herramienta_o_servicio")),
-            _s(item.get("modulo_y_nube")),
+            _s(item.get("formato_licenciamiento") or item.get("modulo_y_nube")),
+            _s(item.get("tarifa_publica_o_ref") or "Ref. USD"),
             f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
             f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
             f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}",
@@ -409,7 +434,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     ]
     _add_styled_table(
         doc,
-        ["Herramienta / Servicio", "Módulo / Nube", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        ["Marca / Servicio", "Licenciamiento / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
         herramientas,
     )
 
@@ -612,7 +637,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     png_flujo = _obtener_imagen_flujo_bytes(prop)
     if png_flujo:
-        story.append(Paragraph("6. Diagrama de Flujo de Trabajo", h1))
+        story.append(Paragraph("6. Flujo de Trabajo Operativo y Motor ML de Última Generación", h1))
         story.append(RLImage(BytesIO(png_flujo), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
 
