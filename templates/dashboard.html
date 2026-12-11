@@ -170,9 +170,10 @@
     }
 
     .form-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
       background: #f1f5f9; padding: 5px; border-radius: 12px; margin-bottom: 14px;
     }
+    @media (max-width: 600px) { .form-tabs { grid-template-columns: repeat(2, 1fr); } }
     .form-tab-btn {
       border: 0; background: transparent; color: #475569; font-weight: 700;
       font-size: 11.5px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
@@ -378,6 +379,7 @@
           <button type="button" class="form-tab-btn active" data-form-tab="tab-asistente" onclick="cambiarTabFormulario('tab-asistente', this)">1. Asistente</button>
           <button type="button" class="form-tab-btn" data-form-tab="tab-ia-ml" onclick="cambiarTabFormulario('tab-ia-ml', this)">2. IA / ML</button>
           <button type="button" class="form-tab-btn" data-form-tab="tab-ciber-rfp" onclick="cambiarTabFormulario('tab-ciber-rfp', this)">3. Ciber / RFP</button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-presets" onclick="cambiarTabFormulario('tab-presets', this)">4. Presets</button>
         </div>
 
         <div id="tab-asistente" class="form-tab-pane">
@@ -628,6 +630,37 @@
           </div>
         </div>
 
+        <div id="tab-presets" class="form-tab-pane hidden">
+          <div class="sub-box sub-guide">
+            <span class="step-badge">MÓDULO PRESETS · Vía Orientativa (Sin Especialista)</span>
+            <div class="font-bold" style="margin-bottom:6px;">
+              ¿No cuentas con especialistas internos en nube, ciberseguridad, datos o IA?
+            </div>
+            <div style="font-size:11.5px;color:#334155;margin-bottom:8px;">
+              Esta vía aplica <b>presets basados en supuestos iniciales</b> para orientarte rápido. Como son estimaciones orientativas,
+              <b>conviene que al menos una persona responsable de la organización revise y valide</b> los datos y costos antes de comprar o ejecutar.
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="preset_perfil_sel">Perfil de Preset Orientativo</label>
+                <select id="preset_perfil_sel">
+                  <option value="pyme">Base Inicial · Operación Pequeña / En Arranque</option>
+                  <option value="media" selected>Base Media · Operación en Crecimiento</option>
+                  <option value="corporativa">Base Alta · Operación Amplia / Alta Exigencia</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="preset_validador_responsable">Persona que Validará los Datos</label>
+                <input id="preset_validador_responsable" type="text" placeholder="Ej. Gerencia / Administración / TI" />
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-blue" onclick="aplicarPresetSinEspecialista(false)">Aplicar Preset como Borrador</button>
+              <button type="button" class="btn btn-emerald" onclick="aplicarPresetSinEspecialista(true)">Aplicar Preset y Generar</button>
+            </div>
+          </div>
+        </div>
+
         <button id="btnGenerar" type="submit" class="btn-primary-lg" style="margin-top:4px;">
           Generar Propuesta Ejecutiva Interactiva
         </button>
@@ -663,7 +696,7 @@
       </div>
 
       <div id="vacioBox" class="panel empty-box">
-        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b> y <b>3. Ciber / RFP</b> o haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para obtener el informe, los diagramas Mermaid y los prompts listos para generar imagen.
+        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para obtener el informe, los diagramas Mermaid y los prompts listos para generar imagen.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
@@ -884,6 +917,29 @@
           </div>
 
           <div id="bloquePreguntasRecalculo" class="white-box"></div>
+
+          <div id="bloqueChecklistValidacion" class="white-box">
+            <div class="font-bold" style="margin-bottom:6px;">Checklist de Validación Previa (Validador Responsable)</div>
+            <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">
+              Recomendado para organizaciones sin especialistas internos antes de exportar o tomar decisiones de compra/ejecución:
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="validador_nombre">Revisado por (Nombre y Rol)</label>
+                <input id="validador_nombre" type="text" placeholder="Ej. Gerencia General / Soporte TI" />
+              </div>
+              <div>
+                <label class="field-label" for="validador_nota">Observación de Validación</label>
+                <input id="validador_nota" type="text" placeholder="Ej. Supuestos revisados; pendiente validar logs reales" />
+              </div>
+            </div>
+            <div class="checks-2">
+              <label class="check-card"><input type="checkbox" class="chk-validacion" /><span>Datos de operación revisados</span></label>
+              <label class="check-card"><input type="checkbox" class="chk-validacion" /><span>Puntos "No aplica" confirmados</span></label>
+              <label class="check-card"><input type="checkbox" class="chk-validacion" /><span>3 rubros y TCO revisados</span></label>
+              <label class="check-card"><input type="checkbox" class="chk-validacion" /><span>Validación externa si hay impacto crítico</span></label>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1110,6 +1166,43 @@
       st.casos_aprendidos = (st.casos_aprendidos || 0) + 1;
       st.ultimo_caso = prop.ml_learning_payload;
       guardarMlState(st);
+    }
+
+    function aplicarPresetSinEspecialista(generarAhora) {
+      var sel = document.getElementById("preset_perfil_sel");
+      var validador = (document.getElementById("preset_validador_responsable") && document.getElementById("preset_validador_responsable").value.trim()) || "";
+      var perfil = sel ? sel.value : "media";
+
+      var cfg = {
+        pyme: { usuarios: 35, inferencias: 15000, endpoints: 40, cloud: 6, logs: 15, retencion: 30, etiqueta: "Preset Base Inicial (Supuesto)" },
+        media: { usuarios: 150, inferencias: 50000, endpoints: 150, cloud: 25, logs: 60, retencion: 90, etiqueta: "Preset Base Media (Supuesto)" },
+        corporativa: { usuarios: 500, inferencias: 200000, endpoints: 600, cloud: 80, logs: 200, retencion: 180, etiqueta: "Preset Base Alta (Supuesto)" }
+      }[perfil] || { usuarios: 150, inferencias: 50000, endpoints: 150, cloud: 25, logs: 60, retencion: 90, etiqueta: "Preset Base Media (Supuesto)" };
+
+      if (document.getElementById("usuarios_estimados")) document.getElementById("usuarios_estimados").value = cfg.usuarios;
+      if (document.getElementById("ml_inferencias")) document.getElementById("ml_inferencias").value = cfg.inferencias;
+      if (document.getElementById("cs_endpoints")) document.getElementById("cs_endpoints").value = cfg.endpoints;
+      if (document.getElementById("cs_cloud")) document.getElementById("cs_cloud").value = cfg.cloud;
+      if (document.getElementById("cs_logs_gb")) document.getElementById("cs_logs_gb").value = cfg.logs;
+      if (document.getElementById("cs_retencion")) document.getElementById("cs_retencion").value = cfg.retencion;
+
+      if (validador && document.getElementById("validador_nombre")) {
+        document.getElementById("validador_nombre").value = validador;
+      }
+
+      var ctx = document.getElementById("contexto_cliente");
+      if (ctx) {
+        var baseTxt = ctx.value.trim();
+        var notaPreset = "[" + cfg.etiqueta + " · Requiere validación humana previa]";
+        if (baseTxt.indexOf(cfg.etiqueta) === -1) {
+          ctx.value = (baseTxt ? baseTxt + " " : "") + notaPreset;
+        }
+      }
+
+      if (generarAhora) {
+        var form = document.getElementById("formConsultoria");
+        if (form) form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      }
     }
 
     function cambiarTabFormulario(tabId, btnEl) {
@@ -1958,6 +2051,14 @@
         '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
         (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
 
+      var valPrev = propuestaActual.validacion_previa || {};
+      if (document.getElementById("validador_nombre") && valPrev.revisado_por) {
+        document.getElementById("validador_nombre").value = valPrev.revisado_por;
+      }
+      if (document.getElementById("validador_nota") && valPrev.observacion) {
+        document.getElementById("validador_nota").value = valPrev.observacion;
+      }
+
       recalcularTablasFinancieras();
       actualizarControlesImagenesConsulta();
       renderizarMermaidEnContenedor(propuestaActual.diagrama_mermaid || "", "mermaidContainer", "arq");
@@ -2201,6 +2302,11 @@
         resumen_ejecutivo: document.getElementById("edit_resumen").value,
         arquitectura_tecnica_detallada: document.getElementById("edit_arquitectura").value,
         esquema_ciberseguridad_aplicado: document.getElementById("edit_seguridad").value,
+        validacion_previa: {
+          revisado_por: (document.getElementById("validador_nombre") && document.getElementById("validador_nombre").value.trim()) || "",
+          observacion: (document.getElementById("validador_nota") && document.getElementById("validador_nota").value.trim()) || "",
+          items_marcados: Array.from(document.querySelectorAll(".chk-validacion:checked")).length
+        },
         activos_visuales_patch_v21: propuestaActual.activos_visuales_patch_v21 || {
           img_flujo_url: "",
           img_arquitectura_url: ""
