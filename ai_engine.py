@@ -395,6 +395,8 @@ class SolicitudConsultoria(BaseModel):
     horizonte_meses: int = 12
     rol_operador: Optional[str] = "tenant_user"
     ml_state: dict[str, Any] = Field(default_factory=dict)
+    margen_sugerido_pct: Optional[int] = Field(default=15, ge=0, le=100)
+    margen_porcentaje: Optional[float] = Field(default=None, ge=0.0, le=200.0)
 
 
 class FilaDimensionamientoCompacta(BaseModel):
@@ -459,7 +461,7 @@ Conduce toda interacción de asesoría en 4 pasos claros indicando siempre `[Pas
 
 # 4. RESTRICCIÓN ESTRICTA DE CATÁLOGO, LICENCIAMIENTO Y PRECIOS PÚBLICOS / REFERENCIALES
 - Usa exclusivamente herramientas y servicios del `CATALOGO_OFICIAL_PERMITIDO` y `CATALOGO_MARCAS_Y_PRECIOS`.
-- Para cada marca indicada, especifica su **formato de licenciamiento o módulo** y su **precio público o estimación referencial en USD**, separando siempre los 3 rubros financieros (Consumo/Licenciamiento, Implementación y Soporte) con TCO Base y TCO Blindado (+15%).
+- Para cada marca indicada, especifica su **formato de licenciamiento o módulo** y su **precio público o estimación referencial en USD**, separando siempre los 3 rubros financieros (Consumo/Licenciamiento, Implementación y Soporte) con TCO Base y el TCO con margen aplicado (respetando el porcentaje de margen activo configurado para la consulta u organización).
 """
 
 
@@ -678,9 +680,24 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     factor_mod = _factor_modalidad(req.modalidad_proyecto)
 
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
-    multiplicador_ml = float(ml_state.get("multiplicador_costos") or 1.0)
+    multiplicador_ml = float(
+        ml_state.get("factor_aprendido") or ml_state.get("multiplicador_costos") or 1.0
+    )
     if multiplicador_ml <= 0:
         multiplicador_ml = 1.0
+
+    margen_sugerido = max(
+        0,
+        min(100, int(req.margen_sugerido_pct if req.margen_sugerido_pct is not None else 15)),
+    )
+    if req.margen_porcentaje is not None:
+        margen_efectivo_pct = max(0.0, min(200.0, float(req.margen_porcentaje)))
+    elif ml_state.get("margen_porcentaje") is not None:
+        margen_efectivo_pct = max(0.0, min(200.0, float(ml_state.get("margen_porcentaje"))))
+    else:
+        margen_efectivo_pct = float(margen_sugerido)
+
+    factor_margen = 1.0 + (margen_efectivo_pct / 100.0)
 
     paso2 = req.parametros_paso2 or {}
     sin_consumo_gcp = any(
@@ -737,8 +754,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         total_sop_h += sop_m * meses
 
     tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
-    cons_blindado_m = round(total_cons_m * 1.15, 2)
-    cons_blindado_h = round(total_cons_h * 1.15, 2)
+    cons_blindado_m = round(total_cons_m * factor_margen, 2)
+    cons_blindado_h = round(total_cons_h * factor_margen, 2)
     tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
@@ -826,6 +843,31 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
             })
 
+    # Detección automática de brechas y supuestos técnicos estándar cuando faltan datos en el caso/RFP
+    texto_ctx = f"{req.contexto_cliente or ''} {req.documento_levantamiento_o_rfp or ''}".lower()
+    existentes_low = " ".join(str(f.get("parametro_o_variable") or "").lower() for f in filas_limpias)
+    if ("log" in texto_ctx or "siem" in texto_ctx or "secops" in texto_ctx) and "log" not in existentes_low:
+        filas_limpias.append({
+            "parametro_o_variable": "Ingesta diaria de logs y retención",
+            "valor_solicitado_o_base": "No especificado en el caso",
+            "dimensionamiento_aplicado": f"{cs_p.ingesta_logs_gb_dia} GB/día · {cs_p.retencion_logs_dias} días",
+            "supuesto_o_validacion": "Supuesto Técnico",
+        })
+    if ("migra" in texto_ctx or "drp" in texto_ctx or "contingencia" in texto_ctx) and "drp" not in existentes_low:
+        filas_limpias.append({
+            "parametro_o_variable": "Continuidad operativa / DRP (RPO y RTO)",
+            "valor_solicitado_o_base": "No especificado en el caso",
+            "dimensionamiento_aplicado": "RPO <= 4h / RTO <= 8h con respaldo 3-2-1-1-0",
+            "supuesto_o_validacion": "Supuesto Técnico",
+        })
+    if ("ia" in texto_ctx or "agente" in texto_ctx or "rag" in texto_ctx or "ml" in texto_ctx) and "inferenc" not in existentes_low:
+        filas_limpias.append({
+            "parametro_o_variable": "Volumen mensual de inferencias / ejecuciones",
+            "valor_solicitado_o_base": "No especificado en el caso",
+            "dimensionamiento_aplicado": f"{ml_p.volumen_inferencias_mes:,} inferencias/mes",
+            "supuesto_o_validacion": "Supuesto Técnico",
+        })
+
     prompt_arq_auto, prompt_flujo_auto = _construir_prompts_desde_informe(
         req=req,
         titulo=titulo_limpio,
@@ -834,12 +876,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ciber_txt=ciber_limpio,
     )
 
+    margen_lbl = f"{margen_efectivo_pct:g}%"
     nota_gcp = "$0.00 / No aplica consumo GCP" if sin_consumo_gcp else f"${total_cons_h:,.2f} USD ({meses}m)"
     resumen_rubros_consistente = (
         f"{fin3_txt} | Rubro A (Consumo/Licenciamiento): {nota_gcp} · "
         f"Rubro B (Implementación): ${total_impl:,.2f} USD · "
         f"Rubro C (Soporte/Optimización {meses}m): ${total_sop_h:,.2f} USD -> "
-        f"TCO Base ${tco_base:,.2f} USD / TCO Blindado +15% ${tco_blindado:,.2f} USD."
+        f"TCO Base ${tco_base:,.2f} USD / TCO con margen ({margen_lbl}) ${tco_blindado:,.2f} USD."
     ).strip(" |")
 
     ml_learning_payload = {
@@ -858,6 +901,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
+        "margen_sugerido_pct": margen_sugerido,
+        "margen_efectivo_pct": round(margen_efectivo_pct, 2),
+        "factor_aprendido": round(multiplicador_ml, 4),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
         "estandares": ["ISO/IEC 27001", "ISO/IEC 27035", "ISO/IEC 20000", "ISO/IEC 42001", "NIST CSF 2.0", "PTES"],
@@ -869,6 +915,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "usuario_nombre": req.usuario_nombre or "",
         "usuario_cargo": req.usuario_cargo or "",
         "modalidad_proyecto": req.modalidad_proyecto or f"Factor {factor_mod}x",
+        "margen_sugerido_pct": margen_sugerido,
+        "margen_efectivo_pct": round(margen_efectivo_pct, 2),
         "titulo_propuesta": titulo_limpio,
         "resumen_ejecutivo": resumen_limpio,
         "clasificacion_modulo_y_nivel_ia": _limpiar_texto_latex_simple(str(raw.get("clasificacion_modulo_y_nivel_ia") or req.nivel_agente_ia or "")),
@@ -909,7 +957,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         },
         "desglose_financiero_tres_rubros": {
             "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
-            "rubro_2_consumo_opex_cloud_y_tokens": f"Rubro A (Consumo/Licenciamiento): {nota_gcp} · Mensual base: ${total_cons_m:,.2f} USD · Blindado +15% ({meses}m): ${cons_blindado_h:,.2f} USD.",
+            "rubro_2_consumo_opex_cloud_y_tokens": (
+                f"Rubro A (Consumo/Licenciamiento): {nota_gcp} · Mensual base: ${total_cons_m:,.2f} USD · "
+                f"Con margen ({margen_lbl}, {meses}m): ${cons_blindado_h:,.2f} USD."
+            ),
             "rubro_3_implementacion_soporte_capex": f"Rubro B (Implementación): ${total_impl:,.2f} USD · Rubro C (Soporte y Optimización {meses}m): ${total_sop_h:,.2f} USD.",
             "preguntas_parametros_recalculo": [
                 _limpiar_texto_latex_simple(str(q)) for q in (raw.get("preguntas_recalculo") or [])
@@ -929,7 +980,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
-            "regla_mejora_sugerida": "Ajusta el texto del prompt o cualquier cifra si deseas recalibrar el modelo.",
+            "regla_mejora_sugerida": "Ajusta el margen aplicado, el texto del prompt o cualquier cifra si deseas recalibrar el modelo.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
@@ -941,7 +992,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "tco_blindado_total_usd": tco_blindado,
         "notas_validacion_financiera": (
             f"Estimación referencial de lista en USD (factor modalidad {factor_mod}x; "
-            f"multiplicador ML {multiplicador_ml}x; consumo blindado +15%)."
+            f"factor calibración ML {multiplicador_ml}x; margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
         ),
     }
 
@@ -990,6 +1041,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Modalidad del Proyecto: {req.modalidad_proyecto or "Greenfield (1.0x)"}
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
+    Margen Sugerido (%) / Margen Aplicado (%): {req.margen_sugerido_pct if req.margen_sugerido_pct is not None else 15}% / {req.margen_porcentaje if req.margen_porcentaje is not None else (req.margen_sugerido_pct if req.margen_sugerido_pct is not None else 15)}%
     Tipo de Proyecto Guiado (Paso 1): {req.tipo_proyecto_guiado or "No especificado"}
     Parámetros Guiados (Paso 2): {paso2_txt}
     Estado Aprendizaje Continuo (ml_state): {ml_state_txt}
