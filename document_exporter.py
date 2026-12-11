@@ -49,10 +49,11 @@ def _data_url_a_bytes(data_url: str) -> bytes | None:
             partes = txt.rstrip("/").split("/")
             idx_c = partes.index("consultas")
             cid = int(partes[idx_c + 1])
-            tipo = partes[idx_c + 2].replace(".png", "")
-            ruta = IMAGES_DIR / f"consulta_{cid}_{tipo}.png"
-            if ruta.exists():
-                return ruta.read_bytes()
+            tipo = partes[idx_c + 2].removesuffix(".png")
+            if cid > 0 and tipo in ("arquitectura", "flujo"):
+                ruta = (IMAGES_DIR / f"consulta_{cid}_{tipo}.png").resolve()
+                if ruta.parent == IMAGES_DIR.resolve() and ruta.exists():
+                    return ruta.read_bytes()
         except Exception:
             return None
     return None
