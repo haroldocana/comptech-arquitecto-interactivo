@@ -10,9 +10,6 @@
       --card: #ffffff;
       --primary: #3b28cc;
       --primary-hover: #2d1ea3;
-      --paypal: #ffc439;
-      --paypal-hover: #f2b729;
-      --paypal-text: #111827;
       --text: #16192c;
       --muted: #5c627a;
       --border: #dce1ee;
@@ -154,26 +151,11 @@
       color: var(--muted);
       font-family: monospace;
     }
-    .btn-paypal {
-      width: 100%;
-      padding: 12px 18px;
-      background: var(--paypal);
-      color: var(--paypal-text);
-      border: 1px solid #e5b82e;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-paypal:hover {
-      background: var(--paypal-hover);
-    }
-    .btn-paypal:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
+    #paypal-button-container-P-3YY47806UU570990YNMKQ3NA {
+      margin-top: 8px;
     }
     .paypal-sub {
-      margin-top: 10px;
+      margin-top: 12px;
       font-size: 0.85rem;
       color: var(--muted);
       line-height: 1.45;
@@ -280,23 +262,21 @@
             <div class="paypal-plan" id="paypalPlanLabel">Plan: P-3YY47806UU570990YNMKQ3NA</div>
           </div>
 
-          <button type="button" class="btn-paypal" id="btnPaypal">
-            Pagar / Registrar Suscripción con PayPal
-          </button>
+          <div id="paypal-button-container-P-3YY47806UU570990YNMKQ3NA"></div>
 
           <div class="paypal-sub">
-            Si ya completaste o confirmaste tu suscripción en PayPal, ingresa o verifica el <strong>Subscription ID / Referencia</strong>
-            y haz clic en el botón de PayPal para dejarla registrada en <strong>pendiente_verificacion</strong>:
+            Al completar la suscripción en PayPal, se registrará automáticamente en <strong>pendiente_verificacion</strong>
+            con los datos ingresados arriba. Si ya tienes un ID de suscripción, puedes verificarlo aquí abajo:
           </div>
 
           <div class="grid" style="margin-top: 12px; margin-bottom: 0;">
             <div class="field" style="margin-bottom: 0;">
               <label for="paypal_subscription_id">PayPal Subscription ID / Referencia</label>
-              <input type="text" id="paypal_subscription_id" name="paypal_subscription_id" placeholder="Ej. I-BW452GLLEP1G" />
+              <input type="text" id="paypal_subscription_id" name="paypal_subscription_id" placeholder="Se completa al aprobar o ingresa tu ID" />
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label for="paypal_plan_id">PayPal Plan ID</label>
-              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-3YY47806UU570990YNMKQ3NA" />
+              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-3YY47806UU570990YNMKQ3NA" readonly />
             </div>
           </div>
         </div>
@@ -340,30 +320,16 @@
     </div>
   </div>
 
+  <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
     const form = document.getElementById("contratarForm");
     const btnSubmit = document.getElementById("submitBtn");
-    const btnPaypal = document.getElementById("btnPaypal");
     const alertBox = document.getElementById("alertBox");
 
     const paypalSubInput = document.getElementById("paypal_subscription_id");
     const paypalPlanInput = document.getElementById("paypal_plan_id");
-    const paypalPlanLabel = document.getElementById("paypalPlanLabel");
     const metodoPagoSelect = document.getElementById("metodo_pago");
     const refPagoInput = document.getElementById("referencia_pago");
-
-    paypalPlanInput.addEventListener("input", () => {
-      const val = paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA";
-      paypalPlanLabel.textContent = `Plan: ${val}`;
-    });
-
-    paypalSubInput.addEventListener("input", () => {
-      const val = paypalSubInput.value.trim();
-      if (val) {
-        metodoPagoSelect.value = "paypal";
-        refPagoInput.value = val;
-      }
-    });
 
     function mostrarAlerta(tipo, html) {
       alertBox.className = `alert ${tipo}`;
@@ -393,58 +359,70 @@
       return data;
     }
 
-    btnPaypal.addEventListener("click", async () => {
-      alertBox.className = "alert";
-      alertBox.textContent = "";
+    if (window.paypal && typeof window.paypal.Buttons === "function") {
+      paypal.Buttons({
+        style: {
+          shape: "rect",
+          color: "gold",
+          layout: "vertical",
+          label: "subscribe"
+        },
+        createSubscription: function(data, actions) {
+          try {
+            validarCamposBase();
+          } catch (err) {
+            mostrarAlerta("err", err.message);
+            return Promise.reject(err);
+          }
+          return actions.subscription.create({
+            plan_id: paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA"
+          });
+        },
+        onApprove: async function(data, actions) {
+          try {
+            const base = validarCamposBase();
+            const subId = data.subscriptionID || paypalSubInput.value.trim();
+            const planId = paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA";
 
-      try {
-        const base = validarCamposBase();
-        const planId = (paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA");
-        let subId = paypalSubInput.value.trim() || refPagoInput.value.trim();
+            paypalSubInput.value = subId;
+            metodoPagoSelect.value = "paypal";
+            refPagoInput.value = subId;
 
-        if (!subId) {
-          const ts = Date.now().toString(36).toUpperCase();
-          subId = `PP-SUB-${ts}`;
-          paypalSubInput.value = subId;
+            const notasActuales = document.getElementById("notas").value.trim();
+            const notasPaypal = [notasActuales, `PayPal Plan ID: ${planId}`, `PayPal Subscription ID: ${subId}`]
+              .filter(Boolean)
+              .join(" · ");
+
+            const payload = {
+              empresa_nombre: base.empresa_nombre,
+              contacto_nombre: base.contacto_nombre,
+              correo_sso: base.correo_sso,
+              pais_moneda: document.getElementById("pais_moneda").value,
+              metodo_pago: "paypal",
+              referencia_pago: subId,
+              monto_reportado: document.getElementById("monto_reportado").value.trim() || null,
+              cargo_solicitante: document.getElementById("cargo_solicitante").value.trim() || null,
+              notas: notasPaypal,
+            };
+
+            const reg = await enviarRegistro(payload);
+            mostrarAlerta(
+              "ok",
+              `<strong>Suscripción PayPal aprobada y registrada en estado: pendiente_verificacion</strong><br>` +
+              `ID de solicitud: <code>${reg.solicitud_id || reg.id}</code> · Subscription ID: <code>${subId}</code><br>` +
+              `Vigencia prevista al activar: <strong>365 días</strong>. Inicia sesión con <strong>${base.correo_sso}</strong> en <a href="/login">/login</a> una vez verificada.`
+            );
+          } catch (err) {
+            mostrarAlerta("err", `Suscripción aprobada en PayPal, pero hubo un problema al guardarla: ${err.message}`);
+          }
+        },
+        onError: function(err) {
+          mostrarAlerta("err", "No se pudo iniciar o completar el flujo de PayPal. Revisa la consola del navegador o la configuración del plan.");
         }
-
-        metodoPagoSelect.value = "paypal";
-        refPagoInput.value = subId;
-
-        btnPaypal.disabled = true;
-        btnPaypal.textContent = "Registrando suscripción PayPal...";
-
-        const notasActuales = document.getElementById("notas").value.trim();
-        const notasPaypal = [notasActuales, `PayPal Plan ID: ${planId}`, `PayPal Subscription ID: ${subId}`]
-          .filter(Boolean)
-          .join(" · ");
-
-        const payload = {
-          empresa_nombre: base.empresa_nombre,
-          contacto_nombre: base.contacto_nombre,
-          correo_sso: base.correo_sso,
-          pais_moneda: document.getElementById("pais_moneda").value,
-          metodo_pago: "paypal",
-          referencia_pago: subId,
-          monto_reportado: document.getElementById("monto_reportado").value.trim() || null,
-          cargo_solicitante: document.getElementById("cargo_solicitante").value.trim() || null,
-          notas: notasPaypal,
-        };
-
-        const data = await enviarRegistro(payload);
-        mostrarAlerta(
-          "ok",
-          `<strong>Suscripción PayPal registrada en estado: pendiente_verificacion</strong><br>` +
-          `ID de solicitud: <code>${data.solicitud_id || data.id}</code> · Referencia: <code>${subId}</code> · Plan: <code>${planId}</code><br>` +
-          `Vigencia prevista al validar: <strong>365 días</strong>. Una vez aprobada en administración, inicia sesión con <strong>${base.correo_sso}</strong> en <a href="/login">/login</a>.`
-        );
-      } catch (err) {
-        mostrarAlerta("err", err.message);
-      } finally {
-        btnPaypal.disabled = false;
-        btnPaypal.textContent = "Pagar / Registrar Suscripción con PayPal";
-      }
-    });
+      }).render("#paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
+    } else {
+      mostrarAlerta("err", "El SDK de PayPal no cargó en la página. Verifica bloqueadores de anuncios o conexión a www.paypal.com.");
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -481,7 +459,6 @@
         );
         form.reset();
         paypalPlanInput.value = "P-3YY47806UU570990YNMKQ3NA";
-        paypalPlanLabel.textContent = "Plan: P-3YY47806UU570990YNMKQ3NA";
       } catch (err) {
         mostrarAlerta("err", err.message);
       } finally {
