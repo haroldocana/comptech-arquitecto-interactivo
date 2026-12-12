@@ -28,7 +28,7 @@ ALLOWED_ORIGINS = [
     o.strip()
     for o in (
         os.getenv("ALLOWED_ORIGINS")
-        or "https://comptech-arquitecto-interactivo.onrender.com,http://localhost:8000,http://127.0.0.1:8000"
+        or "https://arquitecto.comptech.lat,https://comptech-arquitecto-interactivo.onrender.com,http://localhost:8000,http://127.0.0.1:8000"
     ).split(",")
     if o.strip()
 ]
@@ -325,7 +325,15 @@ def _encolar_notificacion_suscripcion(
 
 @app.middleware("http")
 async def security_and_tenant_middleware(request: Request, call_next):
-    rutas_publicas = ("/login", "/auth/", "/static", "/favicon.ico", "/health")
+    rutas_publicas = (
+        "/login",
+        "/contratar",
+        "/api/publico/registrar-pago",
+        "/auth/",
+        "/static",
+        "/favicon.ico",
+        "/health",
+    )
     ruta = request.url.path
     if ruta == "/" or not any(ruta.startswith(p) for p in rutas_publicas):
         db = SessionLocal()
@@ -475,6 +483,18 @@ class PaypalSuscripcionReq(BaseModel):
     plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160, pattern=r"^[A-Za-z0-9\-_]+$")
     nombre_empresa: Optional[str] = Field(default=None, max_length=160)
     admin_nombre: Optional[str] = Field(default=None, max_length=160)
+
+
+class RegistroPagoPublicoReq(BaseModel):
+    empresa_nombre: str = Field(..., min_length=2, max_length=160)
+    contacto_nombre: str = Field(..., min_length=2, max_length=160)
+    correo_sso: EmailStr
+    pais_moneda: str = Field(default="USD · Guatemala / LATAM", min_length=2, max_length=100)
+    metodo_pago: str = Field(default="Transferencia bancaria", min_length=2, max_length=100)
+    referencia_pago: str = Field(..., min_length=2, max_length=160)
+    monto_reportado: Optional[str] = Field(default=None, max_length=80)
+    cargo_solicitante: Optional[str] = Field(default=None, max_length=120)
+    notas: Optional[str] = Field(default=None, max_length=1000)
 
 
 class GenerarImagenConsultaReq(BaseModel):
@@ -639,6 +659,120 @@ async def health():
 @app.get("/login", response_class=HTMLResponse)
 async def vista_login():
     return render_template("login.html", {"MENSAJE_BLOQUEO": "", "TIPO_BLOQUEO": ""})
+
+
+@app.get("/contratar", response_class=HTMLResponse)
+async def vista_contratar():
+    return render_template(
+        "contratar.html",
+        {
+            "MENSAJE_BLOQUEO": "",
+            "TIPO_BLOQUEO": "",
+            "DURACION_DIAS": "365",
+            "ESTADO_INICIAL": "pendiente_verificacion",
+        },
+    )
+
+
+@app.post("/api/publico/registrar-pago", status_code=201)
+async def api_registrar_pago_publico(
+    payload: RegistroPagoPublicoReq,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    correo_limpio = payload.correo_sso.strip().lower()
+    empresa_limpia = payload.empresa_nombre.strip()[:160]
+    contacto_limpio = payload.contacto_nombre.strip()[:160]
+    ref_limpia = payload.referencia_pago.strip()[:160]
+
+    usuario_existente = db.query(Usuario).filter(Usuario.email == correo_limpio).first()
+    empresa_existente = None
+    if usuario_existente and usuario_existente.empresa_id:
+        empresa_existente = db.query(Empresa).filter(Empresa.id == usuario_existente.empresa_id).first()
+
+    if not empresa_existente:
+        empresa_existente = Empresa(
+            nombre_empresa=empresa_limpia,
+            estado_pago=False,
+            max_usuarios=MAX_USUARIOS_ADMIN_CLIENTE,
+            max_informes=MAX_INFORMES_POR_ORGANIZACION,
+            fecha_vencimiento=None,
+        )
+        db.add(empresa_existente)
+        db.flush()
+
+    if not usuario_existente:
+        usuario_existente = Usuario(
+            email=correo_limpio,
+            nombre=contacto_limpio,
+            rol="admin_cliente",
+            empresa_id=empresa_existente.id,
+            is_active=False,
+            token_version=1,
+        )
+        db.add(usuario_existente)
+        db.flush()
+
+    resumen_notas = [
+        f"Referencia: {ref_limpia}",
+        f"Método: {payload.metodo_pago.strip()}",
+        f"País/Moneda: {payload.pais_moneda.strip()}",
+    ]
+    if payload.monto_reportado and payload.monto_reportado.strip():
+        resumen_notas.append(f"Monto: {payload.monto_reportado.strip()}")
+    if payload.cargo_solicitante and payload.cargo_solicitante.strip():
+        resumen_notas.append(f"Cargo: {payload.cargo_solicitante.strip()}")
+    if payload.notas and payload.notas.strip():
+        resumen_notas.append(f"Notas: {payload.notas.strip()}")
+    resumen_notas.append("Vigencia prevista al validar: 365 días")
+
+    registro_pago = SuscripcionPago(
+        empresa_id=empresa_existente.id,
+        usuario_id=usuario_existente.id,
+        usuario_email=correo_limpio,
+        nombre_empresa=empresa_limpia,
+        admin_nombre=contacto_limpio,
+        proveedor=payload.metodo_pago.strip()[:60] or "publico_web",
+        subscription_id=ref_limpia,
+        plan_id="ANUAL-365D",
+        estado="pendiente_verificacion",
+    )
+    db.add(registro_pago)
+    db.commit()
+    db.refresh(registro_pago)
+
+    _registrar_bitacora(
+        db=db,
+        actor={"email": correo_limpio, "rol": "prospecto_publico"},
+        accion="pago_pendiente_validacion",
+        detalle=(
+            f"Solicitud pública #{registro_pago.id} para '{empresa_limpia}' ({correo_limpio}) "
+            f"registrada en estado pendiente_verificacion (365 días). " + " · ".join(resumen_notas)
+        ),
+        empresa_id=empresa_existente.id,
+        usuario_objetivo_id=usuario_existente.id,
+    )
+
+    _encolar_notificacion_suscripcion(
+        background_tasks=background_tasks,
+        usuario={"email": correo_limpio, "empresa_nombre": empresa_limpia},
+        subscription_id=ref_limpia,
+        plan_id="ANUAL-365D",
+        registro_id=registro_pago.id,
+        empresa_nombre=empresa_limpia,
+    )
+
+    return {
+        "registrada": True,
+        "id": registro_pago.id,
+        "solicitud_id": registro_pago.id,
+        "empresa_id": empresa_existente.id,
+        "nombre_empresa": empresa_limpia,
+        "correo_sso": correo_limpio,
+        "referencia_pago": ref_limpia,
+        "duracion_dias": 365,
+        "estado": "pendiente_verificacion",
+    }
 
 
 @app.get("/auth/google/login")
