@@ -85,6 +85,8 @@ class SuscripcionPago(Base):
     empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True, index=True)
     usuario_email = Column(String(180), nullable=False)
+    nombre_empresa = Column(String(160), nullable=True)
+    admin_nombre = Column(String(160), nullable=True)
     proveedor = Column(String(40), default="paypal", nullable=False)
     subscription_id = Column(String(160), nullable=False, index=True)
     plan_id = Column(String(160), nullable=False)
@@ -113,7 +115,7 @@ class PerfilCalibracionTenant(Base):
     modulo_principal = Column(String(180), default="General", nullable=False, index=True)
     margen_sugerido_pct = Column(Integer, default=15, nullable=False)
     margen_activo_pct = Column(Integer, default=15, nullable=False)
-    factor_aprendido = Column(String(20), default="1.000", nullable=False)
+    factor_aprendido = Column(String(20), default="1.0000", nullable=False)
     muestras_calibracion = Column(Integer, default=0, nullable=False)
     actualizado_en = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
@@ -131,6 +133,12 @@ def _asegurar_columnas_compatibles() -> None:
             cols_usr = {c["name"] for c in inspector.get_columns("usuarios")}
             if "token_version" not in cols_usr:
                 conn.execute(text("ALTER TABLE usuarios ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1"))
+        if "suscripciones_pago" in tablas:
+            cols_pag = {c["name"] for c in inspector.get_columns("suscripciones_pago")}
+            if "nombre_empresa" not in cols_pag:
+                conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN nombre_empresa VARCHAR(160)"))
+            if "admin_nombre" not in cols_pag:
+                conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN admin_nombre VARCHAR(160)"))
 
 
 def init_db() -> None:
