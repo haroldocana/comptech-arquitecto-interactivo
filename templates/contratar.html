@@ -258,15 +258,16 @@
 
         <div class="paypal-box">
           <div class="paypal-head">
-            <div class="paypal-title">Suscripción / Pago con PayPal</div>
+            <div class="paypal-title">Suscripción / Pago con PayPal (Sandbox)</div>
             <div class="paypal-plan" id="paypalPlanLabel">Plan: P-3YY47806UU570990YNMKQ3NA</div>
           </div>
 
           <div id="paypal-button-container-P-3YY47806UU570990YNMKQ3NA"></div>
 
           <div class="paypal-sub">
-            Al completar la suscripción en PayPal, se registrará automáticamente en <strong>pendiente_verificacion</strong>
-            con los datos ingresados arriba. Si ya tienes un ID de suscripción, puedes verificarlo aquí abajo:
+            Al aprobar la suscripción en la ventana de PayPal Sandbox, se registrará automáticamente en
+            <strong>pendiente_verificacion</strong> con los datos ingresados arriba. Si necesitas ajustar el Plan ID de
+            Sandbox, edítalo aquí:
           </div>
 
           <div class="grid" style="margin-top: 12px; margin-bottom: 0;">
@@ -275,8 +276,8 @@
               <input type="text" id="paypal_subscription_id" name="paypal_subscription_id" placeholder="Se completa al aprobar o ingresa tu ID" />
             </div>
             <div class="field" style="margin-bottom: 0;">
-              <label for="paypal_plan_id">PayPal Plan ID</label>
-              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-3YY47806UU570990YNMKQ3NA" readonly />
+              <label for="paypal_plan_id">PayPal Plan ID (Sandbox)</label>
+              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-3YY47806UU570990YNMKQ3NA" />
             </div>
           </div>
         </div>
@@ -320,7 +321,7 @@
     </div>
   </div>
 
-  <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
+  <script src="https://www.paypal.com/sdk/js?client-id=AV9ypq_-EY0isP_JvnwyuRNPc-6gigAMgjGlw82gWc8I7CDF2-BMj-XzcvdPmu0uH6LFLfPCqU15vzGS&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
     const form = document.getElementById("contratarForm");
     const btnSubmit = document.getElementById("submitBtn");
@@ -328,8 +329,14 @@
 
     const paypalSubInput = document.getElementById("paypal_subscription_id");
     const paypalPlanInput = document.getElementById("paypal_plan_id");
+    const paypalPlanLabel = document.getElementById("paypalPlanLabel");
     const metodoPagoSelect = document.getElementById("metodo_pago");
     const refPagoInput = document.getElementById("referencia_pago");
+
+    paypalPlanInput.addEventListener("input", () => {
+      const planVal = paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA";
+      paypalPlanLabel.textContent = `Plan: ${planVal}`;
+    });
 
     function mostrarAlerta(tipo, html) {
       alertBox.className = `alert ${tipo}`;
@@ -389,7 +396,7 @@
             refPagoInput.value = subId;
 
             const notasActuales = document.getElementById("notas").value.trim();
-            const notasPaypal = [notasActuales, `PayPal Plan ID: ${planId}`, `PayPal Subscription ID: ${subId}`]
+            const notasPaypal = [notasActuales, `PayPal Sandbox Plan ID: ${planId}`, `PayPal Subscription ID: ${subId}`]
               .filter(Boolean)
               .join(" · ");
 
@@ -417,7 +424,8 @@
           }
         },
         onError: function(err) {
-          mostrarAlerta("err", "No se pudo iniciar o completar el flujo de PayPal. Revisa la consola del navegador o la configuración del plan.");
+          console.error("Error de PayPal:", err);
+          mostrarAlerta("err", "No se pudo iniciar o completar el flujo de PayPal. Verifica que el Plan ID exista en Sandbox y revisa la consola (F12).");
         }
       }).render("#paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
     } else {
@@ -459,6 +467,7 @@
         );
         form.reset();
         paypalPlanInput.value = "P-3YY47806UU570990YNMKQ3NA";
+        paypalPlanLabel.textContent = "Plan: P-3YY47806UU570990YNMKQ3NA";
       } catch (err) {
         mostrarAlerta("err", err.message);
       } finally {
