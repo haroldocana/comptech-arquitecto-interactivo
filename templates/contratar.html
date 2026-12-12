@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contratar Licencia Anual · comptech-arquitecto-interactivo</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #3b28cc;
+      --primary-hover: #2d1ea3;
+      --text: #16192c;
+      --muted: #5c627a;
+      --border: #dce1ee;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --err-bg: #fef3f2;
+      --err-text: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 32px 16px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+    .login-link {
+      font-size: 0.9rem;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(22, 25, 44, 0.05);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .plan-box {
+      background: #f8f9fe;
+      border: 1px solid #d9defa;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .plan-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .plan-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .alert {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      display: none;
+    }
+    .alert.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #abefc6;
+    }
+    .alert.err {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid #fecdca;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">comptech-arquitecto-interactivo · LATAM</div>
+      <a class="login-link" href="/login">Ya tengo licencia activa → Iniciar sesión SSO</a>
+    </div>
+
+    <div class="card">
+      <h1>Contratar Licencia Anual B2B</h1>
+      <p class="subtitle">
+        Registra los datos de tu organización y la referencia de tu pago inicial. Tu solicitud quedará en estado
+        <strong>pendiente_verificacion</strong> y, una vez validado el pago por administración, se habilitará tu acceso
+        federado por SSO por <strong>365 días</strong>.
+      </p>
+
+      <div class="plan-box">
+        <div>
+          <div class="plan-title">Plan Corporativo Anual · Estudio Interactivo de Consultoría</div>
+          <div class="plan-desc">Activación de 365 días tras verificación de pago · Acceso federado con Google / Microsoft</div>
+        </div>
+        <div class="badge">365 días</div>
+      </div>
+
+      <form id="contratarForm">
+        <div class="grid">
+          <div class="field">
+            <label for="empresa_nombre">Nombre de la empresa / organización *</label>
+            <input type="text" id="empresa_nombre" name="empresa_nombre" required placeholder="Ej. Corporación Comercial S.A." />
+          </div>
+          <div class="field">
+            <label for="contacto_nombre">Nombre del administrador / solicitante *</label>
+            <input type="text" id="contacto_nombre" name="contacto_nombre" required placeholder="Ej. Ana María López" />
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="correo_sso">Correo corporativo para SSO (Google / Microsoft) *</label>
+            <input type="email" id="correo_sso" name="correo_sso" required placeholder="ana.lopez@empresa.com" />
+          </div>
+          <div class="field">
+            <label for="pais_moneda">País / Moneda (LATAM) *</label>
+            <select id="pais_moneda" name="pais_moneda" required>
+              <option value="USD · Guatemala / LATAM">USD · Guatemala / LATAM</option>
+              <option value="USD · El Salvador / LATAM">USD · El Salvador / LATAM</option>
+              <option value="USD · Costa Rica / LATAM">USD · Costa Rica / LATAM</option>
+              <option value="USD · Panamá / LATAM">USD · Panamá / LATAM</option>
+              <option value="USD · Colombia / LATAM">USD · Colombia / LATAM</option>
+              <option value="USD · México / LATAM">USD · México / LATAM</option>
+              <option value="USD · Perú / LATAM">USD · Perú / LATAM</option>
+              <option value="USD · Chile / LATAM">USD · Chile / LATAM</option>
+              <option value="USD · Otro país LATAM">USD · Otro país LATAM</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="metodo_pago">Método de pago *</label>
+            <select id="metodo_pago" name="metodo_pago" required>
+              <option value="Transferencia bancaria">Transferencia bancaria</option>
+              <option value="Depósito monetario / ACH">Depósito monetario / ACH</option>
+              <option value="Pago en línea / Enlace acordado">Pago en línea / Enlace acordado</option>
+              <option value="Orden de compra / Factura">Orden de compra / Factura</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="referencia_pago">Número de transacción / referencia de pago *</label>
+            <input type="text" id="referencia_pago" name="referencia_pago" required placeholder="Ej. TRX-9845120" />
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="monto_reportado">Monto reportado (opcional)</label>
+            <input type="text" id="monto_reportado" name="monto_reportado" placeholder="Ej. $1,200.00 USD" />
+          </div>
+          <div class="field">
+            <label for="cargo_solicitante">Cargo del solicitante (opcional)</label>
+            <input type="text" id="cargo_solicitante" name="cargo_solicitante" placeholder="Ej. Gerente de TI / CISO" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="notas">Notas adicionales (opcional)</label>
+          <textarea id="notas" name="notas" placeholder="Datos de facturación, equipo o comentarios para verificación..."></textarea>
+        </div>
+
+        <button class="btn" id="submitBtn" type="submit">Registrar pago y solicitud (365 días)</button>
+        <div class="alert" id="alertBox"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("contratarForm");
+    const btn = document.getElementById("submitBtn");
+    const alertBox = document.getElementById("alertBox");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.className = "alert";
+      alertBox.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Registrando solicitud...";
+
+      const payload = {
+        empresa_nombre: document.getElementById("empresa_nombre").value.trim(),
+        contacto_nombre: document.getElementById("contacto_nombre").value.trim(),
+        correo_sso: document.getElementById("correo_sso").value.trim().toLowerCase(),
+        pais_moneda: document.getElementById("pais_moneda").value,
+        metodo_pago: document.getElementById("metodo_pago").value,
+        referencia_pago: document.getElementById("referencia_pago").value.trim(),
+        monto_reportado: document.getElementById("monto_reportado").value.trim() || null,
+        cargo_solicitante: document.getElementById("cargo_solicitante").value.trim() || null,
+        notas: document.getElementById("notas").value.trim() || null,
+      };
+
+      try {
+        const res = await fetch("/api/publico/registrar-pago", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || "No se pudo registrar la solicitud.");
+        }
+
+        alertBox.className = "alert ok";
+        alertBox.innerHTML =
+          `<strong>Solicitud registrada en estado: pendiente_verificacion</strong><br>` +
+          `ID de solicitud: <code>${data.solicitud_id || data.id || "registrada"}</code> · Vigencia prevista al aprobar: <strong>365 días</strong>.<br>` +
+          `Una vez verificado el pago por administración, podrás iniciar sesión con <strong>${payload.correo_sso}</strong> en <a href="/login">/login</a>.`;
+        form.reset();
+      } catch (err) {
+        alertBox.className = "alert err";
+        alertBox.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Registrar pago y solicitud (365 días)";
+      }
+    });
+  </script>
+</body>
+</html>
