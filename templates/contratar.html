@@ -151,7 +151,7 @@
       color: var(--muted);
       font-family: monospace;
     }
-    #paypal-button-container-P-3YY47806UU570990YNMKQ3NA {
+    #paypal-button-container-P-99F9704827231920CNMOVTCI {
       margin-top: 8px;
     }
     .paypal-sub {
@@ -259,15 +259,14 @@
         <div class="paypal-box">
           <div class="paypal-head">
             <div class="paypal-title">Suscripción / Pago con PayPal (Sandbox)</div>
-            <div class="paypal-plan" id="paypalPlanLabel">Plan: P-3YY47806UU570990YNMKQ3NA</div>
+            <div class="paypal-plan" id="paypalPlanLabel">Plan: P-99F9704827231920CNMOVTCI</div>
           </div>
 
-          <div id="paypal-button-container-P-3YY47806UU570990YNMKQ3NA"></div>
+          <div id="paypal-button-container-P-99F9704827231920CNMOVTCI"></div>
 
           <div class="paypal-sub">
             Al aprobar la suscripción en la ventana de PayPal Sandbox, se registrará automáticamente en
-            <strong>pendiente_verificacion</strong> con los datos ingresados arriba. Si necesitas ajustar el Plan ID de
-            Sandbox, edítalo aquí:
+            <strong>pendiente_verificacion</strong> con los datos ingresados arriba.
           </div>
 
           <div class="grid" style="margin-top: 12px; margin-bottom: 0;">
@@ -277,7 +276,7 @@
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label for="paypal_plan_id">PayPal Plan ID (Sandbox)</label>
-              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-3YY47806UU570990YNMKQ3NA" />
+              <input type="text" id="paypal_plan_id" name="paypal_plan_id" value="P-99F9704827231920CNMOVTCI" />
             </div>
           </div>
         </div>
@@ -323,6 +322,7 @@
 
   <script src="https://www.paypal.com/sdk/js?client-id=AV9ypq_-EY0isP_JvnwyuRNPc-6gigAMgjGlw82gWc8I7CDF2-BMj-XzcvdPmu0uH6LFLfPCqU15vzGS&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
+    const PLAN_SANDBOX_DEFAULT = "P-99F9704827231920CNMOVTCI";
     const form = document.getElementById("contratarForm");
     const btnSubmit = document.getElementById("submitBtn");
     const alertBox = document.getElementById("alertBox");
@@ -334,7 +334,7 @@
     const refPagoInput = document.getElementById("referencia_pago");
 
     paypalPlanInput.addEventListener("input", () => {
-      const planVal = paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA";
+      const planVal = paypalPlanInput.value.trim() || PLAN_SANDBOX_DEFAULT;
       paypalPlanLabel.textContent = `Plan: ${planVal}`;
     });
 
@@ -382,14 +382,14 @@
             return Promise.reject(err);
           }
           return actions.subscription.create({
-            plan_id: paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA"
+            plan_id: paypalPlanInput.value.trim() || PLAN_SANDBOX_DEFAULT
           });
         },
         onApprove: async function(data, actions) {
           try {
             const base = validarCamposBase();
             const subId = data.subscriptionID || paypalSubInput.value.trim();
-            const planId = paypalPlanInput.value.trim() || "P-3YY47806UU570990YNMKQ3NA";
+            const planId = paypalPlanInput.value.trim() || PLAN_SANDBOX_DEFAULT;
 
             paypalSubInput.value = subId;
             metodoPagoSelect.value = "paypal";
@@ -425,9 +425,9 @@
         },
         onError: function(err) {
           console.error("Error de PayPal:", err);
-          mostrarAlerta("err", "No se pudo iniciar o completar el flujo de PayPal. Verifica que el Plan ID exista en Sandbox y revisa la consola (F12).");
+          mostrarAlerta("err", "No se pudo iniciar o completar el flujo de PayPal. Revisa la consola (F12) para ver el detalle.");
         }
-      }).render("#paypal-button-container-P-3YY47806UU570990YNMKQ3NA");
+      }).render("#paypal-button-container-P-99F9704827231920CNMOVTCI");
     } else {
       mostrarAlerta("err", "El SDK de PayPal no cargó en la página. Verifica bloqueadores de anuncios o conexión a www.paypal.com.");
     }
@@ -466,8 +466,8 @@
           `Una vez verificado el pago por administración, podrás iniciar sesión con <strong>${base.correo_sso}</strong> en <a href="/login">/login</a>.`
         );
         form.reset();
-        paypalPlanInput.value = "P-3YY47806UU570990YNMKQ3NA";
-        paypalPlanLabel.textContent = "Plan: P-3YY47806UU570990YNMKQ3NA";
+        paypalPlanInput.value = PLAN_SANDBOX_DEFAULT;
+        paypalPlanLabel.textContent = `Plan: ${PLAN_SANDBOX_DEFAULT}`;
       } catch (err) {
         mostrarAlerta("err", err.message);
       } finally {
