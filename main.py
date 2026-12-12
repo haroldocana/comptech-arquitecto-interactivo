@@ -2,7 +2,7 @@ import json
 import logging
 import os
 import smtplib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Optional
@@ -197,7 +197,6 @@ def _actualizar_aprendizaje_desde_edicion(
         return None
 
     ratio_observado = tco_curr / tco_prev
-    # Limitar ratio a un rango prudente (0.50x a 2.00x) para evitar saltos extremos por errores de dedo
     ratio_acotado = max(0.50, min(2.00, ratio_observado))
     if abs(ratio_acotado - 1.0) < 0.005:
         return None
@@ -306,17 +305,19 @@ def _encolar_notificacion_suscripcion(
     subscription_id: str,
     plan_id: str,
     registro_id: int,
+    empresa_nombre: Optional[str] = None,
 ) -> None:
     if not background_tasks:
         return
-    asunto = f"[{APP_NAME}] Nueva Suscripción PayPal #{registro_id} · {usuario.get('empresa_nombre') or usuario.get('email')}"
+    emp_txt = empresa_nombre or usuario.get("empresa_nombre") or "Por asignar"
+    asunto = f"[{APP_NAME}] Pago/Suscripción #{registro_id} · {emp_txt}"
     cuerpo = (
-        f"Se aprobó y registró una suscripción en PayPal desde {APP_NAME}.\n\n"
+        f"Se registró un pago/suscripción (pendiente de validación) en {APP_NAME}.\n\n"
         f"Registro ID: {registro_id}\n"
         f"Subscription ID: {subscription_id}\n"
         f"Plan ID: {plan_id}\n"
-        f"Organización (Tenant): {usuario.get('empresa_nombre') or 'N/A'}\n"
-        f"Usuario: {usuario.get('email') or 'N/A'}\n"
+        f"Empresa: {emp_txt}\n"
+        f"Correo comprador/admin: {usuario.get('email') or 'N/A'}\n"
         f"Fecha UTC: {datetime.now(timezone.utc).isoformat()}\n"
     )
     background_tasks.add_task(_enviar_correo_notificacion, asunto, cuerpo)
@@ -472,6 +473,8 @@ class ExportarDocumentoReq(BaseModel):
 class PaypalSuscripcionReq(BaseModel):
     subscription_id: str = Field(..., min_length=6, max_length=160, pattern=r"^[A-Za-z0-9\-_]+$")
     plan_id: str = Field(default="P-3YY47806UU570990YNMKQ3NA", max_length=160, pattern=r"^[A-Za-z0-9\-_]+$")
+    nombre_empresa: Optional[str] = Field(default=None, max_length=160)
+    admin_nombre: Optional[str] = Field(default=None, max_length=160)
 
 
 class GenerarImagenConsultaReq(BaseModel):
@@ -851,6 +854,7 @@ async def api_me(usuario: dict = Depends(requerir_usuario), db: Session = Depend
             info["informes_usados"] = usados
             info["informes_disponibles"] = max(0, lim_inf - usados)
             info["estado_pago"] = emp.estado_pago
+            info["fecha_vencimiento"] = emp.fecha_vencimiento.strftime("%Y-%m-%d") if emp.fecha_vencimiento else None
     else:
         info["ilimitado"] = True
     return info
@@ -936,6 +940,7 @@ async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin)
     pagos = db.query(SuscripcionPago).order_by(SuscripcionPago.id.desc()).limit(200).all()
     total_informes = db.query(ConsultaGuardada).count()
     empresas_morosas = [e.nombre_empresa for e in empresas if not e.estado_pago]
+    pendientes_validacion = sum(1 for p in pagos if p.estado != "activa_anual")
 
     resumen_tenants = []
     for e in empresas:
@@ -960,6 +965,7 @@ async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin)
         "total_organizaciones": len(empresas),
         "total_informes_plataforma": total_informes,
         "total_suscripciones_registradas": len(pagos),
+        "pagos_pendientes_validacion": pendientes_validacion,
         "alertas": {
             "organizaciones_suspendidas": empresas_morosas,
             "total_suspendidas": len(empresas_morosas),
@@ -969,6 +975,8 @@ async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin)
             {
                 "id": p.id,
                 "empresa_id": p.empresa_id,
+                "nombre_empresa": p.nombre_empresa,
+                "admin_nombre": p.admin_nombre,
                 "usuario_email": p.usuario_email,
                 "proveedor": p.proveedor,
                 "subscription_id": p.subscription_id,
@@ -1178,6 +1186,105 @@ async def api_registrar_actualizacion_soporte(
     return {"registrada": True, "evento_id": ev.id, "empresa_id": empresa.id}
 
 
+@app.post("/api/master-admin/pagos/{pago_id}/validar-activar")
+async def api_validar_y_activar_pago_anual(
+    pago_id: int,
+    admin: dict = Depends(requerir_master_admin),
+    db: Session = Depends(get_db),
+):
+    pago = db.query(SuscripcionPago).filter(SuscripcionPago.id == pago_id).first()
+    if not pago:
+        raise HTTPException(status_code=404, detail="Registro de pago no encontrado.")
+
+    ahora = datetime.now(timezone.utc)
+    empresa = db.query(Empresa).filter(Empresa.id == pago.empresa_id).first() if pago.empresa_id else None
+    email_admin = (pago.usuario_email or "").strip().lower()
+
+    if not empresa and email_admin:
+        usr_existente = db.query(Usuario).filter(Usuario.email == email_admin).first()
+        if usr_existente and usr_existente.empresa_id:
+            empresa = db.query(Empresa).filter(Empresa.id == usr_existente.empresa_id).first()
+
+    if not empresa:
+        nombre_emp = (pago.nombre_empresa or "").strip() or (email_admin.split("@")[0] if email_admin else f"Cliente #{pago.id}")
+        empresa = Empresa(
+            nombre_empresa=nombre_emp[:160],
+            estado_pago=True,
+            max_usuarios=MAX_USUARIOS_ADMIN_CLIENTE,
+            max_informes=MAX_INFORMES_POR_ORGANIZACION,
+            fecha_vencimiento=ahora + timedelta(days=365),
+        )
+        db.add(empresa)
+        db.flush()
+    else:
+        base_vence = empresa.fecha_vencimiento
+        if base_vence is not None:
+            if base_vence.tzinfo is None:
+                base_vence = base_vence.replace(tzinfo=timezone.utc)
+            nueva_vence = (base_vence + timedelta(days=365)) if base_vence > ahora else (ahora + timedelta(days=365))
+        else:
+            nueva_vence = ahora + timedelta(days=365)
+
+        if pago.nombre_empresa and pago.nombre_empresa.strip():
+            empresa.nombre_empresa = pago.nombre_empresa.strip()[:160]
+        empresa.estado_pago = True
+        empresa.fecha_vencimiento = nueva_vence
+
+    usuario_admin = None
+    if email_admin:
+        usuario_admin = db.query(Usuario).filter(Usuario.email == email_admin).first()
+        if not usuario_admin:
+            usuario_admin = Usuario(
+                email=email_admin,
+                nombre=((pago.admin_nombre or email_admin.split("@")[0]).strip())[:160],
+                rol="admin_cliente",
+                empresa_id=empresa.id,
+                is_active=True,
+                token_version=1,
+            )
+            db.add(usuario_admin)
+            db.flush()
+        else:
+            if not _es_master_admin({"rol": usuario_admin.rol}):
+                usuario_admin.empresa_id = empresa.id
+                if usuario_admin.rol == "tenant_user":
+                    usuario_admin.rol = "admin_cliente"
+            usuario_admin.is_active = True
+            if pago.admin_nombre and pago.admin_nombre.strip():
+                usuario_admin.nombre = pago.admin_nombre.strip()[:160]
+
+    pago.empresa_id = empresa.id
+    if usuario_admin:
+        pago.usuario_id = usuario_admin.id
+    pago.estado = "activa_anual"
+
+    db.commit()
+    db.refresh(pago)
+    db.refresh(empresa)
+
+    vence_str = empresa.fecha_vencimiento.strftime("%Y-%m-%d") if empresa.fecha_vencimiento else "N/A"
+    _registrar_bitacora(
+        db=db,
+        actor=admin,
+        accion="validar_licencia_anual",
+        detalle=(
+            f"Pago #{pago.id} ({pago.subscription_id}) validado para '{empresa.nombre_empresa}' "
+            f"({email_admin or 'sin correo'}). Licencia anual activa hasta {vence_str}."
+        ),
+        empresa_id=empresa.id,
+        usuario_objetivo_id=usuario_admin.id if usuario_admin else None,
+    )
+    return {
+        "validado": True,
+        "pago_id": pago.id,
+        "estado_pago_registro": pago.estado,
+        "empresa_id": empresa.id,
+        "nombre_empresa": empresa.nombre_empresa,
+        "admin_email": email_admin,
+        "fecha_vencimiento": vence_str,
+    }
+
+
 def resolver_empresa_objetivo(usuario: dict, db: Session, empresa_id_query: Optional[int] = None) -> Empresa:
     if _es_master_admin(usuario):
         target_id = empresa_id_query or usuario.get("empresa_id")
@@ -1208,6 +1315,7 @@ async def listar_usuarios_cliente(
             "id": empresa.id,
             "nombre_empresa": empresa.nombre_empresa,
             "estado_pago": empresa.estado_pago,
+            "fecha_vencimiento": empresa.fecha_vencimiento.strftime("%Y-%m-%d") if empresa.fecha_vencimiento else None,
             "max_usuarios": limite_usuarios,
             "usuarios_creados": total_usuarios,
             "licencias_usadas": activos,
@@ -1392,10 +1500,15 @@ async def api_registrar_suscripcion_paypal(
     usuario: dict = Depends(requerir_usuario),
     db: Session = Depends(get_db),
 ):
+    empresa_nombre_limpio = (payload.nombre_empresa or "").strip() or (usuario.get("empresa_nombre") or "").strip() or None
+    admin_nombre_limpio = (payload.admin_nombre or "").strip() or (usuario.get("nombre") or "").strip() or None
+
     registro = SuscripcionPago(
         empresa_id=usuario.get("empresa_id"),
         usuario_id=usuario.get("id"),
         usuario_email=usuario.get("email", ""),
+        nombre_empresa=empresa_nombre_limpio,
+        admin_nombre=admin_nombre_limpio,
         proveedor="paypal",
         subscription_id=payload.subscription_id.strip()[:160],
         plan_id=payload.plan_id.strip()[:160],
@@ -1408,8 +1521,11 @@ async def api_registrar_suscripcion_paypal(
     _registrar_bitacora(
         db=db,
         actor=usuario,
-        accion="suscripcion_paypal",
-        detalle=f"Suscripción PayPal {registro.subscription_id} (plan {registro.plan_id}) registrada.",
+        accion="pago_pendiente_validacion",
+        detalle=(
+            f"Pago/suscripción PayPal {registro.subscription_id} (plan {registro.plan_id}) "
+            f"registrado en pendiente_verificacion para '{empresa_nombre_limpio or usuario.get('email')}'."
+        ),
         empresa_id=usuario.get("empresa_id"),
         usuario_objetivo_id=usuario.get("id"),
     )
@@ -1419,6 +1535,7 @@ async def api_registrar_suscripcion_paypal(
         subscription_id=registro.subscription_id,
         plan_id=registro.plan_id,
         registro_id=registro.id,
+        empresa_nombre=empresa_nombre_limpio,
     )
     return {
         "registrada": True,
