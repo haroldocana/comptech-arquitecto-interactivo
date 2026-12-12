@@ -63,6 +63,7 @@ from models import (
     Usuario,
     init_db,
 )
+from routes.paypal_webhook import router as paypal_webhook_router
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -77,6 +78,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+app.include_router(paypal_webhook_router)
 
 
 def _es_master_admin(usuario: dict | None) -> bool:
@@ -329,6 +331,7 @@ async def security_and_tenant_middleware(request: Request, call_next):
         "/login",
         "/contratar",
         "/api/publico/registrar-pago",
+        "/api/webhooks/paypal",
         "/auth/",
         "/static",
         "/favicon.ico",
