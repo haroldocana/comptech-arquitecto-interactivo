@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Master Admin · Soporte y Organizaciones</title>
+  <title>Master Admin · Soporte, Licencias y Organizaciones</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -199,7 +199,7 @@
   <header>
     <div class="header-inner">
       <div>
-        <div class="title">Master Admin · Gestión Multi-Tenant y Soporte de Clientes</div>
+        <div class="title">Master Admin · Gestión Multi-Tenant, Licencias Anuales y Soporte</div>
         <div class="sub" id="sesionAdminInfo">Verificando sesión de Master Admin...</div>
       </div>
       <div class="nav-actions">
@@ -221,12 +221,12 @@
         <div class="kpi-val" id="kpiSuspendidas" style="color:var(--accent-rose);">0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Informes en Plataforma</div>
-        <div class="kpi-val" id="kpiInformes">0</div>
+        <div class="kpi-label">Pagos Pendientes Validación</div>
+        <div class="kpi-val" id="kpiPendientesPago" style="color:var(--accent-amber);">0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Suscripciones Registradas</div>
-        <div class="kpi-val" id="kpiSuscripciones">0</div>
+        <div class="kpi-label">Informes en Plataforma</div>
+        <div class="kpi-val" id="kpiInformes">0</div>
       </div>
     </div>
 
@@ -296,6 +296,29 @@
 
     <section class="card">
       <div class="flex-between">
+        <h2 style="margin:0;">Pagos y Suscripciones (Validación de Licencia Anual · 365 Días)</h2>
+        <button type="button" class="btn btn-indigo" onclick="cargarTodo()">Refrescar Pagos</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fecha UTC</th>
+              <th>Cliente / Empresa</th>
+              <th>Correo Admin</th>
+              <th>Subscription / Plan</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPagos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="flex-between">
         <h2 style="margin:0;">Bitácora de Soporte, Accesos y Eventos</h2>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <select id="filtroEmpresaBitacora" onchange="cargarBitacora()" style="width:auto;padding:5px 9px;font-size:11.5px;">
@@ -305,12 +328,13 @@
             <option value="">Todas las acciones</option>
             <option value="login_exitoso_google">login_exitoso_google</option>
             <option value="login_rechazado_google">login_rechazado_google</option>
+            <option value="pago_pendiente_validacion">pago_pendiente_validacion</option>
+            <option value="validar_licencia_anual">validar_licencia_anual</option>
             <option value="reset_acceso_sesion">reset_acceso_sesion</option>
             <option value="actualizacion_soporte">actualizacion_soporte</option>
             <option value="cambio_estado_pago">cambio_estado_pago</option>
             <option value="crear_empresa">crear_empresa</option>
             <option value="crear_usuario_tenant">crear_usuario_tenant</option>
-            <option value="suscripcion_paypal">suscripcion_paypal</option>
           </select>
           <button type="button" class="btn btn-light" style="color:#0f172a;border-color:#cbd5e1;" onclick="cargarBitacora()">Refrescar Bitácora</button>
         </div>
@@ -387,14 +411,47 @@
       }).join("");
     }
 
+    function pintarBitacoraPagos(pagos) {
+      var tbody = document.getElementById("tbodyPagos");
+      if (!tbody) return;
+      if (!pagos || !pagos.length) {
+        tbody.innerHTML = '<tr><td colspan="7">No hay pagos o suscripciones registradas aún.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = pagos.map(function (p) {
+        var pid = parseInt(p.id, 10) || 0;
+        var fecha = (p.creada_en || "").replace("T", " ").slice(0, 19);
+        var estaActiva = p.estado === "activa_anual";
+        var badge = estaActiva
+          ? '<span class="badge badge-ok">Activa Anual</span>'
+          : '<span class="badge badge-info">' + escaparHtml(p.estado || "pendiente_verificacion") + '</span>';
+        var btnAccion = estaActiva
+          ? '<span style="font-size:11px;color:#059669;font-weight:700;">Licencia activa (1 año)</span>'
+          : '<button type="button" class="btn-sm btn-emerald" onclick="validarYActivarPagoAnual(' + pid + ')">Validar y Activar 1 Año</button>';
+
+        return (
+          '<tr>' +
+            '<td>' + escaparHtml(pid) + '</td>' +
+            '<td>' + escaparHtml(fecha || "-") + '</td>' +
+            '<td class="font-bold">' + escaparHtml(p.nombre_empresa || (p.empresa_id ? ("Empresa #" + p.empresa_id) : "Por asignar")) + '</td>' +
+            '<td>' + escaparHtml(p.usuario_email || "-") + '</td>' +
+            '<td><div>' + escaparHtml(p.subscription_id || "") + '</div><div style="font-size:11px;color:#64748b;">' + escaparHtml(p.plan_id || "") + '</div></td>' +
+            '<td>' + badge + '</td>' +
+            '<td>' + btnAccion + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
     async function cargarResumenYEmpresas() {
       var rRes = await fetch("/api/master-admin/resumen", { credentials: "include" });
       var res = await leerJson(rRes, "No se pudo cargar el resumen.");
       if (res) {
         document.getElementById("kpiEmpresas").textContent = res.total_organizaciones || 0;
         document.getElementById("kpiSuspendidas").textContent = (res.alertas && res.alertas.total_suspendidas) || 0;
+        document.getElementById("kpiPendientesPago").textContent = res.pagos_pendientes_validacion || 0;
         document.getElementById("kpiInformes").textContent = res.total_informes_plataforma || 0;
-        document.getElementById("kpiSuscripciones").textContent = res.total_suscripciones_registradas || 0;
+        pintarBitacoraPagos(res.bitacora_pagos || []);
       }
 
       var rEmp = await fetch("/api/super-admin/empresas", { credentials: "include" });
@@ -475,6 +532,23 @@
       } catch (e) {
         document.getElementById("tbodyBitacora").innerHTML =
           '<tr><td colspan="5">Error al cargar bitácora: ' + escaparHtml(e.message) + '</td></tr>';
+      }
+    }
+
+    async function validarYActivarPagoAnual(pagoId) {
+      if (!confirm("¿Confirmar pago y activar la licencia anual (+365 días) para este cliente?")) return;
+      try {
+        var r = await fetch("/api/master-admin/pagos/" + pagoId + "/validar-activar", {
+          method: "POST",
+          credentials: "include"
+        });
+        var res = await leerJson(r, "No se pudo validar y activar el pago.");
+        if (res) {
+          alert("Licencia anual activada para '" + res.nombre_empresa + "' hasta " + res.fecha_vencimiento + ".");
+          cargarTodo();
+        }
+      } catch (e) {
+        alert(e.message);
       }
     }
 
