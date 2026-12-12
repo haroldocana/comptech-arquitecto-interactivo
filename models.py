@@ -87,6 +87,8 @@ class SuscripcionPago(Base):
     usuario_email = Column(String(180), nullable=False)
     nombre_empresa = Column(String(160), nullable=True)
     admin_nombre = Column(String(160), nullable=True)
+    pais_moneda = Column(String(100), nullable=True)
+    referencia_pago = Column(String(200), nullable=True)
     proveedor = Column(String(40), default="paypal", nullable=False)
     subscription_id = Column(String(160), nullable=False, index=True)
     plan_id = Column(String(160), nullable=False)
@@ -139,6 +141,10 @@ def _asegurar_columnas_compatibles() -> None:
                 conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN nombre_empresa VARCHAR(160)"))
             if "admin_nombre" not in cols_pag:
                 conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN admin_nombre VARCHAR(160)"))
+            if "pais_moneda" not in cols_pag:
+                conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN pais_moneda VARCHAR(100)"))
+            if "referencia_pago" not in cols_pag:
+                conn.execute(text("ALTER TABLE suscripciones_pago ADD COLUMN referencia_pago VARCHAR(200)"))
 
 
 def init_db() -> None:
