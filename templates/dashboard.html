@@ -5,20 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-page: #f1f5f9;
       --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
       --text-main: #0f172a;
       --text-muted: #475569;
       --border-soft: #e2e8f0;
+      --border-strong: #cbd5e1;
       --accent-indigo: #4f46e5;
+      --accent-indigo-dark: #3730a3;
       --accent-blue: #0284c7;
       --accent-emerald: #059669;
       --accent-amber: #d97706;
       --accent-rose: #e11d48;
       --accent-violet: #7c3aed;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -26,26 +32,40 @@
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       margin: 0;
-      background: var(--bg-page);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(79, 70, 229, 0.07), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(2, 132, 199, 0.07), transparent 38%),
+        var(--bg-page);
       color: var(--text-main);
-      padding-bottom: 64px;
+      padding-bottom: 68px;
       font-size: 13px;
       line-height: 1.5;
     }
 
     .hidden { display: none !important; }
 
+    .ico {
+      width: 15px;
+      height: 15px;
+      stroke-width: 2;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: -2px;
+    }
+    .ico-lg { width: 18px; height: 18px; }
+
     header {
-      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      background: linear-gradient(105deg, #090d1a 0%, #171942 52%, #0b192c 100%);
       color: #ffffff;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
       padding: 12px 24px;
       position: sticky;
       top: 0;
       z-index: 30;
+      box-shadow: 0 6px 20px rgba(2, 6, 23, 0.22);
     }
     .header-inner {
-      max-width: 1380px;
+      max-width: 1400px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -55,88 +75,107 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      color: #0f172a; font-weight: 800; font-size: 16px;
+      width: 40px; height: 40px; border-radius: 13px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #a78bfa 100%);
+      color: #090d1a; font-weight: 800; font-size: 17px;
       display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.28);
     }
-    .brand-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.015em; }
     .brand-sub { font-size: 11.5px; color: #cbd5e1; }
     .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     .btn {
-      display: inline-block; text-decoration: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; cursor: pointer;
       border: 0; border-radius: 10px; padding: 7px 12px; font-weight: 600; font-size: 12px;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
     }
     .btn:hover { transform: translateY(-1px); }
-    .btn-light { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
-    .btn-blue { background: #0284c7; color: #fff; }
-    .btn-blue:hover { background: #0369a1; }
-    .btn-emerald { background: #059669; color: #fff; }
-    .btn-emerald:hover { background: #047857; }
-    .btn-rose { background: #e11d48; color: #fff; }
+    .btn-light {
+      background: rgba(255,255,255,0.1); color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-light:hover { background: rgba(255,255,255,0.18); }
+    .btn-indigo { background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25); }
+    .btn-blue { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25); }
+    .btn-emerald { background: linear-gradient(135deg, #059669, #047857); color: #fff; box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25); }
+    .btn-rose { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; }
+    .btn-soft {
+      background: #ffffff; color: #0f172a; border: 1px solid var(--border-strong);
+    }
+    .btn-soft:hover { background: #f8fafc; border-color: #94a3b8; }
+
     .btn-add {
-      background: #0f172a; color: #fff; border: 0; border-radius: 8px;
-      padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #0f172a; color: #fff; border: 0; border-radius: 9px;
+      padding: 6px 11px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .btn-add:hover { background: #1e293b; }
     .btn-remove {
+      display: inline-flex; align-items: center; gap: 4px;
       background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3;
-      border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+      border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .btn-na {
+      display: inline-flex; align-items: center; gap: 4px;
       background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
-      border-radius: 7px; padding: 3px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+      border-radius: 8px; padding: 4px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer;
       white-space: nowrap;
     }
     .btn-na:hover { background: #e2e8f0; }
+
     .btn-primary-lg {
-      width: 100%; padding: 12px 16px; border-radius: 12px;
+      width: 100%; padding: 13px 18px; border-radius: 13px;
       background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
-      color: #fff; font-weight: 700; font-size: 13px;
-      border: 0; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+      color: #fff; font-weight: 700; font-size: 13.5px;
+      border: 0; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, opacity 0.16s ease;
     }
-    .btn-primary-lg:hover { opacity: 0.95; }
-    .btn-primary-lg:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary-lg:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(79, 70, 229, 0.34); }
+    .btn-primary-lg:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
     .main-grid {
-      max-width: 1380px;
+      max-width: 1400px;
       margin: 22px auto 0;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(350px, 5fr) minmax(440px, 7fr);
+      grid-template-columns: minmax(360px, 5fr) minmax(460px, 7fr);
       gap: 24px;
       align-items: start;
     }
-    @media (max-width: 1020px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1040px) { .main-grid { grid-template-columns: 1fr; } }
 
     .panel {
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
       border-top: 4px solid var(--accent-indigo);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 20px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--shadow-sm);
       margin-bottom: 18px;
     }
     .panel:last-child { margin-bottom: 0; }
 
-    .theme-blue { border-top-color: var(--accent-blue); background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 38%); }
-    .theme-violet { border-top-color: var(--accent-violet); background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 38%); }
-    .theme-rose { border-top-color: var(--accent-rose); background: linear-gradient(180deg, #fff1f2 0%, #ffffff 38%); }
-    .theme-emerald { border-top-color: var(--accent-emerald); background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 38%); }
-    .theme-amber { border-top-color: var(--accent-amber); background: linear-gradient(180deg, #fffbeb 0%, #ffffff 38%); }
-    .theme-indigo { border-top-color: var(--accent-indigo); background: linear-gradient(180deg, #eef2ff 0%, #ffffff 38%); }
+    .theme-blue { border-top-color: var(--accent-blue); background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 34%); }
+    .theme-violet { border-top-color: var(--accent-violet); background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 34%); }
+    .theme-rose { border-top-color: var(--accent-rose); background: linear-gradient(180deg, #fff1f2 0%, #ffffff 34%); }
+    .theme-emerald { border-top-color: var(--accent-emerald); background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 34%); }
+    .theme-amber { border-top-color: var(--accent-amber); background: linear-gradient(180deg, #fffbeb 0%, #ffffff 34%); }
+    .theme-indigo { border-top-color: var(--accent-indigo); background: linear-gradient(180deg, #eef2ff 0%, #ffffff 34%); }
 
     .kicker {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.04em; color: var(--accent-indigo);
-      border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--accent-indigo);
+      border-bottom: 1px solid #f1f5f9; padding-bottom: 7px; margin-bottom: 8px;
     }
-    h2 { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: var(--text-main); }
+    h2 { margin: 2px 0 0; font-size: 17px; font-weight: 800; color: var(--text-main); letter-spacing: -0.015em; }
     h3 {
-      margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--text-main);
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 10px; font-size: 14.5px; font-weight: 800; color: var(--text-main);
       border-left: 4px solid var(--accent-indigo); padding-left: 10px;
     }
     .theme-blue h3 { border-left-color: var(--accent-blue); }
@@ -147,8 +186,9 @@
 
     label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; color: #334155; }
     input[type="text"], input[type="number"], select, textarea {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
+      width: 100%; border: 1px solid var(--border-strong); border-radius: 10px;
       padding: 8px 11px; font-family: inherit; font-size: 12px; color: var(--text-main); background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--accent-indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
@@ -159,106 +199,126 @@
     .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
 
+    .mode-selector-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+    }
+    @media (max-width: 560px) { .mode-selector-grid { grid-template-columns: 1fr; } }
+    .mode-pill-card {
+      border: 1.5px solid var(--border-soft); border-radius: 12px; padding: 9px 11px;
+      background: #ffffff; cursor: pointer; display: flex; align-items: flex-start; gap: 9px;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mode-pill-card.active {
+      border-color: var(--accent-indigo); background: #eef2ff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.12);
+    }
+    .mode-pill-title { font-weight: 700; font-size: 12px; color: #0f172a; }
+    .mode-pill-desc { font-size: 10.5px; color: #475569; margin-top: 1px; }
+
     .check-card {
       display: flex; align-items: center; gap: 8px; padding: 8px 10px;
       border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; font-size: 12px;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
+    .check-card:hover { border-color: #cbd5e1; background: #f1f5f9; }
+
     .check-highlight {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-      border: 1px solid #fecdd3; border-radius: 10px; background: #fff1f2;
+      border: 1px solid #fecdd3; border-radius: 12px; background: #fff1f2;
       color: #881337; font-weight: 600; cursor: pointer; font-size: 12px; margin-bottom: 12px;
     }
 
     .form-tabs {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-      background: #f1f5f9; padding: 5px; border-radius: 12px; margin-bottom: 14px;
+      background: #e2e8f0; padding: 5px; border-radius: 13px; margin-bottom: 14px;
     }
     @media (max-width: 600px) { .form-tabs { grid-template-columns: repeat(2, 1fr); } }
     .form-tab-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       border: 0; background: transparent; color: #475569; font-weight: 700;
-      font-size: 11.5px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
+      font-size: 11.5px; padding: 8px 8px; border-radius: 9px; cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .form-tab-btn.active {
-      background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      background: #ffffff; color: #0f172a; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .sub-box {
       border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
-      padding: 12px; margin-bottom: 12px;
+      padding: 13px; margin-bottom: 12px;
     }
     .sub-violet { border-color: #ddd6fe; background: #f5f3ff; }
     .sub-rose { border-color: #fecdd3; background: #fff1f2; }
     .sub-blue { border-color: #bae6fd; background: #f0f9ff; }
+    .sub-emerald { border-color: #a7f3d0; background: #ecfdf5; }
     .sub-guide { border-color: #c7d2fe; background: #eef2ff; }
 
     .step-badge {
-      display: inline-block; background: #4f46e5; color: #fff;
-      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 5px; background: #4f46e5; color: #fff;
+      font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
       margin-bottom: 6px;
     }
     .step-item {
       background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 9px 10px; margin-top: 8px;
+      padding: 9px 11px; margin-top: 8px;
     }
     .step-item-head {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
       margin-bottom: 5px;
     }
-    .step-help {
-      font-size: 11px; color: #475569; margin-bottom: 6px; line-height: 1.4;
-    }
+    .step-help { font-size: 11px; color: #475569; margin-bottom: 6px; line-height: 1.4; }
 
     .agent-card, .mod-stack-card {
-      border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff;
-      padding: 10px; margin-top: 8px;
+      border: 1px solid #cbd5e1; border-radius: 11px; background: #ffffff;
+      padding: 11px; margin-top: 8px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
     }
 
     .interactive-nav {
       display: flex; flex-wrap: wrap; gap: 6px;
-      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 10px; margin-bottom: 16px; position: sticky; top: 64px; z-index: 15;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0; border-radius: 13px;
+      padding: 10px; margin-bottom: 16px; position: sticky; top: 66px; z-index: 15;
+      box-shadow: var(--shadow-sm);
     }
     .pill-nav {
+      display: inline-flex; align-items: center; gap: 5px;
       border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
-      border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .pill-nav.active, .pill-nav:hover { background: #0f172a; color: #ffffff; border-color: #0f172a; }
-    .pill-blue.active { background: var(--accent-blue); border-color: var(--accent-blue); }
-    .pill-violet.active { background: var(--accent-violet); border-color: var(--accent-violet); }
-    .pill-rose.active { background: var(--accent-rose); border-color: var(--accent-rose); }
-    .pill-amber.active { background: var(--accent-amber); border-color: var(--accent-amber); }
-    .pill-emerald.active { background: var(--accent-emerald); border-color: var(--accent-emerald); }
+    .pill-blue.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+    .pill-violet.active { background: var(--accent-violet); border-color: var(--accent-violet); color: #fff; }
+    .pill-rose.active { background: var(--accent-rose); border-color: var(--accent-rose); color: #fff; }
+    .pill-amber.active { background: var(--accent-amber); border-color: var(--accent-amber); color: #fff; }
+    .pill-emerald.active { background: var(--accent-emerald); border-color: var(--accent-emerald); color: #fff; }
 
     .error-box {
       margin-top: 12px; padding: 12px; border-radius: 10px;
       background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 12px;
     }
-    .empty-box, .loading-box { text-align: center; padding: 36px 20px; color: var(--text-muted); }
+    .empty-box, .loading-box { text-align: center; padding: 38px 20px; color: var(--text-muted); }
     .loading-box { font-weight: 600; color: var(--text-main); }
 
     .mermaid-wrap {
-      overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;
+      overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 11px;
       padding: 14px; background: #ffffff; margin-bottom: 8px;
     }
     .visual-gen-img {
       display: block; width: 100%; max-height: 440px; object-fit: contain;
-      border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;
+      border: 1px solid #e2e8f0; border-radius: 11px; background: #ffffff;
       padding: 8px; margin-bottom: 8px;
     }
-    .diagram-actions {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
-    }
-    .white-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .diagram-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .white-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 12px; margin-top: 10px; }
 
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
     .badge-indigo { background: var(--accent-indigo); }
     .badge-emerald { background: var(--accent-emerald); }
     .badge-rose { background: var(--accent-rose); }
     .badge-blue { background: var(--accent-blue); }
 
     .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
     th { background: #f8fafc; color: #334155; border-bottom: 1px solid #cbd5e1; padding: 9px 10px; font-weight: 700; }
     td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; vertical-align: top; }
@@ -270,21 +330,21 @@
 
     .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; }
     @media (max-width: 700px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
+    .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 10px; }
     .kpi-label { font-size: 11px; color: #64748b; }
-    .kpi-val { font-weight: 800; margin-top: 2px; color: var(--text-main); }
+    .kpi-val { font-weight: 800; margin-top: 2px; color: var(--text-main); font-size: 13.5px; }
 
     .input-sm { width: 82px !important; padding: 4px 6px !important; text-align: right; }
 
     .tutor-drawer {
       position: fixed; right: 20px; bottom: 20px; width: 390px; max-width: calc(100vw - 40px);
       max-height: 78vh; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1;
-      border-radius: 14px; padding: 16px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16); z-index: 40;
+      border-radius: 16px; padding: 16px; box-shadow: var(--shadow-md); z-index: 40;
     }
     .tutor-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .tutor-chip {
       background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1;
-      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .tutor-chip:hover { background: #e2e8f0; }
 
@@ -293,9 +353,7 @@
       padding: 12px; margin-top: 12px; text-align: center;
     }
 
-    details.ml-details summary {
-      cursor: pointer; font-weight: 700; font-size: 12px; color: #334155;
-    }
+    details.ml-details summary { cursor: pointer; font-weight: 700; font-size: 12px; color: #334155; }
     details.ml-details pre {
       margin: 8px 0 0; padding: 10px; background: #0f172a; color: #e2e8f0;
       border-radius: 8px; overflow-x: auto; font-size: 11px;
@@ -313,13 +371,27 @@
         </div>
       </div>
       <div class="nav-actions">
-        <button type="button" onclick="abrirTutorArea('General')" class="btn btn-light">Tutor Dimensionamiento</button>
-        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">Master Admin</a>
-        <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">Admin Equipo</a>
-        <button id="btnGuardarEdicion" onclick="guardarEdicionConsulta()" class="btn btn-light hidden">Guardar Cambios</button>
-        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">Descargar .DOCX</button>
-        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">Descargar .PDF</button>
-        <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
+        <button type="button" onclick="abrirTutorArea('General')" class="btn btn-light">
+          <i data-lucide="sparkles" class="ico"></i> Tutor Dimensionamiento
+        </button>
+        <a id="linkSuperAdmin" href="/super-admin" class="btn btn-light hidden">
+          <i data-lucide="shield-check" class="ico"></i> Master Admin
+        </a>
+        <a id="linkAdminCliente" href="/admin-cliente" class="btn btn-light hidden">
+          <i data-lucide="users" class="ico"></i> Admin Equipo
+        </a>
+        <button id="btnGuardarEdicion" onclick="guardarEdicionConsulta()" class="btn btn-light hidden">
+          <i data-lucide="save" class="ico"></i> Guardar Cambios
+        </button>
+        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">
+          <i data-lucide="file-text" class="ico"></i> Descargar .DOCX
+        </button>
+        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">
+          <i data-lucide="file-down" class="ico"></i> Descargar .PDF
+        </button>
+        <a href="/auth/logout" class="btn btn-rose">
+          <i data-lucide="log-out" class="ico"></i> Cerrar sesión
+        </a>
       </div>
     </div>
   </header>
@@ -327,7 +399,9 @@
   <main class="main-grid">
     <section class="panel theme-indigo">
       <div class="form-group">
-        <div class="kicker">Estudio Guiado · ISO 27001 / 27035 / 20000 / 42001 / NIST CSF / PTES</div>
+        <div class="kicker">
+          <i data-lucide="layers" class="ico"></i> Estudio Guiado · ISO 27001 / 27035 / 20000 / 42001 / NIST CSF / PTES
+        </div>
         <h2>Configuración de Consultoría</h2>
       </div>
 
@@ -354,17 +428,35 @@
           </div>
         </div>
 
+        <label class="field-label">Modalidad Ejecutiva del Proyecto</label>
+        <div class="mode-selector-grid" id="selectorTarjetasModalidad">
+          <div class="mode-pill-card active" data-mod-val="Greenfield (1.0x)" onclick="seleccionarModalidadTarjeta('Greenfield (1.0x)')">
+            <i data-lucide="rocket" class="ico ico-lg" style="color:#4f46e5;margin-top:2px;"></i>
+            <div>
+              <div class="mode-pill-title">Greenfield · Desde cero (1.0x)</div>
+              <div class="mode-pill-desc">Despliegue nuevo sin reemplazo legado</div>
+            </div>
+          </div>
+          <div class="mode-pill-card" data-mod-val="Migración / Reemplazo (1.35x)" onclick="seleccionarModalidadTarjeta('Migración / Reemplazo (1.35x)')">
+            <i data-lucide="refresh-cw" class="ico ico-lg" style="color:#0284c7;margin-top:2px;"></i>
+            <div>
+              <div class="mode-pill-title">Migración / Reemplazo (1.35x)</div>
+              <div class="mode-pill-desc">Transición, coexistencia y corte controlado</div>
+            </div>
+          </div>
+        </div>
+
         <div class="row-2">
           <div>
-            <label class="field-label" for="modalidad_proyecto">Modalidad del Proyecto</label>
-            <select id="modalidad_proyecto">
+            <label class="field-label" for="modalidad_proyecto">Modalidad (Selector)</label>
+            <select id="modalidad_proyecto" onchange="sincronizarTarjetaModalidad()">
               <option value="Greenfield (1.0x)" selected>Greenfield · Desde cero (1.0x)</option>
               <option value="Migración / Reemplazo (1.35x)">Migración / Reemplazo (1.35x)</option>
             </select>
           </div>
           <div>
             <label class="field-label" for="modulo_principal">Módulo Principal</label>
-            <select id="modulo_principal" onchange="renderizarParametrosPorModulo()">
+            <select id="modulo_principal" onchange="renderizarParametrosPorModulo(); cargarPoliticaCalibracionDashboard();">
               <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
               <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
               <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
@@ -376,15 +468,23 @@
         </div>
 
         <div class="form-tabs" role="tablist">
-          <button type="button" class="form-tab-btn active" data-form-tab="tab-asistente" onclick="cambiarTabFormulario('tab-asistente', this)">1. Asistente</button>
-          <button type="button" class="form-tab-btn" data-form-tab="tab-ia-ml" onclick="cambiarTabFormulario('tab-ia-ml', this)">2. IA / ML</button>
-          <button type="button" class="form-tab-btn" data-form-tab="tab-ciber-rfp" onclick="cambiarTabFormulario('tab-ciber-rfp', this)">3. Ciber / RFP</button>
-          <button type="button" class="form-tab-btn" data-form-tab="tab-presets" onclick="cambiarTabFormulario('tab-presets', this)">4. Presets</button>
+          <button type="button" class="form-tab-btn active" data-form-tab="tab-asistente" onclick="cambiarTabFormulario('tab-asistente', this)">
+            <i data-lucide="compass" class="ico"></i> 1. Asistente
+          </button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-ia-ml" onclick="cambiarTabFormulario('tab-ia-ml', this)">
+            <i data-lucide="bot" class="ico"></i> 2. IA / ML
+          </button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-ciber-rfp" onclick="cambiarTabFormulario('tab-ciber-rfp', this)">
+            <i data-lucide="shield" class="ico"></i> 3. Ciber / RFP
+          </button>
+          <button type="button" class="form-tab-btn" data-form-tab="tab-presets" onclick="cambiarTabFormulario('tab-presets', this)">
+            <i data-lucide="sliders" class="ico"></i> 4. Presets
+          </button>
         </div>
 
         <div id="tab-asistente" class="form-tab-pane">
           <div id="asistenteGuiadoBox" class="sub-box sub-guide">
-            <span class="step-badge">PASO 1 · Tipo de Proyecto</span>
+            <span class="step-badge"><i data-lucide="check-circle-2" class="ico"></i> PASO 1 · Tipo de Proyecto</span>
             <div class="font-bold" style="margin-bottom:6px;">¿Qué tipo de proyecto o consultoría estructurarás hoy?</div>
             <select id="paso1_modulo" onchange="seleccionarPaso1Modulo()">
               <option value="Módulo 1: IA & Plataformas Agénticas">[Módulo 1: IA & Plataformas Agénticas]</option>
@@ -395,14 +495,18 @@
             </select>
 
             <div id="paso2Box" style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;">
-              <span class="step-badge" style="background:#0284c7;">PASO 2 · Guion Dinámico por Tipo de Proyecto</span>
+              <span class="step-badge" style="background:#0284c7;"><i data-lucide="list-checks" class="ico"></i> PASO 2 · Guion Dinámico por Tipo de Proyecto</span>
               <div style="font-size:11.5px;color:#334155;margin-bottom:6px;">
                 Responde únicamente los puntos de este módulo. Puedes escribir o hacer clic en <b>No aplica</b> en cualquier punto que no necesites.
               </div>
               <div id="paso2CamposDinamicos"></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-                <button type="button" class="btn btn-blue" onclick="aplicarPaso2AFormulario()">Sincronizar al Formulario</button>
-                <button type="button" class="btn btn-emerald" onclick="aplicarYGenerarDesdePaso2()">Aplicar y Generar Informe</button>
+                <button type="button" class="btn btn-blue" onclick="aplicarPaso2AFormulario()">
+                  <i data-lucide="refresh-ccw" class="ico"></i> Sincronizar al Formulario
+                </button>
+                <button type="button" class="btn btn-emerald" onclick="aplicarYGenerarDesdePaso2()">
+                  <i data-lucide="zap" class="ico"></i> Aplicar y Generar Informe
+                </button>
               </div>
             </div>
           </div>
@@ -416,6 +520,41 @@
               <label class="field-label" for="horizonte_meses">Horizonte (Meses)</label>
               <input id="horizonte_meses" type="number" min="1" max="60" value="12" />
             </div>
+          </div>
+
+          <div id="bloqueCalibracionMargen" class="sub-box sub-emerald">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="font-bold" style="display:inline-flex;align-items:center;gap:6px;color:#065f46;">
+                <i data-lucide="percent" class="ico"></i> Margen y Calibración Persistente por Organización
+              </span>
+              <span id="infoCalibracionML" style="font-size:11px;color:#334155;">
+                Sugerido: <strong id="lblMargenSugerido">15%</strong> · Factor ML: <strong id="lblFactorML">1.0000x</strong> (<span id="lblMuestrasML">0</span> muestras)
+              </span>
+            </div>
+
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="margen_aplicado_pct">Margen Aplicado en Consulta (%)</label>
+                <input id="margen_aplicado_pct" type="number" min="0" max="200" step="0.5" value="15" />
+              </div>
+              <div>
+                <label class="field-label" for="margen_sugerido_politica_pct">Margen Sugerido Política (%)</label>
+                <input id="margen_sugerido_politica_pct" type="number" min="0" max="100" step="1" value="15" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-soft" onclick="restaurarMargenSugerido()">
+                <i data-lucide="rotate-ccw" class="ico"></i> Usar sugerido
+              </button>
+              <button type="button" id="btnGuardarPoliticaMargen" class="btn btn-indigo hidden" onclick="guardarPoliticaMargenTenant(false)">
+                <i data-lucide="bookmark-check" class="ico"></i> Guardar política
+              </button>
+              <button type="button" id="btnResetCalibracionML" class="btn-remove hidden" onclick="guardarPoliticaMargenTenant(true)">
+                <i data-lucide="trash-2" class="ico"></i> Reiniciar ML
+              </button>
+            </div>
+            <div id="estadoCalibracionMargen" style="margin-top:6px;font-size:11.5px;font-weight:600;color:#059669;display:none;"></div>
           </div>
 
           <div class="form-group">
@@ -480,7 +619,9 @@
           <div class="sub-box sub-violet">
             <div class="flex-between" style="margin-bottom:8px;">
               <span class="font-bold">Machine Learning y MLOps (Parámetros del Caso)</span>
-              <button type="button" class="btn-add" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">Tutor ML</button>
+              <button type="button" class="btn-add" onclick="abrirTutorArea('Modelos IA, ML y MLOps')">
+                <i data-lucide="sparkles" class="ico"></i> Tutor ML
+              </button>
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
@@ -525,7 +666,9 @@
           <div class="sub-box">
             <div class="flex-between" style="margin-bottom:4px;">
               <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
-              <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">+ Agregar Agente</button>
+              <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">
+                <i data-lucide="plus" class="ico"></i> Agregar Agente
+              </button>
             </div>
             <div id="listaAgentesIA"></div>
           </div>
@@ -556,7 +699,9 @@
           <div class="sub-box sub-rose">
             <div class="flex-between" style="margin-bottom:8px;">
               <span class="font-bold">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</span>
-              <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">Tutor Ciber</button>
+              <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">
+                <i data-lucide="sparkles" class="ico"></i> Tutor Ciber
+              </button>
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
@@ -632,7 +777,7 @@
 
         <div id="tab-presets" class="form-tab-pane hidden">
           <div class="sub-box sub-guide">
-            <span class="step-badge">MÓDULO PRESETS · Vía Orientativa (Sin Especialista)</span>
+            <span class="step-badge"><i data-lucide="sparkles" class="ico"></i> MÓDULO PRESETS · Vía Orientativa (Sin Especialista)</span>
             <div class="font-bold" style="margin-bottom:6px;">
               ¿No cuentas con especialistas internos en nube, ciberseguridad, datos o IA?
             </div>
@@ -662,7 +807,7 @@
         </div>
 
         <button id="btnGenerar" type="submit" class="btn-primary-lg" style="margin-top:4px;">
-          Generar Propuesta Ejecutiva Interactiva
+          <i data-lucide="wand-2" class="ico ico-lg"></i> Generar Propuesta Ejecutiva Interactiva
         </button>
       </form>
 
@@ -681,21 +826,25 @@
     <section>
       <div id="historialConsultasBox" class="panel theme-indigo" style="margin-bottom:18px;">
         <div class="flex-between" style="margin-bottom:6px;">
-          <div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <i data-lucide="folder-open" class="ico" style="color:#4f46e5;"></i>
             <span class="font-bold">Consultas Guardadas por Cliente</span>
-            <span id="lblCuotaInformes" style="margin-left:8px;font-size:11px;color:#475569;"></span>
+            <span id="lblCuotaInformes" style="font-size:11px;color:#475569;"></span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <select id="filtroClienteHistorial" onchange="cargarConsultasGuardadas()" style="width:auto;padding:4px 8px;font-size:11px;">
+            <select id="filtroClienteHistorial" onchange="cargarConsultasGuardadas()" style="width:auto;padding:5px 9px;font-size:11.5px;">
               <option value="">Todos los clientes</option>
             </select>
-            <button type="button" class="btn-add" onclick="cargarConsultasGuardadas()">Actualizar</button>
+            <button type="button" class="btn-add" onclick="cargarConsultasGuardadas()">
+              <i data-lucide="refresh-cw" class="ico"></i> Actualizar
+            </button>
           </div>
         </div>
         <div id="listaConsultasGuardadas" style="font-size:12px;color:#475569;">Cargando historial...</div>
       </div>
 
       <div id="vacioBox" class="panel empty-box">
+        <div style="margin-bottom:8px;color:#4f46e5;"><i data-lucide="layout-dashboard" class="ico ico-lg"></i></div>
         Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para obtener el informe, los diagramas Mermaid y los prompts listos para generar imagen.
       </div>
 
@@ -714,7 +863,9 @@
         </div>
 
         <div id="sec-arq" class="panel theme-blue seccion-bloque">
-          <div class="kicker" style="color:var(--accent-blue);">Resumen Ejecutivo, Arquitectura y Estudio de Imágenes</div>
+          <div class="kicker" style="color:var(--accent-blue);">
+            <i data-lucide="cpu" class="ico"></i> Resumen Ejecutivo, Arquitectura y Estudio de Imágenes
+          </div>
           <div class="form-group">
             <label class="field-label" for="edit_titulo">Título del Informe</label>
             <input id="edit_titulo" type="text" class="font-bold" />
@@ -793,7 +944,7 @@
         </div>
 
         <div id="sec-dim" class="panel theme-violet seccion-bloque">
-          <h3>Dimensionamiento Estructurado y Machine Learning / MLOps</h3>
+          <h3><i data-lucide="activity" class="ico"></i> Dimensionamiento Estructurado y Machine Learning / MLOps</h3>
           <p id="dim_resumen" class="font-semibold"></p>
           <div class="table-wrap">
             <table>
@@ -826,7 +977,7 @@
 
         <div id="sec-ciber" class="panel theme-rose seccion-bloque">
           <div class="flex-between">
-            <h3>Ciberseguridad Zero-Trust, Pentesting / CSIRT y Red / Blue / Purple Teams</h3>
+            <h3><i data-lucide="shield-alert" class="ico"></i> Ciberseguridad Zero-Trust, Pentesting / CSIRT y Red / Blue / Purple Teams</h3>
             <span class="badge badge-rose">ISO 27001 · 27035 · PTES</span>
           </div>
           <div class="form-group">
@@ -850,7 +1001,7 @@
         </div>
 
         <div id="sec-nubes" class="panel theme-amber seccion-bloque">
-          <h3>Comparativa Multi-Cloud, Migración/DRP y TDR</h3>
+          <h3><i data-lucide="cloud" class="ico"></i> Comparativa Multi-Cloud, Migración/DRP y TDR</h3>
           <div class="table-wrap">
             <table>
               <thead>
@@ -871,10 +1022,10 @@
 
         <div id="sec-fin" class="panel theme-emerald seccion-bloque">
           <div class="flex-between">
-            <h3>Desglose Financiero (3 Rubros) y TCO Base / Blindado (+15%)</h3>
+            <h3><i data-lucide="wallet" class="ico"></i> Desglose Financiero (3 Rubros) y TCO Base / Con Margen</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               <span id="lblTcoTotal" class="badge badge-indigo">$0.00 USD</span>
-              <span id="lblTcoBlindado" class="badge badge-emerald">Blindado: $0.00 USD</span>
+              <span id="lblTcoBlindado" class="badge badge-emerald">Con margen: $0.00 USD</span>
             </div>
           </div>
 
@@ -890,7 +1041,7 @@
               <div id="lblConsumoBaseMes" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Consumo Blindado (+15%)/Mes</div>
+              <div class="kpi-label">Consumo c/ Margen / Mes</div>
               <div id="lblConsumoBlindadoMes" class="kpi-val">$0.00</div>
             </div>
             <div class="kpi-card">
@@ -972,138 +1123,51 @@
     var sugerenciasTutorActuales = [];
     var clientesConocidosHistorial = [];
 
+    var calibracionActual = {
+      margen_sugerido_pct: 15,
+      margen_activo_pct: 15,
+      factor_aprendido: 1.0,
+      muestras_calibracion: 0
+    };
+
     var PREGUNTAS_PASO2_POR_MODULO = {
       "Módulo 1: IA & Plataformas Agénticas": [
-        {
-          key: "caso_uso",
-          label: "1. Caso de uso principal",
-          help: "¿Qué problema resolverán los agentes (atención al cliente, automatización interna, análisis documental/RAG, ventas, soporte técnico)?",
-          placeholder: "Ej. Atención interna, análisis documental RAG o automatización"
-        },
-        {
-          key: "ecosistema_ia",
-          label: "2. Ecosistema y Modelos",
-          help: "¿Se usará Gemini Enterprise / Vertex AI Agent Builder, orquestación multi-modelo o una plataforma agéntica independiente?",
-          placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder o multi-modelo"
-        },
-        {
-          key: "consumo_gcp",
-          label: "3. Consumo de GCP",
-          help: "¿Este proyecto incluye consumo de infraestructura GCP o No aplica consumo de GCP (ej. licencias fijas, despliegue híbrido/local o plataforma externa)?",
-          placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado"
-        },
-        {
-          key: "volumen_integraciones",
-          label: "4. Volumen e Integraciones",
-          help: "Cantidad estimada de usuarios/interacciones al mes y sistemas con los que se conectará (CRM, ERP, Google Workspace, bases de datos, APIs).",
-          placeholder: "Ej. 150 usuarios, 50,000 interacciones/mes, ERP y APIs"
-        },
-        {
-          key: "comparativa",
-          label: "5. Comparativa",
-          help: "¿Reemplaza alguna solución o bot actual, o No aplica?",
-          placeholder: "Ej. Reemplaza bot actual o No aplica"
-        }
+        { key: "caso_uso", label: "1. Caso de uso principal", help: "¿Qué problema resolverán los agentes (atención al cliente, automatización interna, análisis documental/RAG, ventas, soporte técnico)?", placeholder: "Ej. Atención interna, análisis documental RAG o automatización" },
+        { key: "ecosistema_ia", label: "2. Ecosistema y Modelos", help: "¿Se usará Gemini Enterprise / Vertex AI Agent Builder, orquestación multi-modelo o una plataforma agéntica independiente?", placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder o multi-modelo" },
+        { key: "consumo_gcp", label: "3. Consumo de GCP", help: "¿Este proyecto incluye consumo de infraestructura GCP o No aplica consumo de GCP (ej. licencias fijas, despliegue híbrido/local o plataforma externa)?", placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado" },
+        { key: "volumen_integraciones", label: "4. Volumen e Integraciones", help: "Cantidad estimada de usuarios/interacciones al mes y sistemas con los que se conectará (CRM, ERP, Google Workspace, bases de datos, APIs).", placeholder: "Ej. 150 usuarios, 50,000 interacciones/mes, ERP y APIs" },
+        { key: "comparativa", label: "5. Comparativa", help: "¿Reemplaza alguna solución o bot actual, o No aplica?", placeholder: "Ej. Reemplaza bot actual o No aplica" }
       ],
       "Módulo 2: Infraestructura Cloud & DR": [
-        {
-          key: "nube_destino",
-          label: "1. Nube destino",
-          help: "¿El diseño se realizará sobre Google Cloud, AWS o Azure?",
-          placeholder: "Ej. Google Cloud / AWS / Azure"
-        },
-        {
-          key: "cargas_trabajo",
-          label: "2. Cargas de trabajo",
-          help: "Cantidad y tipo de servidores/VMs, bases de datos, almacenamiento (TB) y aplicaciones críticas a alojar o migrar.",
-          placeholder: "Ej. 25 VMs/contenedores, DB SQL, 2.5 TB y apps críticas"
-        },
-        {
-          key: "conectividad_red",
-          label: "3. Conectividad y Red",
-          help: "¿Requiere enlace dedicado (Interconnect / Direct Connect / ExpressRoute), VPN Site-to-Site o acceso Zero Trust?",
-          placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust"
-        },
-        {
-          key: "sitio_alterno_dr",
-          label: "4. Sitio Alterno / Disaster Recovery (DR)",
-          help: "¿Requiere Sitio Alterno o DR? Si aplica, indica RPO (pérdida máxima de datos tolerable) y RTO (tiempo máximo de recuperación), o responde No aplica.",
-          placeholder: "Ej. RPO 15 min, RTO 2h o No aplica"
-        },
-        {
-          key: "comparativa_origen",
-          label: "5. Comparativa / Origen",
-          help: "¿Viene de On-Premise o de otra nube (ej. comparar AWS vs. GCP), o No aplica?",
-          placeholder: "Ej. Viene de On-Premise / Comparar AWS vs. GCP o No aplica"
-        }
+        { key: "nube_destino", label: "1. Nube destino", help: "¿El diseño se realizará sobre Google Cloud, AWS o Azure?", placeholder: "Ej. Google Cloud / AWS / Azure" },
+        { key: "cargas_trabajo", label: "2. Cargas de trabajo", help: "Cantidad y tipo de servidores/VMs, bases de datos, almacenamiento (TB) y aplicaciones críticas a alojar o migrar.", placeholder: "Ej. 25 VMs/contenedores, DB SQL, 2.5 TB y apps críticas" },
+        { key: "conectividad_red", label: "3. Conectividad y Red", help: "¿Requiere enlace dedicado (Interconnect / Direct Connect / ExpressRoute), VPN Site-to-Site o acceso Zero Trust?", placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust" },
+        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / Disaster Recovery (DR)", help: "¿Requiere Sitio Alterno o DR? Si aplica, indica RPO (pérdida máxima de datos tolerable) y RTO (tiempo máximo de recuperación), o responde No aplica.", placeholder: "Ej. RPO 15 min, RTO 2h o No aplica" },
+        { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Viene de On-Premise o de otra nube (ej. comparar AWS vs. GCP), o No aplica?", placeholder: "Ej. Viene de On-Premise / Comparar AWS vs. GCP o No aplica" }
       ],
       "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
-        {
-          key: "soluciones_portafolio",
-          label: "1. Solución(es) de nuestro portafolio a posicionar",
-          help: "Portafolio exclusivo: Blackpoint Cyber (MDR endpoints/servidores), Google SecOps + Mandiant (SIEM/SOAR/logs GB/día), Wiz (CNAPP nubes/cargas), Chrome Enterprise Premium / Cloud NGFW / Cloud Armor (usuarios/apps web) y MSP360 + Wasabi (servidores/buzones y TB respaldo inmutable).",
-          placeholder: "Ej. Blackpoint Cyber (150 endpoints), Google SecOps + Mandiant (60 GB/día), Wiz (25 cargas), MSP360 + Wasabi (2.5 TB)"
-        },
-        {
-          key: "marca_actual_reemplazar",
-          label: "2. Herramienta actual a reemplazar (Comparativa)",
-          help: "¿Qué marca tiene hoy el cliente (ej. Lumu, Fortinet, Check Point, Veeam, Acronis, antivirus tradicional) o No aplica?",
-          placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam, Acronis o No aplica"
-        },
-        {
-          key: "sitio_alterno_ransomware",
-          label: "3. Sitio Alterno / Recuperación ante Ransomware",
-          help: "¿Se incluirá estrategia de recuperación aislada o No aplica?",
-          placeholder: "Ej. Recuperación aislada inmutable o No aplica"
-        }
+        { key: "soluciones_portafolio", label: "1. Solución(es) de nuestro portafolio a posicionar", help: "Portafolio exclusivo: Blackpoint Cyber (MDR endpoints/servidores), Google SecOps + Mandiant (SIEM/SOAR/logs GB/día), Wiz (CNAPP nubes/cargas), Chrome Enterprise Premium / Cloud NGFW / Cloud Armor (usuarios/apps web) y MSP360 + Wasabi (servidores/buzones y TB respaldo inmutable).", placeholder: "Ej. Blackpoint Cyber (150 endpoints), Google SecOps + Mandiant (60 GB/día), Wiz (25 cargas), MSP360 + Wasabi (2.5 TB)" },
+        { key: "marca_actual_reemplazar", label: "2. Herramienta actual a reemplazar (Comparativa)", help: "¿Qué marca tiene hoy el cliente (ej. Lumu, Fortinet, Check Point, Veeam, Acronis, antivirus tradicional) o No aplica?", placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam, Acronis o No aplica" },
+        { key: "sitio_alterno_ransomware", label: "3. Sitio Alterno / Recuperación ante Ransomware", help: "¿Se incluirá estrategia de recuperación aislada o No aplica?", placeholder: "Ej. Recuperación aislada inmutable o No aplica" }
       ],
       "Módulo 4: Migración a Google Workspace": [
-        {
-          key: "entorno_origen",
-          label: "1. Entorno de origen",
-          help: "¿Desde qué plataforma migra el cliente (Microsoft 365, Exchange On-Premise, Zimbra, Zoho u otro)?",
-          placeholder: "Ej. Microsoft 365 / Exchange On-Premise / Zimbra / Zoho"
-        },
-        {
-          key: "usuarios_licenciamiento",
-          label: "2. Cantidad de usuarios y Licenciamiento",
-          help: "Total de buzones/usuarios y edición de Google Workspace objetivo (Business Starter, Standard, Plus, Enterprise o complementos como Gemini / Vault).",
-          placeholder: "Ej. 150 usuarios · Business Standard / Enterprise + Gemini"
-        },
-        {
-          key: "volumen_datos",
-          label: "3. Volumen de datos",
-          help: "Tamaño promedio de buzones y cantidad de Terabytes en OneDrive / SharePoint / archivos compartidos a migrar.",
-          placeholder: "Ej. Buzones ~20 GB promedio y 2.5 TB en Drive/SharePoint"
-        },
-        {
-          key: "coexistencia_dominios",
-          label: "4. Coexistencia y Dominios",
-          help: "¿Cantidad de dominios y si requiere coexistencia temporal (Dual/Split Delivery) durante el corte, o No aplica?",
-          placeholder: "Ej. 2 dominios con Dual Delivery o No aplica"
-        }
+        { key: "entorno_origen", label: "1. Entorno de origen", help: "¿Desde qué plataforma migra el cliente (Microsoft 365, Exchange On-Premise, Zimbra, Zoho u otro)?", placeholder: "Ej. Microsoft 365 / Exchange On-Premise / Zimbra / Zoho" },
+        { key: "usuarios_licenciamiento", label: "2. Cantidad de usuarios y Licenciamiento", help: "Total de buzones/usuarios y edición de Google Workspace objetivo (Business Starter, Standard, Plus, Enterprise o complementos como Gemini / Vault).", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise + Gemini" },
+        { key: "volumen_datos", label: "3. Volumen de datos", help: "Tamaño promedio de buzones y cantidad de Terabytes en OneDrive / SharePoint / archivos compartidos a migrar.", placeholder: "Ej. Buzones ~20 GB promedio y 2.5 TB en Drive/SharePoint" },
+        { key: "coexistencia_dominios", label: "4. Coexistencia y Dominios", help: "¿Cantidad de dominios y si requiere coexistencia temporal (Dual/Split Delivery) durante el corte, o No aplica?", placeholder: "Ej. 2 dominios con Dual Delivery o No aplica" }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        {
-          key: "modulos_y_objetivo",
-          label: "1. Alcance híbrido, nube/ecosistema y consumo",
-          help: "Indica los módulos combinados, nube o plataforma IA/Workspace y si aplica consumo cloud/GCP o No aplica.",
-          placeholder: "Ej. IA Agéntica + Ciberseguridad + Workspace; sin consumo GCP"
-        },
-        {
-          key: "volumetria_integral",
-          label: "2. Volumetría consolidada (usuarios, logs/GB-día, cargas/VMs, TB)",
-          help: "Resume usuarios, buzones/endpoints, GB/día de logs, cargas/VMs y TB de datos o respaldos (o indica No aplica en lo que no corresponda).",
-          placeholder: "Ej. 150 usuarios, 60 GB/día logs, 25 cargas, 2.5 TB"
-        },
-        {
-          key: "comparativa_y_dr",
-          label: "3. Comparativa / reemplazo y Sitio Alterno o DR",
-          help: "Indica marcas actuales a comparar/reemplazar y si requiere Sitio Alterno/DR o recuperación aislada (o No aplica).",
-          placeholder: "Ej. Comparar vs. Lumu/Veeam; DR: No aplica"
-        }
+        { key: "modulos_y_objetivo", label: "1. Alcance híbrido, nube/ecosistema y consumo", help: "Indica los módulos combinados, nube o plataforma IA/Workspace y si aplica consumo cloud/GCP o No aplica.", placeholder: "Ej. IA Agéntica + Ciberseguridad + Workspace; sin consumo GCP" },
+        { key: "volumetria_integral", label: "2. Volumetría consolidada (usuarios, logs/GB-día, cargas/VMs, TB)", help: "Resume usuarios, buzones/endpoints, GB/día de logs, cargas/VMs y TB de datos o respaldos (o indica No aplica en lo que no corresponda).", placeholder: "Ej. 150 usuarios, 60 GB/día logs, 25 cargas, 2.5 TB" },
+        { key: "comparativa_y_dr", label: "3. Comparativa / reemplazo y Sitio Alterno o DR", help: "Indica marcas actuales a comparar/reemplazar y si requiere Sitio Alterno/DR o recuperación aislada (o No aplica).", placeholder: "Ej. Comparar vs. Lumu/Veeam; DR: No aplica" }
       ]
     };
+
+    function refrescarIconos() {
+      if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+        try { lucide.createIcons(); } catch (e) {}
+      }
+    }
 
     function escaparHtml(str) {
       return String(str == null ? "" : str)
@@ -1112,6 +1176,113 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function seleccionarModalidadTarjeta(valor) {
+      var sel = document.getElementById("modalidad_proyecto");
+      if (sel) sel.value = valor;
+      sincronizarTarjetaModalidad();
+    }
+
+    function sincronizarTarjetaModalidad() {
+      var sel = document.getElementById("modalidad_proyecto");
+      var val = sel ? sel.value : "Greenfield (1.0x)";
+      document.querySelectorAll("#selectorTarjetasModalidad .mode-pill-card").forEach(function (card) {
+        if (card.getAttribute("data-mod-val") === val) card.classList.add("active");
+        else card.classList.remove("active");
+      });
+    }
+
+    function mostrarEstadoCalibracion(texto, esError) {
+      var el = document.getElementById("estadoCalibracionMargen");
+      if (!el) return;
+      el.style.display = "block";
+      el.style.color = esError ? "#991b1b" : "#059669";
+      el.textContent = texto;
+    }
+
+    function pintarCalibracionUI(data) {
+      if (!data) return;
+      calibracionActual.margen_sugerido_pct = Number(data.margen_sugerido_pct != null ? data.margen_sugerido_pct : 15);
+      calibracionActual.margen_activo_pct = Number(data.margen_activo_pct != null ? data.margen_activo_pct : calibracionActual.margen_sugerido_pct);
+      calibracionActual.factor_aprendido = Number(data.factor_aprendido || 1.0);
+      calibracionActual.muestras_calibracion = Number(data.muestras_calibracion || 0);
+
+      var lblSug = document.getElementById("lblMargenSugerido");
+      var lblFac = document.getElementById("lblFactorML");
+      var lblMue = document.getElementById("lblMuestrasML");
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var inpSug = document.getElementById("margen_sugerido_politica_pct");
+
+      if (lblSug) lblSug.textContent = calibracionActual.margen_sugerido_pct + "%";
+      if (lblFac) lblFac.textContent = calibracionActual.factor_aprendido.toFixed(4) + "x";
+      if (lblMue) lblMue.textContent = String(calibracionActual.muestras_calibracion);
+      if (inpAp) inpAp.value = String(calibracionActual.margen_activo_pct);
+      if (inpSug) inpSug.value = String(calibracionActual.margen_sugerido_pct);
+    }
+
+    function restaurarMargenSugerido() {
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      if (inpAp) inpAp.value = String(calibracionActual.margen_sugerido_pct);
+      mostrarEstadoCalibracion("Margen restaurado al sugerido (" + calibracionActual.margen_sugerido_pct + "%).", false);
+    }
+
+    async function cargarPoliticaCalibracionDashboard() {
+      var modSel = document.getElementById("modulo_principal");
+      var mod = encodeURIComponent((modSel && modSel.value) ? modSel.value.trim() : "General");
+      try {
+        var r = await fetch("/api/calibracion/politica?modulo_principal=" + mod, { credentials: "include" });
+        if (!r.ok) return;
+        var data = await r.json();
+        pintarCalibracionUI(data);
+      } catch (e) {}
+    }
+
+    function actualizarControlesPoliticaMargen() {
+      var puedeEditar = Boolean(usuarioSesion && (usuarioSesion.es_master_admin || usuarioSesion.rol === "admin_cliente" || usuarioSesion.rol_efectivo === "admin_cliente"));
+      var btnGuardar = document.getElementById("btnGuardarPoliticaMargen");
+      var btnReset = document.getElementById("btnResetCalibracionML");
+      var inpSug = document.getElementById("margen_sugerido_politica_pct");
+      if (btnGuardar) btnGuardar.classList.toggle("hidden", !puedeEditar);
+      if (btnReset) btnReset.classList.toggle("hidden", !puedeEditar);
+      if (inpSug) inpSug.disabled = !puedeEditar;
+    }
+
+    async function guardarPoliticaMargenTenant(resetAprendizaje) {
+      var modSel = document.getElementById("modulo_principal");
+      var mod = (modSel && modSel.value) ? modSel.value.trim() : "General";
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var inpSug = document.getElementById("margen_sugerido_politica_pct");
+      var sugVal = parseInt(inpSug ? inpSug.value : "15", 10);
+      var actVal = parseInt(inpAp ? inpAp.value : String(sugVal), 10);
+
+      if (isNaN(sugVal) || sugVal < 0 || sugVal > 100 || isNaN(actVal) || actVal < 0 || actVal > 100) {
+        mostrarEstadoCalibracion("Los porcentajes de margen deben estar entre 0% y 100%.", true);
+        return;
+      }
+
+      try {
+        var r = await fetch("/api/calibracion/politica", {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            modulo_principal: mod,
+            margen_sugerido_pct: sugVal,
+            margen_activo_pct: actVal,
+            reset_aprendizaje: Boolean(resetAprendizaje)
+          })
+        });
+        var data = await leerRespuestaJsonSegura(r, "No se pudo guardar la política.");
+        if (!data) return;
+        pintarCalibracionUI(data);
+        mostrarEstadoCalibracion(
+          resetAprendizaje ? "Política guardada y factor ML reiniciado a 1.0000x." : "Política de margen guardada para la organización.",
+          false
+        );
+      } catch (e) {
+        mostrarEstadoCalibracion(e.message, true);
+      }
     }
 
     function obtenerMlState() {
@@ -1125,9 +1296,7 @@
     }
 
     function guardarMlState(st) {
-      try {
-        localStorage.setItem(ML_STATE_STORAGE_KEY, JSON.stringify(st || {}));
-      } catch (e) {}
+      try { localStorage.setItem(ML_STATE_STORAGE_KEY, JSON.stringify(st || {})); } catch (e) {}
       pintarMlStateEnFormulario();
     }
 
@@ -1179,12 +1348,12 @@
         corporativa: { usuarios: 500, inferencias: 200000, endpoints: 600, cloud: 80, logs: 200, retencion: 180, etiqueta: "Preset Base Alta (Supuesto)" }
       }[perfil] || { usuarios: 150, inferencias: 50000, endpoints: 150, cloud: 25, logs: 60, retencion: 90, etiqueta: "Preset Base Media (Supuesto)" };
 
-      if (document.getElementById("usuarios_estimados")) document.getElementById("usuarios_estimados").value = cfg.usuarios;
-      if (document.getElementById("ml_inferencias")) document.getElementById("ml_inferencias").value = cfg.inferencias;
-      if (document.getElementById("cs_endpoints")) document.getElementById("cs_endpoints").value = cfg.endpoints;
-      if (document.getElementById("cs_cloud")) document.getElementById("cs_cloud").value = cfg.cloud;
-      if (document.getElementById("cs_logs_gb")) document.getElementById("cs_logs_gb").value = cfg.logs;
-      if (document.getElementById("cs_retencion")) document.getElementById("cs_retencion").value = cfg.retencion;
+      document.getElementById("usuarios_estimados").value = cfg.usuarios;
+      document.getElementById("ml_inferencias").value = cfg.inferencias;
+      document.getElementById("cs_endpoints").value = cfg.endpoints;
+      document.getElementById("cs_cloud").value = cfg.cloud;
+      document.getElementById("cs_logs_gb").value = cfg.logs;
+      document.getElementById("cs_retencion").value = cfg.retencion;
 
       if (validador && document.getElementById("validador_nombre")) {
         document.getElementById("validador_nombre").value = validador;
@@ -1206,9 +1375,7 @@
     }
 
     function cambiarTabFormulario(tabId, btnEl) {
-      document.querySelectorAll(".form-tab-btn").forEach(function (b) {
-        b.classList.remove("active");
-      });
+      document.querySelectorAll(".form-tab-btn").forEach(function (b) { b.classList.remove("active"); });
       if (btnEl) btnEl.classList.add("active");
       document.querySelectorAll(".form-tab-pane").forEach(function (pane) {
         if (pane.id === tabId) pane.classList.remove("hidden");
@@ -1322,16 +1489,13 @@
       var inyCiber = document.getElementById("inyectar_ciberseguridad");
 
       if (modPrincipal) {
-        if (moduloGuiado.indexOf("Módulo 1") === 0) {
-          modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
-        } else if (moduloGuiado.indexOf("Módulo 2") === 0) {
-          modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
-        } else if (moduloGuiado.indexOf("Módulo 3") === 0) {
+        if (moduloGuiado.indexOf("Módulo 1") === 0) modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
+        else if (moduloGuiado.indexOf("Módulo 2") === 0) modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        else if (moduloGuiado.indexOf("Módulo 3") === 0) {
           modPrincipal.value = "Módulo 5: Ciberseguridad";
           if (inyCiber) inyCiber.checked = true;
-        } else if (moduloGuiado.indexOf("Módulo 4") === 0) {
-          modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
-        } else {
+        } else if (moduloGuiado.indexOf("Módulo 4") === 0) modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        else {
           modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
           if (inyCiber) inyCiber.checked = true;
         }
@@ -1391,9 +1555,7 @@
       }
 
       var ctxEl = document.getElementById("contexto_cliente");
-      if (ctxEl && resumenLineas.length > 1) {
-        ctxEl.value = resumenLineas.join(" · ");
-      }
+      if (ctxEl && resumenLineas.length > 1) ctxEl.value = resumenLineas.join(" · ");
     }
 
     function aplicarYGenerarDesdePaso2() {
@@ -1422,9 +1584,7 @@
         throw new Error("El servidor respondió en formato no JSON (HTTP " + r.status + ").");
       }
 
-      if (!r.ok) {
-        throw new Error((data && data.detail) || mensajePorDefecto || ("Error HTTP " + r.status));
-      }
+      if (!r.ok) throw new Error((data && data.detail) || mensajePorDefecto || ("Error HTTP " + r.status));
       return data;
     }
 
@@ -1437,9 +1597,7 @@
       var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
-      a.href = url;
-      a.download = nombreArchivo;
-      a.click();
+      a.href = url; a.download = nombreArchivo; a.click();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
@@ -1452,8 +1610,7 @@
       var height = Math.max(500, Math.round(rect.height || 700));
 
       var clon = svg.cloneNode(true);
-      clon.setAttribute("width", width);
-      clon.setAttribute("height", height);
+      clon.setAttribute("width", width); clon.setAttribute("height", height);
 
       var serializer = new XMLSerializer();
       var svgStr = serializer.serializeToString(clon);
@@ -1463,8 +1620,7 @@
 
       img.onload = function () {
         var canvas = document.createElement("canvas");
-        canvas.width = width * 2;
-        canvas.height = height * 2;
+        canvas.width = width * 2; canvas.height = height * 2;
         var ctx = canvas.getContext("2d");
         ctx.scale(2, 2);
         ctx.fillStyle = "#ffffff";
@@ -1475,13 +1631,10 @@
           if (!pngBlob) return;
           var pngUrl = URL.createObjectURL(pngBlob);
           var a = document.createElement("a");
-          a.href = pngUrl;
-          a.download = nombreArchivo;
-          a.click();
+          a.href = pngUrl; a.download = nombreArchivo; a.click();
           setTimeout(function () { URL.revokeObjectURL(pngUrl); }, 1000);
         }, "image/png");
       };
-
       img.onerror = function () {
         URL.revokeObjectURL(url);
         alert("No se pudo convertir el diagrama a PNG; descarga el SVG en su lugar.");
@@ -1501,10 +1654,7 @@
         if (arqUrl) { linkArq.href = arqUrl; linkArq.classList.remove("hidden"); }
         else { linkArq.removeAttribute("href"); linkArq.classList.add("hidden"); }
       }
-      if (imgArq && bloqueArq && arqUrl) {
-        imgArq.src = arqUrl;
-        bloqueArq.classList.remove("hidden");
-      }
+      if (imgArq && bloqueArq && arqUrl) { imgArq.src = arqUrl; bloqueArq.classList.remove("hidden"); }
 
       var linkFlujo = document.getElementById("linkDescargarImgFlujo");
       var imgFlujo = document.getElementById("imgFlujoGenerada");
@@ -1513,10 +1663,7 @@
         if (flujoUrl) { linkFlujo.href = flujoUrl; linkFlujo.classList.remove("hidden"); }
         else { linkFlujo.removeAttribute("href"); linkFlujo.classList.add("hidden"); }
       }
-      if (imgFlujo && bloqueFlujo && flujoUrl) {
-        imgFlujo.src = flujoUrl;
-        bloqueFlujo.classList.remove("hidden");
-      }
+      if (imgFlujo && bloqueFlujo && flujoUrl) { imgFlujo.src = flujoUrl; bloqueFlujo.classList.remove("hidden"); }
 
       var elMarcador = document.getElementById("textoMarcadorImgFlujo");
       if (elMarcador) {
@@ -1538,12 +1685,7 @@
             var tipo = escaparHtml((item.tipo || "").toUpperCase());
             var usr = escaparHtml(item.usuario_email || "");
             var hrefSegura = (item.url_descarga && item.url_descarga.indexOf("/api/") === 0) ? escaparHtml(item.url_descarga) : "";
-            return (
-              '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">' +
-                '<b>' + tipo + '</b> · ' + fecha + ' · ' + usr +
-                (hrefSegura ? ' · <a href="' + hrefSegura + '" download>Descargar PNG</a>' : '') +
-              '</div>'
-            );
+            return '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;"><b>' + tipo + '</b> · ' + fecha + ' · ' + usr + (hrefSegura ? ' · <a href="' + hrefSegura + '" download>Descargar PNG</a>' : '') + '</div>';
           }).join("");
           bloqueBit.classList.remove("hidden");
         } else {
@@ -1554,32 +1696,25 @@
     }
 
     async function generarImagenDesdePrompt(tipo, textareaId) {
-      if (!consultaActivaId) {
-        alert("Primero genera o abre una consulta guardada.");
-        return;
-      }
+      if (!consultaActivaId) { alert("Primero genera o abre una consulta guardada."); return; }
       var ta = document.getElementById(textareaId);
       var promptTexto = ta ? ta.value.trim() : "";
       if (!promptTexto) { alert("El prompt está vacío."); return; }
 
       try {
         var r = await fetch("/api/consultoria/consultas/" + consultaActivaId + "/imagen", {
-          method: "POST",
-          credentials: "include",
+          method: "POST", credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ tipo: tipo, prompt_personalizado: promptTexto })
         });
         var data = await leerRespuestaJsonSegura(r, "No se pudo generar la imagen.");
         if (!data) return;
-
         propuestaActual = propuestaActual || {};
         propuestaActual.activos_visuales_patch_v21 = data.activos_visuales_patch_v21 || {};
         propuestaActual.bitacora_imagenes = data.bitacora_imagenes || [];
         actualizarControlesImagenesConsulta();
         alert("Imagen de " + tipo + " generada y guardada en la bitácora.");
-      } catch (err) {
-        alert(err.message);
-      }
+      } catch (err) { alert(err.message); }
     }
 
     function cerrarTutor() {
@@ -1589,26 +1724,26 @@
 
     function recolectarBorradorFormulario() {
       return {
-        usuario_nombre: (document.getElementById("usuario_nombre") && document.getElementById("usuario_nombre").value) || "",
-        usuario_cargo: (document.getElementById("usuario_cargo") && document.getElementById("usuario_cargo").value) || "",
-        modalidad_proyecto: (document.getElementById("modalidad_proyecto") && document.getElementById("modalidad_proyecto").value) || "",
-        cliente_nombre: (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value) || "",
-        modulo_principal: (document.getElementById("modulo_principal") && document.getElementById("modulo_principal").value) || "",
-        forma_conexion_identidad: (document.getElementById("forma_conexion_identidad") && document.getElementById("forma_conexion_identidad").value) || "",
-        nivel_agente_ia: (document.getElementById("nivel_agente_ia") && document.getElementById("nivel_agente_ia").value) || "",
-        modelos_ia_base: (document.getElementById("modelos_ia_base") && document.getElementById("modelos_ia_base").value) || "",
-        modelos_ml_base: (document.getElementById("modelos_ml_base") && document.getElementById("modelos_ml_base").value) || "",
-        lenguajes_frameworks_base: (document.getElementById("lenguajes_frameworks_base") && document.getElementById("lenguajes_frameworks_base").value) || "",
-        usuarios_estimados: (document.getElementById("usuarios_estimados") && document.getElementById("usuarios_estimados").value) || 100,
-        horizonte_meses: (document.getElementById("horizonte_meses") && document.getElementById("horizonte_meses").value) || 12,
-        ml_inferencias: (document.getElementById("ml_inferencias") && document.getElementById("ml_inferencias").value) || 0,
-        cs_endpoints: (document.getElementById("cs_endpoints") && document.getElementById("cs_endpoints").value) || 0,
-        cs_cloud: (document.getElementById("cs_cloud") && document.getElementById("cs_cloud").value) || 0,
-        cs_logs_gb: (document.getElementById("cs_logs_gb") && document.getElementById("cs_logs_gb").value) || 0,
-        cs_retencion: (document.getElementById("cs_retencion") && document.getElementById("cs_retencion").value) || 90,
-        cs_soluciones_evaluar: (document.getElementById("cs_soluciones_evaluar") && document.getElementById("cs_soluciones_evaluar").value) || "",
-        marcas_competencia: (document.getElementById("marcas_competencia") && document.getElementById("marcas_competencia").value) || "",
-        contexto_cliente: (document.getElementById("contexto_cliente") && document.getElementById("contexto_cliente").value) || ""
+        usuario_nombre: document.getElementById("usuario_nombre").value || "",
+        usuario_cargo: document.getElementById("usuario_cargo").value || "",
+        modalidad_proyecto: document.getElementById("modalidad_proyecto").value || "",
+        cliente_nombre: document.getElementById("cliente_nombre").value || "",
+        modulo_principal: document.getElementById("modulo_principal").value || "",
+        forma_conexion_identidad: document.getElementById("forma_conexion_identidad").value || "",
+        nivel_agente_ia: document.getElementById("nivel_agente_ia").value || "",
+        modelos_ia_base: document.getElementById("modelos_ia_base").value || "",
+        modelos_ml_base: document.getElementById("modelos_ml_base").value || "",
+        lenguajes_frameworks_base: document.getElementById("lenguajes_frameworks_base").value || "",
+        usuarios_estimados: document.getElementById("usuarios_estimados").value || 100,
+        horizonte_meses: document.getElementById("horizonte_meses").value || 12,
+        ml_inferencias: document.getElementById("ml_inferencias").value || 0,
+        cs_endpoints: document.getElementById("cs_endpoints").value || 0,
+        cs_cloud: document.getElementById("cs_cloud").value || 0,
+        cs_logs_gb: document.getElementById("cs_logs_gb").value || 0,
+        cs_retencion: document.getElementById("cs_retencion").value || 90,
+        cs_soluciones_evaluar: document.getElementById("cs_soluciones_evaluar").value || "",
+        marcas_competencia: document.getElementById("marcas_competencia").value || "",
+        contexto_cliente: document.getElementById("contexto_cliente").value || ""
       };
     }
 
@@ -1616,10 +1751,7 @@
       sugerenciasTutorActuales.forEach(function (s) {
         if (!s || !s.campo_id) return;
         var campo = document.getElementById(s.campo_id);
-        if (campo) {
-          campo.value = s.valor_sugerido;
-          campo.dispatchEvent(new Event("change"));
-        }
+        if (campo) { campo.value = s.valor_sugerido; campo.dispatchEvent(new Event("change")); }
       });
     }
 
@@ -1628,7 +1760,6 @@
       var estado = document.getElementById("tutorEstado");
       var cont = document.getElementById("tutorContenido");
       if (!drawer || !estado || !cont) return;
-
       drawer.classList.remove("hidden");
       estado.textContent = "Dimensionando: " + area + "...";
       cont.innerHTML = "";
@@ -1636,44 +1767,29 @@
 
       try {
         var r = await fetch("/api/consultoria/tutor", {
-          method: "POST",
-          credentials: "include",
+          method: "POST", credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ area: area, borrador: recolectarBorradorFormulario() })
         });
         var data = await leerRespuestaJsonSegura(r, "No se pudo consultar al tutor.");
         if (!data) return;
-
         var t = data.tutor || {};
         sugerenciasTutorActuales = t.sugerencias_campos || [];
         estado.textContent = "Área: " + (t.area_evaluada || area);
 
-        var pregsHtml = (t.preguntas_clave_dimensionamiento || []).slice(0, 3).map(function (p) {
-          return "<li>" + escaparHtml(p) + "</li>";
-        }).join("");
-
+        var pregsHtml = (t.preguntas_clave_dimensionamiento || []).slice(0, 3).map(function (p) { return "<li>" + escaparHtml(p) + "</li>"; }).join("");
         var sugsHtml = sugerenciasTutorActuales.map(function (s) {
-          return (
-            '<div style="margin-top:6px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">' +
-              '<div class="font-bold">' + escaparHtml(s.campo_id || "") + ': ' + escaparHtml(s.valor_sugerido || "") + '</div>' +
-              '<div style="color:#475569;margin-top:2px;">' + escaparHtml(s.motivo || "") + '</div>' +
-            '</div>'
-          );
+          return '<div style="margin-top:6px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;"><div class="font-bold">' + escaparHtml(s.campo_id || "") + ': ' + escaparHtml(s.valor_sugerido || "") + '</div><div style="color:#475569;margin-top:2px;">' + escaparHtml(s.motivo || "") + '</div></div>';
         }).join("");
+        var btnAplicar = sugerenciasTutorActuales.length > 0 ? '<button type="button" class="btn btn-blue" style="margin-top:8px;" onclick="aplicarSugerenciasTutor()">Aplicar Valores Sugeridos</button>' : "";
 
-        var btnAplicar = sugerenciasTutorActuales.length > 0
-          ? '<button type="button" class="btn btn-blue" style="margin-top:8px;" onclick="aplicarSugerenciasTutor()">Aplicar Valores Sugeridos</button>'
-          : "";
-
-        cont.innerHTML =
-          '<p style="margin-top:0;">' + escaparHtml(t.guia_dimensionamiento || "") + '</p>' +
+        cont.innerHTML = '<p style="margin-top:0;">' + escaparHtml(t.guia_dimensionamiento || "") + '</p>' +
           (pregsHtml ? '<div class="font-bold">Preguntas clave (máx. 3):</div><ul>' + pregsHtml + '</ul>' : '') +
           (sugsHtml ? '<div class="font-bold" style="margin-top:8px;">Valores Recomendados:</div>' + sugsHtml + btnAplicar : '');
       } catch (err) {
         estado.textContent = "Error del tutor";
         var errBox = document.createElement("div");
-        errBox.className = "error-box";
-        errBox.textContent = err.message;
+        errBox.className = "error-box"; errBox.textContent = err.message;
         cont.appendChild(errBox);
       }
     }
@@ -1681,19 +1797,11 @@
     function filtrarSeccion(seccionId, btnEl) {
       document.querySelectorAll("#barraFiltroSecciones .pill-nav").forEach(function (b) { b.classList.remove("active"); });
       if (btnEl) btnEl.classList.add("active");
-
       var bloques = document.querySelectorAll(".seccion-bloque");
-      if (seccionId === "todas") {
-        bloques.forEach(function (el) { el.classList.remove("hidden"); });
-        return;
-      }
+      if (seccionId === "todas") { bloques.forEach(function (el) { el.classList.remove("hidden"); }); return; }
       bloques.forEach(function (el) {
-        if (el.id === seccionId) {
-          el.classList.remove("hidden");
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else {
-          el.classList.add("hidden");
-        }
+        if (el.id === seccionId) { el.classList.remove("hidden"); el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        else el.classList.add("hidden");
       });
     }
 
@@ -1702,17 +1810,14 @@
       var inp = document.getElementById("forma_conexion_personalizada");
       if (!sel || !inp) return;
       if (sel.value === "PERSONALIZADA") { inp.classList.remove("hidden"); inp.focus(); }
-      else { inp.classList.add("hidden"); }
+      else inp.classList.add("hidden");
     }
 
     function obtenerConexionSeleccionada() {
       var sel = document.getElementById("forma_conexion_identidad");
       var inp = document.getElementById("forma_conexion_personalizada");
       if (!sel) return "";
-      if (sel.value === "PERSONALIZADA") {
-        return (inp && inp.value.trim()) || "Conectividad / Identidad personalizada";
-      }
-      return sel.value;
+      return sel.value === "PERSONALIZADA" ? ((inp && inp.value.trim()) || "Conectividad / Identidad personalizada") : sel.value;
     }
 
     function obtenerModulosActivos() {
@@ -1743,18 +1848,9 @@
       var mods = obtenerModulosActivos();
       var cont = document.getElementById("listaParametrosModulo");
       if (!cont) return;
-
       cont.innerHTML = mods.map(function (mod) {
         var prev = valoresModulosGuardados[mod] || { modelos_ia_y_ml: "", lenguajes_frameworks_y_mlops: "" };
-        return (
-          '<div class="mod-stack-card" data-modulo="' + escaparHtml(mod) + '">' +
-            '<div class="font-bold" style="margin-bottom:6px;">' + escaparHtml(mod) + '</div>' +
-            '<div class="row-2" style="margin-bottom:0;">' +
-              '<div><label class="field-label">Modelos IA / ML</label><input type="text" class="ms-modelos" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.modelos_ia_y_ml) + '" /></div>' +
-              '<div><label class="field-label">Lenguajes, Frameworks y MLOps</label><input type="text" class="ms-stack" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.lenguajes_frameworks_y_mlops) + '" /></div>' +
-            '</div>' +
-          '</div>'
-        );
+        return '<div class="mod-stack-card" data-modulo="' + escaparHtml(mod) + '"><div class="font-bold" style="margin-bottom:6px;">' + escaparHtml(mod) + '</div><div class="row-2" style="margin-bottom:0;"><div><label class="field-label">Modelos IA / ML</label><input type="text" class="ms-modelos" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.modelos_ia_y_ml) + '" /></div><div><label class="field-label">Lenguajes, Frameworks y MLOps</label><input type="text" class="ms-stack" placeholder="Heredar base o recomendar" value="' + escaparHtml(prev.lenguajes_frameworks_y_mlops) + '" /></div></div></div>';
       }).join("");
     }
 
@@ -1788,25 +1884,12 @@
       agentesConfig.push(item);
 
       var div = document.createElement("div");
-      div.className = "agent-card";
-      div.id = id;
+      div.className = "agent-card"; div.id = id;
       div.innerHTML =
-        '<div class="flex-between" style="margin-bottom:6px;">' +
-          '<span class="font-bold">Agente #' + contadorAgentes + '</span>' +
-          '<button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button>' +
-        '</div>' +
-        '<div class="row-2" style="margin-bottom:6px;">' +
-          '<div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + escaparHtml(item.nombre_arquetipo) + '" /></div>' +
-          '<div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + escaparHtml(item.disparador) + '" /></div>' +
-        '</div>' +
-        '<div class="row-2" style="margin-bottom:6px;">' +
-          '<div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + escaparHtml(item.modelo_ia_ml_agente) + '" /></div>' +
-          '<div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + escaparHtml(item.stack_agente) + '" /></div>' +
-        '</div>' +
-        '<div class="row-2" style="margin-bottom:0;">' +
-          '<div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + escaparHtml(item.sistemas_conectores) + '" /></div>' +
-          '<div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + escaparHtml(item.nivel_hitl) + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div>' +
-        '</div>';
+        '<div class="flex-between" style="margin-bottom:6px;"><span class="font-bold">Agente #' + contadorAgentes + '</span><button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button></div>' +
+        '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + escaparHtml(item.nombre_arquetipo) + '" /></div><div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + escaparHtml(item.disparador) + '" /></div></div>' +
+        '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + escaparHtml(item.modelo_ia_ml_agente) + '" /></div><div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + escaparHtml(item.stack_agente) + '" /></div></div>' +
+        '<div class="row-2" style="margin-bottom:0;"><div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + escaparHtml(item.sistemas_conectores) + '" /></div><div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + escaparHtml(item.nivel_hitl) + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div></div>';
       cont.appendChild(div);
     }
 
@@ -1837,15 +1920,10 @@
     function actualizarIndicadorCuotaInformes() {
       var lbl = document.getElementById("lblCuotaInformes");
       if (!lbl) return;
-      if (usuarioSesion && usuarioSesion.es_master_admin) {
-        lbl.textContent = "· Rol: master_admin (FULL ACCESS sin cuotas)";
-      } else if (usuarioSesion && usuarioSesion.rol === "admin_cliente") {
-        lbl.textContent = "· Rol: admin_cliente · Organización: hasta 3 usuarios / 60 informes";
-      } else if (usuarioSesion && typeof usuarioSesion.informes_usados === "number" && typeof usuarioSesion.max_informes === "number") {
-        lbl.textContent = "· Rol: tenant_user · Informes: " + usuarioSesion.informes_usados + " de " + usuarioSesion.max_informes;
-      } else {
-        lbl.textContent = "· Rol: tenant_user · Cuota organización: hasta 60 informes";
-      }
+      if (usuarioSesion && usuarioSesion.es_master_admin) lbl.textContent = "· Rol: master_admin (FULL ACCESS sin cuotas)";
+      else if (usuarioSesion && usuarioSesion.rol === "admin_cliente") lbl.textContent = "· Rol: admin_cliente · Organización: hasta 3 usuarios / 60 informes";
+      else if (usuarioSesion && typeof usuarioSesion.informes_usados === "number" && typeof usuarioSesion.max_informes === "number") lbl.textContent = "· Rol: tenant_user · Informes: " + usuarioSesion.informes_usados + " de " + usuarioSesion.max_informes;
+      else lbl.textContent = "· Rol: tenant_user · Cuota organización: hasta 60 informes";
     }
 
     async function cargarSesion() {
@@ -1863,6 +1941,7 @@
           document.getElementById("linkAdminCliente").classList.remove("hidden");
         }
         actualizarIndicadorCuotaInformes();
+        actualizarControlesPoliticaMargen();
         actualizarVisibilidadPaypalPorRol();
       } catch (e) {
         document.getElementById("sesionInfo").textContent = "Sesión activa";
@@ -1874,6 +1953,10 @@
       var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || propuestaActual.horizonte_meses || 12);
       propuestaActual.horizonte_meses = meses;
 
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var margenPct = inpAp && inpAp.value !== "" ? Math.max(0, Math.min(200, parseFloat(inpAp.value) || 0)) : Number(propuestaActual.margen_efectivo_pct != null ? propuestaActual.margen_efectivo_pct : 15);
+      var factorMargen = 1.0 + (margenPct / 100.0);
+
       var herramientas = propuestaActual.desglose_herramientas_y_soporte || [];
       var totalImpl = 0, totalConsM = 0, totalSopM = 0, totalConsH = 0, totalSopH = 0;
 
@@ -1884,29 +1967,17 @@
         var sopM = parseFloat(h.costo_soporte_mensual_usd) || 0;
         var subH = Number((impl + (consM + sopM) * meses).toFixed(2));
         h.subtotal_horizonte_usd = subH;
-        totalImpl += impl;
-        totalConsM += consM;
-        totalSopM += sopM;
-        totalConsH += consM * meses;
-        totalSopH += sopM * meses;
-        return (
-          '<tr>' +
-            '<td class="font-semibold">' + escaparHtml(h.herramienta_o_servicio || "") + '</td>' +
-            '<td>' + escaparHtml(h.formato_licenciamiento || h.modulo_y_nube || "") + '</td>' +
-            '<td>' + escaparHtml(h.tarifa_publica_o_ref || "Ref. USD") + '</td>' +
-            '<td class="text-right"><input type="number" step="10" value="' + impl + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
-            '<td class="text-right"><input type="number" step="5" value="' + consM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
-            '<td class="text-right"><input type="number" step="5" value="' + sopM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td>' +
-            '<td class="text-right font-bold">' + fmtUsd(subH) + '</td>' +
-          '</tr>'
-        );
+        totalImpl += impl; totalConsM += consM; totalSopM += sopM;
+        totalConsH += consM * meses; totalSopH += sopM * meses;
+        return '<tr><td class="font-semibold">' + escaparHtml(h.herramienta_o_servicio || "") + '</td><td>' + escaparHtml(h.formato_licenciamiento || h.modulo_y_nube || "") + '</td><td>' + escaparHtml(h.tarifa_publica_o_ref || "Ref. USD") + '</td><td class="text-right"><input type="number" step="10" value="' + impl + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_implementacion_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td><td class="text-right"><input type="number" step="5" value="' + consM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_consumo_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td><td class="text-right"><input type="number" step="5" value="' + sopM + '" onchange="propuestaActual.desglose_herramientas_y_soporte[' + idx + '].costo_soporte_mensual_usd=+this.value||0;recalcularTablasFinancieras()" class="input-sm" /></td><td class="text-right font-bold">' + fmtUsd(subH) + '</td></tr>';
       }).join("");
 
       var tcoBase = Number((totalImpl + totalConsH + totalSopH).toFixed(2));
-      var consBlindadoM = Number((totalConsM * 1.15).toFixed(2));
-      var consBlindadoH = Number((totalConsH * 1.15).toFixed(2));
+      var consBlindadoM = Number((totalConsM * factorMargen).toFixed(2));
+      var consBlindadoH = Number((totalConsH * factorMargen).toFixed(2));
       var tcoBlindado = Number((totalImpl + consBlindadoH + totalSopH).toFixed(2));
 
+      propuestaActual.margen_efectivo_pct = margenPct;
       propuestaActual.total_implementacion_usd = Number(totalImpl.toFixed(2));
       propuestaActual.consumo_base_mensual_usd = Number(totalConsM.toFixed(2));
       propuestaActual.consumo_blindado_mensual_usd = consBlindadoM;
@@ -1921,7 +1992,7 @@
       document.getElementById("lblConsumoBlindadoMes").textContent = fmtUsd(propuestaActual.consumo_blindado_mensual_usd) + " USD";
       document.getElementById("lblTotalSop").textContent = fmtUsd(propuestaActual.total_soporte_horizonte_usd) + " USD";
       document.getElementById("lblTcoTotal").textContent = fmtUsd(tcoBase) + " USD";
-      document.getElementById("lblTcoBlindado").textContent = "Blindado: " + fmtUsd(tcoBlindado) + " USD";
+      document.getElementById("lblTcoBlindado").textContent = "Margen " + margenPct + "%: " + fmtUsd(tcoBlindado) + " USD";
     }
 
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
@@ -1930,32 +2001,28 @@
       cont.innerHTML = "";
       if (typeof mermaid === "undefined" || !codigo) {
         var pre = document.createElement("pre");
-        pre.style.whiteSpace = "pre-wrap";
-        pre.textContent = codigo || "";
-        cont.appendChild(pre);
-        return;
+        pre.style.whiteSpace = "pre-wrap"; pre.textContent = codigo || "";
+        cont.appendChild(pre); return;
       }
       try {
         var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), codigo);
         cont.innerHTML = res.svg || "";
       } catch (e) {
         var preErr = document.createElement("pre");
-        preErr.style.color = "#991b1b";
-        preErr.style.whiteSpace = "pre-wrap";
-        preErr.textContent = codigo;
+        preErr.style.color = "#991b1b"; preErr.style.whiteSpace = "pre-wrap"; preErr.textContent = codigo;
         cont.appendChild(preErr);
       }
     }
 
     function pintarPropuestaEnPantalla() {
       if (!propuestaActual) return;
+      if (propuestaActual.margen_efectivo_pct != null && document.getElementById("margen_aplicado_pct")) {
+        document.getElementById("margen_aplicado_pct").value = String(propuestaActual.margen_efectivo_pct);
+      }
+
       var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
       var arqTexto = arqDet.diseno_tecnico_alto_y_bajo_nivel
-        ? [
-            "Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel,
-            "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""),
-            "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")
-          ].filter(Boolean).join("\n\n")
+        ? ["Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel, "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""), "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")].filter(Boolean).join("\n\n")
         : (propuestaActual.arquitectura_tecnica_detallada || "");
 
       document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
@@ -1966,54 +2033,23 @@
       var dim = propuestaActual.dimensionamiento_estructurado || {};
       document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
       document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
-        return (
-          '<tr>' +
-            '<td class="font-bold">' + escaparHtml(fd.parametro_o_variable || "") + '</td>' +
-            '<td>' + escaparHtml(fd.valor_solicitado_o_base || "") + '</td>' +
-            '<td>' + escaparHtml(fd.dimensionamiento_aplicado || "") + '</td>' +
-            '<td>' + escaparHtml(fd.supuesto_o_validacion || "") + '</td>' +
-          '</tr>'
-        );
+        return '<tr><td class="font-bold">' + escaparHtml(fd.parametro_o_variable || "") + '</td><td>' + escaparHtml(fd.valor_solicitado_o_base || "") + '</td><td>' + escaparHtml(fd.dimensionamiento_aplicado || "") + '</td><td>' + escaparHtml(fd.supuesto_o_validacion || "") + '</td></tr>';
       }).join("");
 
       document.getElementById("tbodyMlOps").innerHTML = (dim.mlops_detalle || []).map(function (ml) {
-        return (
-          '<tr>' +
-            '<td class="font-bold">' + escaparHtml(ml.componente_mlops || "") + '</td>' +
-            '<td>' + escaparHtml(ml.parametro_entrada || "") + '</td>' +
-            '<td>' + escaparHtml(ml.dimensionamiento_y_flujo || "") + '</td>' +
-            '<td>' + escaparHtml(ml.consumo_y_esfuerzo_estimado || "") + '</td>' +
-          '</tr>'
-        );
+        return '<tr><td class="font-bold">' + escaparHtml(ml.componente_mlops || "") + '</td><td>' + escaparHtml(ml.parametro_entrada || "") + '</td><td>' + escaparHtml(ml.dimensionamiento_y_flujo || "") + '</td><td>' + escaparHtml(ml.consumo_y_esfuerzo_estimado || "") + '</td></tr>';
       }).join("");
 
       document.getElementById("tbodyCiberPentest").innerHTML = (dim.ciberseguridad_y_pentesting_detalle || []).map(function (cs) {
-        return (
-          '<tr>' +
-            '<td class="font-bold">' + escaparHtml(cs.linea_ciberseguridad || "") + '</td>' +
-            '<td>' + escaparHtml(cs.parametros_caso_negocio || "") + '</td>' +
-            '<td>' + escaparHtml(cs.estandar_y_metodologia || "") + '</td>' +
-            '<td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td>' +
-            '<td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td>' +
-          '</tr>'
-        );
+        return '<tr><td class="font-bold">' + escaparHtml(cs.linea_ciberseguridad || "") + '</td><td>' + escaparHtml(cs.parametros_caso_negocio || "") + '</td><td>' + escaparHtml(cs.estandar_y_metodologia || "") + '</td><td class="text-right font-semibold">' + fmtUsd(cs.costo_implementacion_o_consultoria_usd) + '</td><td class="text-right font-semibold">' + fmtUsd(cs.costo_consumo_u_operacion_mensual_usd) + '</td></tr>';
       }).join("");
 
       document.getElementById("tbodyComparativa").innerHTML = (propuestaActual.tdr_y_comparativa_licitacion || []).map(function (c) {
-        return (
-          '<tr>' +
-            '<td class="font-bold">' + escaparHtml(c.opcion_o_proveedor || "") + '</td>' +
-            '<td>' + escaparHtml(c.capacidades_clave || "") + '</td>' +
-            '<td>' + escaparHtml(c.cumplimiento_seguridad_iso || "") + '</td>' +
-            '<td>' + escaparHtml(c.modelo_costos_sla || "") + '</td>' +
-            '<td class="font-semibold">' + escaparHtml(c.recomendacion || "") + '</td>' +
-          '</tr>'
-        );
+        return '<tr><td class="font-bold">' + escaparHtml(c.opcion_o_proveedor || "") + '</td><td>' + escaparHtml(c.capacidades_clave || "") + '</td><td>' + escaparHtml(c.cumplimiento_seguridad_iso || "") + '</td><td>' + escaparHtml(c.modelo_costos_sla || "") + '</td><td class="font-semibold">' + escaparHtml(c.recomendacion || "") + '</td></tr>';
       }).join("");
 
       var mig = propuestaActual.migracion_y_continuidad_drp || {};
-      document.getElementById("bloqueMigracionDrp").innerHTML =
-        '<div><b>Migración y Continuidad (DRP):</b> ' + escaparHtml(mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
+      document.getElementById("bloqueMigracionDrp").innerHTML = '<div><b>Migración y Continuidad (DRP):</b> ' + escaparHtml(mig.drp_rto_rpo_y_respaldo_inmutable || "") + '</div>';
 
       var arte = propuestaActual.arte_y_diagramas_specs || {};
       document.getElementById("arte_validacion").textContent = arte.validacion_autocritica || "";
@@ -2025,13 +2061,8 @@
       var bloqueMl = document.getElementById("bloqueMlPayload");
       var preMl = document.getElementById("preMlPayload");
       if (bloqueMl && preMl) {
-        if (mlPayload) {
-          preMl.textContent = JSON.stringify(mlPayload, null, 2);
-          bloqueMl.classList.remove("hidden");
-        } else {
-          preMl.textContent = "";
-          bloqueMl.classList.add("hidden");
-        }
+        if (mlPayload) { preMl.textContent = JSON.stringify(mlPayload, null, 2); bloqueMl.classList.remove("hidden"); }
+        else { preMl.textContent = ""; bloqueMl.classList.add("hidden"); }
       }
 
       var tdr = propuestaActual.terminos_de_referencia_tdr || {};
@@ -2052,12 +2083,8 @@
         (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
 
       var valPrev = propuestaActual.validacion_previa || {};
-      if (document.getElementById("validador_nombre") && valPrev.revisado_por) {
-        document.getElementById("validador_nombre").value = valPrev.revisado_por;
-      }
-      if (document.getElementById("validador_nota") && valPrev.observacion) {
-        document.getElementById("validador_nota").value = valPrev.observacion;
-      }
+      if (document.getElementById("validador_nombre") && valPrev.revisado_por) document.getElementById("validador_nombre").value = valPrev.revisado_por;
+      if (document.getElementById("validador_nota") && valPrev.observacion) document.getElementById("validador_nota").value = valPrev.observacion;
 
       recalcularTablasFinancieras();
       actualizarControlesImagenesConsulta();
@@ -2067,9 +2094,8 @@
       document.getElementById("resultadoBox").classList.remove("hidden");
       document.getElementById("btnDescDocx").classList.remove("hidden");
       document.getElementById("btnDescPdf").classList.remove("hidden");
-      if (consultaActivaId) {
-        document.getElementById("btnGuardarEdicion").classList.remove("hidden");
-      }
+      if (consultaActivaId) document.getElementById("btnGuardarEdicion").classList.remove("hidden");
+      refrescarIconos();
     }
 
     function actualizarSelectorClientes(lista) {
@@ -2078,9 +2104,7 @@
       var actual = sel.value || "";
       var nombres = [];
       (lista || []).forEach(function (c) {
-        if (c.cliente_nombre && nombres.indexOf(c.cliente_nombre) === -1) {
-          nombres.push(c.cliente_nombre);
-        }
+        if (c.cliente_nombre && nombres.indexOf(c.cliente_nombre) === -1) nombres.push(c.cliente_nombre);
       });
       clientesConocidosHistorial = nombres;
       sel.innerHTML = '<option value="">Todos los clientes</option>' + nombres.map(function (n) {
@@ -2102,29 +2126,14 @@
         if (!clienteFiltro) actualizarSelectorClientes(lista);
         actualizarIndicadorCuotaInformes();
         if (!lista || lista.length === 0) {
-          cont.textContent = clienteFiltro
-            ? ("No hay consultas guardadas para el cliente " + clienteFiltro + ".")
-            : "Aún no hay consultas guardadas.";
+          cont.textContent = clienteFiltro ? ("No hay consultas guardadas para el cliente " + clienteFiltro + ".") : "Aún no hay consultas guardadas.";
           return;
         }
         cont.innerHTML = lista.map(function (c) {
           var cid = parseInt(c.id, 10) || 0;
-          return (
-            '<div class="flex-between" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;background:#f8fafc;">' +
-              '<div>' +
-                '<div class="font-bold">' + escaparHtml(c.cliente_nombre || "") + ' · ' + escaparHtml(c.titulo_propuesta || "") + '</div>' +
-                '<div style="font-size:11px;color:#64748b;">' + escaparHtml(c.modulo_principal || "") + ' · TCO Base: $' + escaparHtml(c.tco_total_usd || "0.00") + ' · Blindado: $' + escaparHtml(c.tco_blindado_total_usd || "0.00") + '</div>' +
-              '</div>' +
-              '<div style="display:flex;gap:6px;">' +
-                '<button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + cid + ')">Abrir</button>' +
-                '<button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + cid + ')">Borrar</button>' +
-              '</div>' +
-            '</div>'
-          );
+          return '<div class="flex-between" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;background:#f8fafc;"><div><div class="font-bold">' + escaparHtml(c.cliente_nombre || "") + ' · ' + escaparHtml(c.titulo_propuesta || "") + '</div><div style="font-size:11px;color:#64748b;">' + escaparHtml(c.modulo_principal || "") + ' · TCO Base: $' + escaparHtml(c.tco_total_usd || "0.00") + ' · Con Margen: $' + escaparHtml(c.tco_blindado_total_usd || "0.00") + '</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn-add" onclick="cargarConsultaEnDashboard(' + cid + ')">Abrir</button><button type="button" class="btn-remove" onclick="eliminarConsultaGuardada(' + cid + ')">Borrar</button></div></div>';
         }).join("");
-      } catch (e) {
-        cont.textContent = "Error al consultar historial: " + e.message;
-      }
+      } catch (e) { cont.textContent = "Error al consultar historial: " + e.message; }
     }
 
     async function cargarConsultaEnDashboard(id) {
@@ -2140,9 +2149,7 @@
         if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
         document.getElementById("vacioBox").classList.add("hidden");
         pintarPropuestaEnPantalla();
-      } catch (e) {
-        alert(e.message);
-      }
+      } catch (e) { alert(e.message); }
     }
 
     async function guardarEdicionConsulta() {
@@ -2152,8 +2159,7 @@
       var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
       try {
         var r = await fetch("/api/consultoria/consultas/" + consultaActivaId, {
-          method: "PATCH",
-          credentials: "include",
+          method: "PATCH", credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
@@ -2164,12 +2170,15 @@
         });
         var res = await leerRespuestaJsonSegura(r, "No se pudieron guardar los cambios.");
         if (res) {
+          if (res.calibracion) {
+            calibracionActual.factor_aprendido = Number(res.calibracion.factor_aprendido || calibracionActual.factor_aprendido);
+            calibracionActual.muestras_calibracion = Number(res.calibracion.muestras_calibracion || calibracionActual.muestras_calibracion);
+            pintarCalibracionUI(calibracionActual);
+          }
           alert("Cambios guardados en la consulta #" + consultaActivaId + ".");
           cargarConsultasGuardadas();
         }
-      } catch (e) {
-        alert(e.message);
-      }
+      } catch (e) { alert(e.message); }
     }
 
     async function eliminarConsultaGuardada(id) {
@@ -2178,15 +2187,10 @@
         var r = await fetch("/api/consultoria/consultas/" + id, { method: "DELETE", credentials: "include" });
         var res = await leerRespuestaJsonSegura(r, "No se pudo eliminar la consulta.");
         if (res) {
-          if (consultaActivaId === id) {
-            consultaActivaId = null;
-            document.getElementById("btnGuardarEdicion").classList.add("hidden");
-          }
+          if (consultaActivaId === id) { consultaActivaId = null; document.getElementById("btnGuardarEdicion").classList.add("hidden"); }
           cargarConsultasGuardadas();
         }
-      } catch (e) {
-        alert(e.message);
-      }
+      } catch (e) { alert(e.message); }
     }
 
     document.getElementById("formConsultoria").addEventListener("submit", async function (ev) {
@@ -2199,21 +2203,16 @@
 
       guardarMlStateDesdeFormulario();
       var mlSt = obtenerMlState();
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var inpSug = document.getElementById("margen_sugerido_politica_pct");
+      var margenAplicado = inpAp && inpAp.value !== "" ? parseFloat(inpAp.value) : calibracionActual.margen_activo_pct;
+      var margenSugerido = inpSug && inpSug.value !== "" ? parseInt(inpSug.value, 10) : calibracionActual.margen_sugerido_pct;
 
       var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
-      var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value
-        .split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-      var marcas = document.getElementById("marcas_competencia").value
-        .split(",").map(function (m) { return m.trim(); }).filter(Boolean);
-
+      var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      var marcas = document.getElementById("marcas_competencia").value.split(",").map(function (m) { return m.trim(); }).filter(Boolean);
       var conexionActiva = obtenerConexionSeleccionada();
-      var fundResumen = [
-        "Conexión/Identidad: " + conexionActiva,
-        document.getElementById("fund_org").value.trim(),
-        document.getElementById("fund_datos").value.trim(),
-        document.getElementById("fund_iam").value.trim()
-      ].filter(Boolean).join(" | ");
-
+      var fundResumen = ["Conexión/Identidad: " + conexionActiva, document.getElementById("fund_org").value.trim(), document.getElementById("fund_datos").value.trim(), document.getElementById("fund_iam").value.trim()].filter(Boolean).join(" | ");
       var rolOp = (usuarioSesion && (usuarioSesion.es_master_admin ? "master_admin" : (usuarioSesion.rol_efectivo || usuarioSesion.rol))) || "tenant_user";
 
       var payload = {
@@ -2227,6 +2226,8 @@
         tipo_proyecto_guiado: (document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "",
         parametros_paso2: recolectarRespuestasPaso2(),
         ml_state: mlSt,
+        margen_sugerido_pct: isNaN(margenSugerido) ? 15 : margenSugerido,
+        margen_porcentaje: isNaN(margenAplicado) ? 15 : margenAplicado,
         forma_conexion_identidad: conexionActiva,
         metodo_conexion: conexionActiva,
         modulos_adicionales: adicionales,
@@ -2264,8 +2265,7 @@
 
       try {
         var r = await fetch("/api/consultoria/generar", {
-          method: "POST",
-          credentials: "include",
+          method: "POST", credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
@@ -2274,9 +2274,8 @@
 
         consultaActivaId = data.consulta_id || null;
         propuestaActual = data.propuesta || {};
-        if (data.ml_learning_payload && !propuestaActual.ml_learning_payload) {
-          propuestaActual.ml_learning_payload = data.ml_learning_payload;
-        }
+        if (data.calibracion) pintarCalibracionUI(data.calibracion);
+        if (data.ml_learning_payload && !propuestaActual.ml_learning_payload) propuestaActual.ml_learning_payload = data.ml_learning_payload;
         propuestaActual.horizonte_meses = data.horizonte_meses || payload.horizonte_meses;
         registrarAprendizajeDesdePropuesta(propuestaActual);
         pintarPropuestaEnPantalla();
@@ -2284,8 +2283,7 @@
         cargarConsultasGuardadas();
       } catch (err) {
         var box = document.getElementById("estadoError");
-        box.textContent = err.message;
-        box.classList.remove("hidden");
+        box.textContent = err.message; box.classList.remove("hidden");
         document.getElementById("vacioBox").classList.remove("hidden");
       } finally {
         document.getElementById("cargandoBox").classList.add("hidden");
@@ -2307,10 +2305,7 @@
           observacion: (document.getElementById("validador_nota") && document.getElementById("validador_nota").value.trim()) || "",
           items_marcados: Array.from(document.querySelectorAll(".chk-validacion:checked")).length
         },
-        activos_visuales_patch_v21: propuestaActual.activos_visuales_patch_v21 || {
-          img_flujo_url: "",
-          img_arquitectura_url: ""
-        },
+        activos_visuales_patch_v21: propuestaActual.activos_visuales_patch_v21 || { img_flujo_url: "", img_arquitectura_url: "" },
         bitacora_imagenes: propuestaActual.bitacora_imagenes || [],
         arte_y_diagramas_specs: Object.assign({}, artePrev, {
           prompt_arquitectura_espanol: document.getElementById("edit_prompt_arquitectura").value,
@@ -2325,8 +2320,7 @@
       if (!editada) return;
       var meses = Math.max(1, parseInt(document.getElementById("horizonte_meses").value, 10) || 12);
       var r = await fetch(endpoint, {
-        method: "POST",
-        credentials: "include",
+        method: "POST", credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           propuesta: editada,
@@ -2336,39 +2330,26 @@
         })
       });
       if (!r.ok) {
-        var txt = await r.text();
-        var detalle = "Error al exportar documento.";
-        try {
-          var parsed = JSON.parse(txt);
-          if (parsed && parsed.detail) detalle = parsed.detail;
-        } catch (e) {}
-        alert(detalle);
-        return;
+        var txt = await r.text(); var detalle = "Error al exportar documento.";
+        try { var parsed = JSON.parse(txt); if (parsed && parsed.detail) detalle = parsed.detail; } catch (e) {}
+        alert(detalle); return;
       }
-      var blob = await r.blob();
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = nombreArchivo;
-      a.click();
+      var blob = await r.blob(); var url = URL.createObjectURL(blob);
+      var a = document.createElement("a"); a.href = url; a.download = nombreArchivo; a.click();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
+    sincronizarTarjetaModalidad();
     pintarMlStateEnFormulario();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
     renderizarParametrosPorModulo();
-    agregarAgente({
-      nombre_arquetipo: "Agente Operativo y ML",
-      disparador: "Evento / Webhook",
-      sistemas_conectores: "APIs / MCP",
-      modelo_ia_ml_agente: "",
-      stack_agente: "",
-      nivel_hitl: "HITL en desvíos",
-      ejecuciones_mes: 500
-    });
+    agregarAgente({ nombre_arquetipo: "Agente Operativo y ML", disparador: "Evento / Webhook", sistemas_conectores: "APIs / MCP", modelo_ia_ml_agente: "", stack_agente: "", nivel_hitl: "HITL en desvíos", ejecuciones_mes: 500 });
     cargarSesion();
+    cargarPoliticaCalibracionDashboard();
     cargarConsultasGuardadas();
+    refrescarIconos();
     window.addEventListener("load", function () {
+      refrescarIconos();
       if (usuarioSesion && !usuarioSesion.es_master_admin && usuarioSesion.rol !== "admin_cliente") {
         inicializarBotonPaypal(8);
       }
