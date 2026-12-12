@@ -1,28 +1,115 @@
 import json
 import logging
-from fastapi import APIRouter, Request
+import os
+from typing import Any, Optional
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request
 
 from models import BitacoraSoporte, SessionLocal, SuscripcionPago
 
 router = APIRouter()
 logger = logging.getLogger("paypal_webhook")
 
+PAYPAL_API_BASE = (os.getenv("PAYPAL_API_BASE") or "https://api-m.paypal.com").rstrip("/")
+PAYPAL_CLIENT_ID = (os.getenv("PAYPAL_CLIENT_ID") or "").strip()
+PAYPAL_CLIENT_SECRET = (os.getenv("PAYPAL_CLIENT_SECRET") or "").strip()
+PAYPAL_WEBHOOK_ID = (os.getenv("PAYPAL_WEBHOOK_ID") or "").strip()
+PAYPAL_VERIFY_SIGNATURE = (os.getenv("PAYPAL_VERIFY_SIGNATURE") or "true").strip().lower() == "true"
+
+
+async def _obtener_access_token_paypal() -> str:
+    if not PAYPAL_CLIENT_ID or not PAYPAL_CLIENT_SECRET:
+        raise RuntimeError("Faltan PAYPAL_CLIENT_ID o PAYPAL_CLIENT_SECRET en las variables de entorno.")
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(
+            f"{PAYPAL_API_BASE}/v1/oauth2/token",
+            auth=(PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET),
+            data={"grant_type": "client_credentials"},
+            headers={"Accept": "application/json"},
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        token = data.get("access_token")
+        if not token:
+            raise RuntimeError("PayPal no devolvió access_token.")
+        return str(token)
+
+
+async def _verificar_firma_paypal(request: Request, webhook_event: dict[str, Any]) -> bool:
+    if not PAYPAL_VERIFY_SIGNATURE:
+        return True
+
+    if not PAYPAL_WEBHOOK_ID:
+        raise RuntimeError("Falta PAYPAL_WEBHOOK_ID en las variables de entorno.")
+
+    headers = request.headers
+    transmission_id = (headers.get("PAYPAL-TRANSMISSION-ID") or "").strip()
+    transmission_time = (headers.get("PAYPAL-TRANSMISSION-TIME") or "").strip()
+    transmission_sig = (headers.get("PAYPAL-TRANSMISSION-SIG") or "").strip()
+    cert_url = (headers.get("PAYPAL-CERT-URL") or "").strip()
+    auth_algo = (headers.get("PAYPAL-AUTH-ALGO") or "").strip()
+
+    if not all([transmission_id, transmission_time, transmission_sig, cert_url, auth_algo]):
+        logger.warning("Encabezados de firma de PayPal incompletos en la petición.")
+        return False
+
+    access_token = await _obtener_access_token_paypal()
+    body_verificacion = {
+        "transmission_id": transmission_id,
+        "transmission_time": transmission_time,
+        "cert_url": cert_url,
+        "auth_algo": auth_algo,
+        "transmission_sig": transmission_sig,
+        "webhook_id": PAYPAL_WEBHOOK_ID,
+        "webhook_event": webhook_event,
+    }
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(
+            f"{PAYPAL_API_BASE}/v1/notifications/verify-webhook-signature",
+            json=body_verificacion,
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+        )
+        resp.raise_for_status()
+        resultado = resp.json()
+        estado = str(resultado.get("verification_status") or "").upper()
+        logger.info("Verificación de firma PayPal: verification_status=%s", estado)
+        return estado == "SUCCESS"
+
 
 @router.post("/api/webhooks/paypal")
 async def paypal_webhook(request: Request):
+    raw_body = await request.body()
     try:
-        payload = await request.json()
+        payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
     except Exception:
         payload = {}
 
+    if not isinstance(payload, dict):
+        payload = {}
+
+    try:
+        firma_valida = await _verificar_firma_paypal(request, payload)
+    except Exception as exc:
+        logger.exception("Error verificando firma de PayPal: %s", exc)
+        raise HTTPException(status_code=503, detail="No se pudo verificar la firma del webhook.") from exc
+
+    if not firma_valida:
+        raise HTTPException(status_code=400, detail="Firma de webhook de PayPal inválida.")
+
     event_type = str(payload.get("event_type") or "UNKNOWN")[:80]
     resource = payload.get("resource") if isinstance(payload.get("resource"), dict) else {}
-    subscription_id = (
+    subscription_id: Optional[str] = (
         resource.get("id")
         or resource.get("billing_agreement_id")
         or resource.get("subscription_id")
     )
-    plan_id = resource.get("plan_id")
+    plan_id: Optional[str] = resource.get("plan_id")
 
     db = SessionLocal()
     empresa_id = None
@@ -43,7 +130,7 @@ async def paypal_webhook(request: Request):
 
         resumen_json = json.dumps(payload, ensure_ascii=False)[:1400]
         detalle = (
-            f"Webhook PayPal ({event_type}) · subscription_id={subscription_id or 'N/A'} "
+            f"Webhook PayPal verificado ({event_type}) · subscription_id={subscription_id or 'N/A'} "
             f"· plan_id={plan_id or 'N/A'} · payload={resumen_json}"
         )[:2000]
 
@@ -66,7 +153,7 @@ async def paypal_webhook(request: Request):
         db.close()
 
     logger.info(
-        "PayPal Webhook recibido: event_type=%s subscription_id=%s plan_id=%s evento_id=%s",
+        "PayPal Webhook verificado y recibido: event_type=%s subscription_id=%s plan_id=%s evento_id=%s",
         event_type,
         subscription_id,
         plan_id,
@@ -75,6 +162,7 @@ async def paypal_webhook(request: Request):
 
     return {
         "status": "received",
+        "verified": True,
         "event_type": event_type,
         "subscription_id": subscription_id,
         "plan_id": plan_id,
