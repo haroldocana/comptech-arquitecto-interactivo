@@ -562,7 +562,7 @@ REGLAS CRÍTICAS DE PRECISIÓN Y NO ALUCINACIÓN:
 3. Si el usuario usa un preset orientativo ("sin especialista") o el modo "solo_licencias", mantén el alcance acotado, económico y fiel a lo pedido; si usa "llave_en_mano", integra de forma completa y coherente las soluciones y marcas elegidas.
 4. Cuando falten datos técnicos específicos, declara el criterio como "Supuesto Técnico" y explica qué validar con el cliente.
 5. Incluye siempre el paso a paso de implementación, la recomendación técnica y el componente de Machine Learning Predictivo aplicado a la arquitectura, al informe y a la evolución/recomendación de herramientas.
-Responde ÚNICAMENTE con un objeto JSON válido.
+Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (sin envolverlo en "informe_consultoria").
 """
 
 
@@ -591,19 +591,54 @@ def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
     if txt.startswith("```"):
         lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
         txt = "\n".join(lines).strip()
+
+    parsed: Any = None
     try:
         parsed = json.loads(txt)
-        if isinstance(parsed, dict):
-            return parsed
     except Exception:
-        pass
-    inicio = txt.find("{")
-    fin = txt.rfind("}")
-    if inicio != -1 and fin != -1 and fin > inicio:
-        parsed = json.loads(txt[inicio : fin + 1])
-        if isinstance(parsed, dict):
-            return parsed
-    raise ValueError("No se pudo parsear JSON válido desde la respuesta del modelo.")
+        inicio = txt.find("{")
+        fin = txt.rfind("}")
+        if inicio != -1 and fin != -1 and fin > inicio:
+            parsed = json.loads(txt[inicio : fin + 1])
+
+    if not isinstance(parsed, dict):
+        raise ValueError("No se pudo parsear un objeto JSON válido desde la respuesta del modelo.")
+
+    # Desempaquetar si el modelo anidó todo bajo una clave contenedora (ej. "informe_consultoria")
+    if "titulo_propuesta" not in parsed:
+        for wrapper_key in ("informe_consultoria", "propuesta", "propuesta_ejecutiva", "resultado", "data"):
+            interno = parsed.get(wrapper_key)
+            if isinstance(interno, dict) and ("titulo_propuesta" in interno or "resumen_ejecutivo" in interno):
+                parsed = interno
+                break
+
+    for list_key in ("preguntas_recalculo", "dimensionamiento_filas", "comparativa_nubes", "herramientas_costos"):
+        val = parsed.get(list_key)
+        if val is None:
+            parsed[list_key] = []
+        elif isinstance(val, str):
+            parsed[list_key] = [x.strip() for x in val.split("\n") if x.strip()] if list_key == "preguntas_recalculo" else []
+
+    for str_key in (
+        "titulo_propuesta",
+        "resumen_ejecutivo",
+        "clasificacion_modulo_y_nivel_ia",
+        "tarifario_fase0_diagnostico",
+        "arquitectura_tecnica_detallada",
+        "esquema_ciberseguridad_aplicado",
+        "sistemas_agenticos_mlops_y_datos",
+        "migracion_y_continuidad_drp_resumen",
+        "proceso_explicativo_implementacion",
+        "terminos_de_referencia_resumen",
+        "desglose_tres_rubros_resumen",
+        "diagrama_mermaid",
+        "diagrama_flujo_mermaid",
+        "prompt_maestro_infografia_ingles",
+    ):
+        if parsed.get(str_key) is None:
+            parsed[str_key] = ""
+
+    return parsed
 
 
 def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
