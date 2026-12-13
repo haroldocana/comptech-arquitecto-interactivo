@@ -27,6 +27,16 @@ BASE_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = BASE_DIR / "generated_images"
 
 
+def _limpiar_texto_exportacion(texto: str) -> str:
+    txt = texto or ""
+    txt = txt.replace("\\$", "$")
+    txt = re.sub(r"\$+\s*\\rightarrow\s*\$+", " → ", txt)
+    txt = txt.replace("\\rightarrow", "→")
+    txt = re.sub(r"\$([^$\n]{1,60})\$", r"\1", txt)
+    txt = txt.replace("~", " ")
+    return " ".join(txt.split()).strip()
+
+
 def _s(val: Any) -> str:
     if val is None:
         return ""
@@ -36,16 +46,6 @@ def _s(val: Any) -> str:
         partes = [f"{k}: {_s(v)}" for k, v in val.items() if _s(v)]
         return " | ".join(partes)
     return _limpiar_texto_exportacion(str(val).strip())
-
-
-def _limpiar_texto_exportacion(texto: str) -> str:
-    txt = texto or ""
-    txt = txt.replace("\\$", "$")
-    txt = re.sub(r"\$+\s*\\rightarrow\s*\$+", " → ", txt)
-    txt = txt.replace("\\rightarrow", "→")
-    txt = re.sub(r"\$([^$\n]{1,60})\$", r"\1", txt)
-    txt = txt.replace("~", " ")
-    return " ".join(txt.split()).strip()
 
 
 def _data_url_a_bytes(data_url: str) -> bytes | None:
@@ -235,12 +235,12 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
             if png_flujo:
                 try:
                     p_lbl = doc.add_paragraph()
-                    p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
+                    p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML Predictivo:").bold = True
                     doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
                 except Exception:
-                    doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML de Última Generación · {{IMG_FLUJO}}]")
+                    doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML Predictivo · {{IMG_FLUJO}}]")
             else:
-                doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML de Última Generación · {{IMG_FLUJO}}]")
+                doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML Predictivo · {{IMG_FLUJO}}]")
 
 
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
@@ -289,11 +289,11 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     png_flujo = _obtener_imagen_flujo_bytes(prop)
 
-    doc.add_heading("1. Resumen Ejecutivo, Alcance y Tarifario Fase 0", level=1)
+    doc.add_heading("1. Resumen Ejecutivo y Alcance", level=1)
     resumen_items = _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
         ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
-        ("Fase 0 · Diagnóstico y Tarifario Referencial", prop.get("tarifario_fase0_diagnostico")),
+        ("Diagnóstico Inicial / Fase 0", prop.get("tarifario_fase0_diagnostico")),
     ])
     for label, txt in resumen_items:
         p = doc.add_paragraph()
@@ -309,15 +309,13 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
         except Exception:
             pass
-    elif prop.get("diagrama_mermaid"):
-        doc.add_paragraph(f"Fuente de Diagrama de Arquitectura (Mermaid):\n{_s(prop.get('diagrama_mermaid'))}")
 
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
     arq_items = _deduplicar_textos([
-        ("Diseño Técnico (Alto y Bajo Nivel)", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
-        ("Ciberseguridad Zero-Trust y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
         ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
-        ("Procesamiento de Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+        ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
     ])
     for label, txt in arq_items:
         p = doc.add_paragraph()
@@ -327,19 +325,19 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
     if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
-        doc.add_heading("2.1 Paso a Paso de Ejecución y Recomendación", level=2)
+        doc.add_heading("3. Manual e Instrucción de Implementación", level=1)
         if guia.get("recomendacion"):
             p_rec = doc.add_paragraph()
-            p_rec.add_run("Recomendación: ").bold = True
+            p_rec.add_run("Recomendación técnica: ").bold = True
             p_rec.add_run(_s(guia.get("recomendacion")))
         for paso in (guia.get("paso_a_paso") or []):
             doc.add_paragraph(_s(paso), style="List Bullet")
 
     if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
-        doc.add_heading("2.2 ML Predictivo y Evolución de Herramientas", level=2)
+        doc.add_heading("4. ML Predictivo y Evolución de Herramientas", level=1)
         if evo.get("modelo_predictivo_objetivo"):
             doc.add_paragraph(
-                f"Objetivo Predictivo: {_s(evo.get('modelo_predictivo_objetivo'))} · "
+                f"Variable objetivo: {_s(evo.get('modelo_predictivo_objetivo'))} · "
                 f"Analítica: {_s(evo.get('analitica_objetivo'))} · "
                 f"Horizonte: {_s(evo.get('horizonte_prediccion'))} · "
                 f"Factor ML: {_s(evo.get('factor_evolucion_ml') or 1.0)}x"
@@ -353,7 +351,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        doc.add_heading("3. Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting", level=1)
+        doc.add_heading("5. Dimensionamiento y Ciberseguridad / Pentesting", level=1)
         if dim.get("resumen_dimensionamiento"):
             doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
 
@@ -371,22 +369,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             doc,
             ["Parámetro / Variable", "Valor Solicitado / Base", "Dimensionamiento", "Supuesto / Validación"],
             filas_d,
-        )
-
-        ml_rows = [
-            [
-                _s(ml.get("componente_mlops")),
-                _s(ml.get("parametro_entrada")),
-                _s(ml.get("dimensionamiento_y_flujo")),
-                _s(ml.get("consumo_y_esfuerzo_estimado")),
-            ]
-            for ml in (dim.get("mlops_detalle") or [])
-            if isinstance(ml, dict)
-        ]
-        _add_styled_table(
-            doc,
-            ["Componente ML / MLOps", "Parámetro de Entrada", "Dimensionamiento y Flujo", "Consumo y Esfuerzo"],
-            ml_rows,
         )
 
         cs_rows = [
@@ -408,7 +390,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        doc.add_heading("4. Comparativa Multi-Cloud (AWS vs. Azure vs. GCP)", level=1)
+        doc.add_heading("6. Comparativa Cloud y Continuidad (DRP)", level=1)
         filas_c = [
             [
                 _s(row.get("opcion_o_proveedor")),
@@ -422,81 +404,60 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ]
         _add_styled_table(
             doc,
-            ["Proveedor / Nube", "Capacidades y Escalabilidad", "Seguridad / Cumplimiento", "Costos / SLA", "Recomendación"],
+            ["Proveedor / Nube", "Capacidades", "Seguridad / ISO", "Costos / SLA", "Recomendación"],
             filas_c,
         )
 
     mig = prop.get("migracion_y_continuidad_drp") or {}
     mig_items = _deduplicar_textos([
-        ("Migración Colaborativa (Google Workspace ↔ Microsoft 365)", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
-        ("Migración de Infraestructura (7 Rs y Cutover)", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
-        ("DRP (RTO / RPO y Respaldo Inmutable)", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
+        ("Continuidad / DRP", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
     ])
-    if mig_items:
-        doc.add_heading("5. Escenarios de Migración y Continuidad de Negocio (DRP)", level=1)
-        for label, txt in mig_items:
-            p = doc.add_paragraph()
-            p.add_run(f"{label}: ").bold = True
-            p.add_run(txt)
+    for label, txt in mig_items:
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
 
-    doc.add_heading("6. Flujo de Trabajo Operativo y Motor ML de Última Generación", level=1)
+    doc.add_heading("7. Flujo Operativo y Términos de Referencia (TDR)", level=1)
     if prop.get("proceso_explicativo_implementacion"):
         _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo, png_arq)
 
-    if "{{IMG_FLUJO}}" not in _s(prop.get("proceso_explicativo_implementacion")):
-        if png_flujo:
-            try:
-                p_img_f = doc.add_paragraph()
-                p_img_f.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
-                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
-            except Exception:
-                pass
-        elif prop.get("diagrama_flujo_mermaid"):
-            doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
+    if "{{IMG_FLUJO}}" not in _s(prop.get("proceso_explicativo_implementacion")) and png_flujo:
+        try:
+            doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+        except Exception:
+            pass
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
-        ("TDR · Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("TDR · Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("TDR · SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
-        ("TDR · Equipo Técnico y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+        ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("Entregables", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("Equipo y Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
     ])
     for label, txt in tdr_items:
         p = doc.add_paragraph()
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
-    arte = prop.get("arte_y_diagramas_specs") or {}
-    if isinstance(arte, dict) and arte.get("prompt_maestro_infografia_ingles"):
-        p_pr = doc.add_paragraph()
-        p_pr.add_run("Prompt Maestro para Infografía Técnica (Inglés): ").bold = True
-        p_pr.add_run(_s(arte.get("prompt_maestro_infografia_ingles")))
+    doc.add_heading(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", level=1)
+    p_r1 = doc.add_paragraph()
+    p_r1.add_run("Rubro A · Consumo / Licenciamiento: ").bold = True
+    p_r1.add_run(
+        f"Base {meses}m: ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · "
+        f"Con margen {margen_lbl} ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD (${prop['consumo_blindado_mensual_usd']:,.2f}/mes)."
+    )
 
-    doc.add_heading(f"7. Desglose Financiero, Licenciamiento y TCO (Base vs. Margen {margen_lbl})", level=1)
-    fin3 = prop.get("desglose_financiero_tres_rubros") or {}
-    fin_items = _deduplicar_textos([
-        (
-            "1. Costo por Herramienta / Licenciamiento",
-            f"Consumo/Licenciamiento base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl}: ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD.",
-        ),
-        (
-            "2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia)",
-            fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else "",
-        ),
-        (
-            "3. Costo de Implementación y Soporte",
-            f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD · Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
-        ),
-    ])
-    for label, txt in fin_items:
-        p = doc.add_paragraph()
-        p.add_run(f"{label}: ").bold = True
-        p.add_run(txt)
+    p_r2 = doc.add_paragraph()
+    p_r2.add_run("Rubro B · Implementación: ").bold = True
+    p_r2.add_run(f"${prop['total_implementacion_usd']:,.2f} USD.")
+
+    p_r3 = doc.add_paragraph()
+    p_r3.add_run("Rubro C · Soporte y Optimización: ").bold = True
+    p_r3.add_run(f"${prop['total_soporte_horizonte_usd']:,.2f} USD en {meses} meses.")
 
     herramientas = [
         [
             _s(item.get("herramienta_o_servicio")),
-            _s(item.get("formato_licenciamiento") or item.get("modulo_y_nube")),
+            _s(item.get("modulo_y_nube")),
             _s(item.get("tarifa_publica_o_ref") or "Ref. USD"),
             f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
             f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
@@ -508,51 +469,31 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     ]
     _add_styled_table(
         doc,
-        ["Marca / Servicio", "Licenciamiento / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        ["Herramienta / Servicio", "Módulo / Rol", "Referencia", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
         herramientas,
     )
 
     p_tco = doc.add_paragraph()
     r_tco = p_tco.add_run(
-        f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD | "
-        f"Consumo Base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
-        f"Consumo c/ Margen {margen_lbl} ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
-        f"Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD\n"
         f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
-        f"TCO c/ Margen {margen_lbl} ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
+        f"TCO con Margen {margen_lbl} ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
     )
     r_tco.bold = True
 
-    if isinstance(fin3, dict) and (fin3.get("preguntas_parametros_recalculo") or []):
-        doc.add_heading("8. Parámetros Sugeridos para Recalcular", level=1)
-        for q in (fin3.get("preguntas_parametros_recalculo") or []):
-            doc.add_paragraph(_s(q), style="List Bullet")
-
-    bitacora_img = prop.get("bitacora_imagenes") or []
-    if bitacora_img:
-        doc.add_heading("9. Bitácora de Imágenes Generadas", level=1)
-        for item in bitacora_img:
-            if isinstance(item, dict):
-                doc.add_paragraph(
-                    f"{_s(item.get('tipo')).upper()} · {_s(item.get('fecha_utc'))} · {_s(item.get('usuario_email'))} · {_s(item.get('archivo'))}",
-                    style="List Bullet",
-                )
-
     val_prev = prop.get("validacion_previa") or {}
-    doc.add_heading("10. Validación Previa y Alcance Orientativo", level=1)
+    doc.add_heading("9. Validación Previa y Alcance Orientativo", level=1)
     p_aviso = doc.add_paragraph(
-        "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de adquirir licenciamiento, "
-        "firmar contratos o ejecutar cambios en entornos productivos, conviene que una persona responsable revise los "
-        "supuestos técnicos, confirmaciones 'No aplica' y rubros de costo, y realice una validación puntual si el "
-        "impacto operativo o de seguridad es crítico."
+        "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de contratar o ejecutar "
+        "cambios en producción, conviene que una persona responsable revise los supuestos técnicos, confirmaciones "
+        "'No aplica' y rubros de costo, y realice una validación puntual si el impacto es crítico."
     )
     if p_aviso.runs:
         p_aviso.runs[0].font.size = Pt(9.5)
     if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
         doc.add_paragraph(
-            f"Registro de revisión previa: {_s(val_prev.get('revisado_por')) or 'Sin nombre'} · "
+            f"Revisión previa: {_s(val_prev.get('revisado_por')) or 'Sin nombre'} · "
             f"Puntos marcados: {_s(val_prev.get('items_marcados') or 0)}/4 · "
-            f"Nota: {_s(val_prev.get('observacion')) or 'Sin observaciones adicionales'}"
+            f"Nota: {_s(val_prev.get('observacion')) or 'Sin observaciones'}"
         )
 
     out = BytesIO()
@@ -655,27 +596,34 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
         ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
         ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
-        ("Procesamiento de Datos", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
+        ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
     ])
     for label, txt in arq_items:
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
+    png_arq = _obtener_imagen_arquitectura_bytes(prop)
+    _agregar_rl_image_seguro(story, png_arq)
+
     guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
     if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
+        story.append(Paragraph("3. Manual e Instrucción de Implementación", h1))
         if guia.get("recomendacion"):
-            story.append(Paragraph(f"<b>Recomendación:</b> {escape(_s(guia.get('recomendacion')))}", body))
+            story.append(Paragraph(f"<b>Recomendación técnica:</b> {escape(_s(guia.get('recomendacion')))}", body))
         for paso in (guia.get("paso_a_paso") or []):
             story.append(Paragraph(f"• {escape(_s(paso))}", body))
 
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
     if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
-        story.append(
-            Paragraph(
-                f"<b>ML Predictivo y Evolución:</b> {escape(_s(evo.get('modelo_predictivo_objetivo')))} "
-                f"({escape(_s(evo.get('analitica_objetivo')))}, factor {escape(_s(evo.get('factor_evolucion_ml') or 1.0))}x)",
-                body,
+        story.append(Paragraph("4. ML Predictivo y Evolución de Herramientas", h1))
+        if evo.get("modelo_predictivo_objetivo"):
+            story.append(
+                Paragraph(
+                    f"<b>Variable objetivo:</b> {escape(_s(evo.get('modelo_predictivo_objetivo')))} · "
+                    f"<b>Analítica:</b> {escape(_s(evo.get('analitica_objetivo')))} · "
+                    f"<b>Factor ML:</b> {escape(_s(evo.get('factor_evolucion_ml') or 1.0))}x",
+                    body,
+                )
             )
-        )
         for it in (evo.get("herramientas_evolucion") or []):
             if isinstance(it, dict):
                 story.append(
@@ -686,12 +634,9 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                     )
                 )
 
-    png_arq = _obtener_imagen_arquitectura_bytes(prop)
-    _agregar_rl_image_seguro(story, png_arq)
-
     dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        story.append(Paragraph("3. Dimensionamiento: Parámetros, ML/MLOps y Ciberseguridad / Pentesting", h1))
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
+        story.append(Paragraph("5. Dimensionamiento y Ciberseguridad / Pentesting", h1))
         if dim.get("resumen_dimensionamiento"):
             story.append(Paragraph(escape(_s(dim.get("resumen_dimensionamiento"))), body))
         for fd in (dim.get("filas") or []):
@@ -705,31 +650,10 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                         body,
                     )
                 )
-        for ml in (dim.get("mlops_detalle") or []):
-            if isinstance(ml, dict):
-                story.append(
-                    Paragraph(
-                        f"• <b>ML/MLOps ({escape(_s(ml.get('componente_mlops')))}):</b> "
-                        f"{escape(_s(ml.get('parametro_entrada')))} → {escape(_s(ml.get('dimensionamiento_y_flujo')))} "
-                        f"(<i>{escape(_s(ml.get('consumo_y_esfuerzo_estimado')))}</i>)",
-                        body,
-                    )
-                )
-        for cs in (dim.get("ciberseguridad_y_pentesting_detalle") or []):
-            if isinstance(cs, dict):
-                story.append(
-                    Paragraph(
-                        f"• <b>Ciber/Pentest ({escape(_s(cs.get('linea_ciberseguridad')))}):</b> "
-                        f"{escape(_s(cs.get('parametros_caso_negocio')))} | <i>{escape(_s(cs.get('estandar_y_metodologia')))}</i> | "
-                        f"Impl./Consultoría: ${float(cs.get('costo_implementacion_o_consultoria_usd') or 0):,.2f} | "
-                        f"Op./Mes: ${float(cs.get('costo_consumo_u_operacion_mensual_usd') or 0):,.2f}",
-                        body,
-                    )
-                )
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        story.append(Paragraph("4. Comparativa Multi-Cloud (AWS vs. Azure vs. GCP)", h1))
+        story.append(Paragraph("6. Comparativa Cloud y Continuidad (DRP)", h1))
         filas_c = [[
             Paragraph("<b>Proveedor / Nube</b>", hdr_style),
             Paragraph("<b>Capacidades</b>", hdr_style),
@@ -759,56 +683,39 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         story.append(Spacer(1, 8))
 
     mig = prop.get("migracion_y_continuidad_drp") or {}
-    mig_items = _deduplicar_textos([
-        ("Migración Colaborativa", mig.get("migracion_colaborativa_workspace_m365") if isinstance(mig, dict) else ""),
-        ("Migración de Infraestructura", mig.get("migracion_infraestructura_7rs_y_cutover") if isinstance(mig, dict) else ""),
-        ("DRP / RTO / RPO", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
-    ])
-    if mig_items:
-        story.append(Paragraph("5. Migración y Continuidad de Negocio (DRP)", h1))
-        for label, txt in mig_items:
-            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+    if isinstance(mig, dict) and mig.get("drp_rto_rpo_y_respaldo_inmutable"):
+        story.append(Paragraph(f"<b>Continuidad / DRP:</b> {escape(_s(mig.get('drp_rto_rpo_y_respaldo_inmutable')))}", body))
 
     png_flujo = _obtener_imagen_flujo_bytes(prop)
     if png_flujo:
-        story.append(Paragraph("6. Flujo de Trabajo Operativo y Motor ML de Última Generación", h1))
+        story.append(Paragraph("7. Flujo Operativo y Términos de Referencia (TDR)", h1))
         _agregar_rl_image_seguro(story, png_flujo)
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
         ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("Entregables Obligatorios", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("SLAs Exigidos", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
-        ("Equipo y Criterios de Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+        ("Entregables", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("Equipo y Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
     ])
-    if tdr_items:
-        story.append(Paragraph("7. Términos de Referencia (TDR)", h1))
-        for label, txt in tdr_items:
-            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
-
-    story.append(Paragraph("8. Desglose Financiero y TCO", h1))
-    fin3 = prop.get("desglose_financiero_tres_rubros") or {}
-    fin_items = _deduplicar_textos([
-        (
-            "1. Licenciamiento / Herramientas",
-            f"Consumo/Licenciamiento base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl}: ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD.",
-        ),
-        (
-            "2. Consumo OPEX Cloud / Tokens",
-            fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else "",
-        ),
-        (
-            "3. Implementación y Soporte",
-            f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD · Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
-        ),
-    ])
-    for label, txt in fin_items:
+    for label, txt in tdr_items:
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+
+    story.append(Paragraph(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", h1))
+    story.append(
+        Paragraph(
+            f"<b>Rubro A · Consumo / Licenciamiento:</b> Base {meses}m: ${prop['total_consumo_horizonte_usd']:,.2f} USD "
+            f"(${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl} ({meses}m): "
+            f"${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD (${prop['consumo_blindado_mensual_usd']:,.2f}/mes).<br/>"
+            f"<b>Rubro B · Implementación:</b> ${prop['total_implementacion_usd']:,.2f} USD · "
+            f"<b>Rubro C · Soporte ({meses}m):</b> ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
+            body,
+        )
+    )
 
     herramientas = prop.get("desglose_herramientas_y_soporte") or []
     if herramientas:
         filas_h = [[
-            Paragraph("<b>Marca / Servicio</b>", hdr_style),
+            Paragraph("<b>Herramienta / Servicio</b>", hdr_style),
             Paragraph("<b>Impl. USD</b>", hdr_style),
             Paragraph("<b>Cons./Mes</b>", hdr_style),
             Paragraph("<b>Sop./Mes</b>", hdr_style),
@@ -839,12 +746,8 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     story.append(
         Paragraph(
-            f"<b>Implementación:</b> ${prop['total_implementacion_usd']:,.2f} USD | "
-            f"<b>Consumo Base ({meses}m):</b> ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
-            f"<b>Consumo c/ Margen {margen_lbl} ({meses}m):</b> ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
-            f"<b>Soporte ({meses}m):</b> ${prop['total_soporte_horizonte_usd']:,.2f} USD<br/>"
             f"<b>TCO Base ({meses}m):</b> ${prop['tco_total_usd']:,.2f} USD | "
-            f"<b>TCO c/ Margen {margen_lbl} ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
+            f"<b>TCO con Margen {margen_lbl} ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
             body,
         )
     )
@@ -853,19 +756,18 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("9. Validación Previa y Alcance Orientativo", h1))
     story.append(
         Paragraph(
-            "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de adquirir licenciamiento, "
-            "firmar contratos o ejecutar cambios en entornos productivos, conviene que una persona responsable revise los "
-            "supuestos técnicos, confirmaciones 'No aplica' y rubros de costo, y realice una validación puntual si el "
-            "impacto operativo o de seguridad es crítico.",
+            "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de contratar o ejecutar "
+            "cambios en producción, conviene que una persona responsable revise los supuestos técnicos, confirmaciones "
+            "'No aplica' y rubros de costo, y realice una validación puntual si el impacto es crítico.",
             body,
         )
     )
     if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
         story.append(
             Paragraph(
-                f"<b>Registro de revisión previa:</b> {escape(_s(val_prev.get('revisado_por')) or 'Sin nombre')} · "
+                f"<b>Revisión previa:</b> {escape(_s(val_prev.get('revisado_por')) or 'Sin nombre')} · "
                 f"<b>Puntos marcados:</b> {escape(_s(val_prev.get('items_marcados') or 0))}/4 · "
-                f"<b>Nota:</b> {escape(_s(val_prev.get('observacion')) or 'Sin observaciones adicionales')}",
+                f"<b>Nota:</b> {escape(_s(val_prev.get('observacion')) or 'Sin observaciones')}",
                 body,
             )
         )
