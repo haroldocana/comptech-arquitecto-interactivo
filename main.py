@@ -283,6 +283,7 @@ def _encolar_notificacion_consultoria(
     tco_blind = float(propuesta_dict.get("tco_blindado_total_usd") or 0.0)
     cons_mes = float(propuesta_dict.get("consumo_base_mensual_usd") or 0.0)
     titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()
+    modo = str(propuesta_dict.get("modo_generacion") or "guiado_por_modulo").strip()
 
     asunto = f"[{APP_NAME}] Consultoría #{consulta_id} · {cliente_nombre}"
     cuerpo = (
@@ -292,6 +293,7 @@ def _encolar_notificacion_consultoria(
         f"Usuario: {usuario.get('email') or 'N/A'}\n"
         f"Cliente de la Consultoría: {cliente_nombre}\n"
         f"Título: {titulo}\n"
+        f"Modo de Generación: {modo}\n"
         f"Módulo Principal: {modulo_principal}\n"
         f"Horizonte: {horizonte_meses} meses\n"
         f"Consumo Base / Mes: ${cons_mes:,.2f} USD\n"
@@ -624,33 +626,112 @@ def _construir_prompt_imagen_desde_consulta(
     except Exception:
         sol = {}
 
-    nube = "Google Cloud"
-    ctx_low = str(sol.get("contexto_cliente") or "").lower()
-    if "aws" in ctx_low:
-        nube = "AWS"
-    elif "azure" in ctx_low:
-        nube = "Azure"
+    mig = sol.get("parametros_migracion") or {}
+    nube = str(mig.get("destino_nube") or "").strip()
+    if not nube:
+        ctx_low = str(sol.get("contexto_cliente") or "").lower()
+        if "aws" in ctx_low:
+            nube = "AWS"
+        elif "azure" in ctx_low:
+            nube = "Azure"
+        elif "google cloud" in ctx_low or "gcp" in ctx_low:
+            nube = "Google Cloud"
+        else:
+            nube = "Alcance configurado"
 
-    herramientas = sol.get("soluciones_ciberseguridad_evaluar") or []
-    herr_txt = ", ".join([str(x).strip() for x in herramientas if str(x).strip()]) or consulta.modulo_principal
+    componentes: list[str] = []
+    for item in (sol.get("herramientas_seleccionadas") or []):
+        if str(item).strip():
+            componentes.append(str(item).strip())
+    for item in (sol.get("soluciones_ciberseguridad_evaluar") or []):
+        if str(item).strip():
+            componentes.append(str(item).strip())
+    if mig.get("origen_infraestructura"):
+        componentes.append(str(mig["origen_infraestructura"]).strip())
+    if mig.get("migracion_correo_licencias"):
+        componentes.append(str(mig["migracion_correo_licencias"]).strip())
+    if sol.get("acoplamientos_voz_y_canales"):
+        componentes.append(str(sol["acoplamientos_voz_y_canales"]).strip())
+
+    herr_txt = ", ".join(dict.fromkeys(componentes)) or consulta.modulo_principal
 
     if tipo == "flujo":
         return (
-            f"Flujo de Trabajo Operativo y Motor ML de Última Generación en alta resolución en español para Google Nano Banana, "
+            f"Flujo de Trabajo Operativo y ML Predictivo en alta resolución en español para Google Nano Banana, "
             f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
             f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
-            f"Muestra paso a paso ingesta, procesamiento, validación/controles y respuesta de {consulta.modulo_principal} "
-            f"con {herr_txt}, incluyendo un bloque lateral conectado llamado "
-            f"'Motor de Aprendizaje Continuo (ML Feedback Loop)' con telemetría y recalibración."
+            f"Muestra paso a paso ingesta, predicción ML, ejecución de {consulta.modulo_principal} "
+            f"con {herr_txt}, validación y retroalimentación continua en 'ML Predictivo y Evolución'."
         )
 
     return (
-        f"Diagrama de arquitectura técnica en la nube de alta resolución en español para Google Nano Banana, "
+        f"Diagrama de arquitectura técnica en alta resolución en español para Google Nano Banana, "
         f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
         f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
-        f"derecho llamado 'Motor de Aprendizaje Continuo (ML Feedback Loop)'. "
+        f"derecho llamado 'ML Predictivo y Evolución'. "
         f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herr_txt}, "
-        f"conectividad segura, capas de protección y flujo de datos con etiquetas cortas y claras."
+        f"conectividad y flujo de datos con etiquetas cortas y claras."
+    )
+
+
+def _normalizar_solicitud_por_modo(
+    req: SolicitudConsultoria,
+    usuario: dict,
+    margen_sug_bd: int,
+    margen_act_bd: float,
+    factor_bd: float,
+    muestras_bd: int,
+) -> SolicitudConsultoria:
+    modo = (req.modo_generacion or "guiado_por_modulo").strip().lower()
+    if modo not in ("guiado_por_modulo", "un_clic_ecosistema", "solo_licencias"):
+        modo = "guiado_por_modulo"
+
+    contexto_actual = (req.contexto_cliente or "").strip()
+    if modo == "un_clic_ecosistema" and (not contexto_actual or contexto_actual == "Generación automática"):
+        mig = req.parametros_migracion
+        partes_ctx = [
+            f"Generación automática de ecosistema ideal para {req.cliente_nombre} en {req.modulo_principal}.",
+        ]
+        if mig and (mig.origen_infraestructura or mig.destino_nube or mig.migracion_correo_licencias):
+            partes_ctx.append(
+                f"Migración/Licencias: origen={mig.origen_infraestructura or 'N/A'}, "
+                f"destino={mig.destino_nube or 'N/A'}, correo/licencias={mig.migracion_correo_licencias or 'N/A'}."
+            )
+        if req.acoplamientos_voz_y_canales:
+            partes_ctx.append(f"Canales/Voz: {req.acoplamientos_voz_y_canales}.")
+        if req.herramientas_seleccionadas:
+            partes_ctx.append(f"Selección: {', '.join(req.herramientas_seleccionadas)}.")
+        contexto_actual = " ".join(partes_ctx)
+    elif not contexto_actual:
+        contexto_actual = f"Consulta en {req.modulo_principal} para {req.cliente_nombre}."
+
+    inyectar_ciber = False if modo == "solo_licencias" else bool(req.inyectar_ciberseguridad)
+    soluciones_ciber = [] if modo == "solo_licencias" else list(req.soluciones_ciberseguridad_evaluar or [])
+
+    ml_state_combinado = dict(req.ml_state or {})
+    if "factor_aprendido" not in ml_state_combinado and "multiplicador_costos" not in ml_state_combinado:
+        ml_state_combinado["factor_aprendido"] = factor_bd
+        ml_state_combinado["multiplicador_costos"] = factor_bd
+    ml_state_combinado["muestras_calibracion"] = muestras_bd
+    ml_state_combinado["margen_porcentaje"] = (
+        req.margen_porcentaje if req.margen_porcentaje is not None else margen_act_bd
+    )
+
+    margen_default_preset = 10 if req.es_preset_orientativo else margen_act_bd
+    margen_req = req.margen_porcentaje if req.margen_porcentaje is not None else margen_default_preset
+    margen_sug_req = req.margen_sugerido_pct if req.margen_sugerido_pct is not None else margen_sug_bd
+
+    return req.model_copy(
+        update={
+            "modo_generacion": modo,
+            "contexto_cliente": contexto_actual,
+            "inyectar_ciberseguridad": inyectar_ciber,
+            "soluciones_ciberseguridad_evaluar": soluciones_ciber,
+            "rol_operador": req.rol_operador or usuario.get("rol_efectivo"),
+            "margen_sugerido_pct": margen_sug_req,
+            "margen_porcentaje": margen_req,
+            "ml_state": ml_state_combinado,
+        }
     )
 
 
@@ -1716,22 +1797,13 @@ async def api_generar_consultoria(
             factor_bd = 1.0
         muestras_bd = int(perfil_cal.muestras_calibracion or 0) if perfil_cal else 0
 
-        ml_state_combinado = dict(req.ml_state or {})
-        if "factor_aprendido" not in ml_state_combinado and "multiplicador_costos" not in ml_state_combinado:
-            ml_state_combinado["factor_aprendido"] = factor_bd
-            ml_state_combinado["multiplicador_costos"] = factor_bd
-        ml_state_combinado["muestras_calibracion"] = muestras_bd
-
-        margen_req = req.margen_porcentaje if req.margen_porcentaje is not None else margen_act_bd
-        margen_sug_req = req.margen_sugerido_pct if req.margen_sugerido_pct is not None else margen_sug_bd
-
-        req_efectiva = req.model_copy(
-            update={
-                "rol_operador": req.rol_operador or usuario.get("rol_efectivo"),
-                "margen_sugerido_pct": margen_sug_req,
-                "margen_porcentaje": margen_req,
-                "ml_state": ml_state_combinado,
-            }
+        req_efectiva = _normalizar_solicitud_por_modo(
+            req=req,
+            usuario=usuario,
+            margen_sug_bd=margen_sug_bd,
+            margen_act_bd=margen_act_bd,
+            factor_bd=factor_bd,
+            muestras_bd=muestras_bd,
         )
         resultado = generar_propuesta_ia(req_efectiva, incluir_imagenes=False)
         guardada = _guardar_consulta_en_bd(
@@ -1762,6 +1834,7 @@ async def api_generar_consultoria(
             "generado_por": usuario.get("email"),
             "rol_efectivo": usuario.get("rol_efectivo"),
             "horizonte_meses": req_efectiva.horizonte_meses,
+            "modo_generacion": req_efectiva.modo_generacion,
             "consulta_id": guardada.id,
             "calibracion": {
                 "margen_sugerido_pct": propuesta_respuesta.get("margen_sugerido_pct"),
