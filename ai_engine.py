@@ -16,11 +16,14 @@ TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-
 PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-3-pro-image").strip()
 
+# Orden priorizando modelos de texto/razonamiento estables y con cuota habitual
 FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
         PROPOSAL_MODEL,
         "gemini-2.5-flash",
-        "gemini-2.5-pro",
+        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
     ])
 )
 
@@ -28,6 +31,7 @@ FALLBACK_TUTOR_MODELS = list(
     dict.fromkeys([
         TUTOR_MODEL,
         "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
     ])
 )
 
@@ -445,10 +449,10 @@ class SolicitudConsultoria(BaseModel):
     usuario_nombre: Optional[str] = ""
     usuario_cargo: Optional[str] = ""
     modalidad_proyecto: Optional[str] = "Greenfield (1.0x)"
-    modo_generacion: Optional[str] = "guiado_por_modulo"  # "guiado_por_modulo" | "un_clic_ecosistema" | "solo_licencias"
+    modo_generacion: Optional[str] = "guiado_por_modulo"
     es_preset_orientativo: bool = False
     llave_en_mano: bool = False
-    tipo_proyecto_gitlab: Optional[str] = ""  # "" | "adquisicion_licencias" | "migracion_github_a_gitlab" | "migracion_gitlab_a_github" | "implementacion_gitlab"
+    tipo_proyecto_gitlab: Optional[str] = ""
     gitlab_incluir_ciberseguridad: bool = False
     cliente_nombre: str = Field(..., min_length=2)
     pais_moneda: str = "USD · Guatemala / LATAM"
@@ -552,12 +556,13 @@ Eres un equipo consultor multidisciplinario de primer nivel en comptech-arquitec
 REGLAS CRÍTICAS DE PRECISIÓN Y NO ALUCINACIÓN:
 1. Incluye en el stack costeo y arquitectura SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (GitLab, GitHub, Checkmarx, etc.), bases de datos, conectores/acoplamientos de agentes/voz o modelos IA/ML seleccionados o explícitamente pedidos.
 2. Respeta el escenario exacto de GitLab si se indica:
-   - "adquisicion_licencias": enfócate en cotización y licencias (sin forzar implementación costosa no pedida).
-   - "migracion_github_a_gitlab" o "migracion_gitlab_a_github": enfócate en el paso a paso de migración de repositorios, pipelines, permisos, corte y validación entre ambas plataformas.
-   - "implementacion_gitlab": incluye ciberseguridad/AppSec SOLO si `gitlab_incluir_ciberseguridad` o `inyectar_ciberseguridad` o `soluciones_ciberseguridad_evaluar` están activos; si no están activos, no agregues ciberseguridad extra.
+  - "adquisicion_licencias": enfócate en cotización y licencias (sin forzar implementación costosa no pedida).
+  - "migracion_github_a_gitlab" o "migracion_gitlab_a_github": enfócate en el paso a paso de migración de repositorios, pipelines, permisos, corte y validación entre ambas plataformas.
+  - "implementacion_gitlab": incluye ciberseguridad/AppSec SOLO si `gitlab_incluir_ciberseguridad` o `inyectar_ciberseguridad` o `soluciones_ciberseguridad_evaluar` están activos; si no están activos, no agregues ciberseguridad extra.
 3. Si el usuario usa un preset orientativo ("sin especialista") o el modo "solo_licencias", mantén el alcance acotado, económico y fiel a lo pedido; si usa "llave_en_mano", integra de forma completa y coherente las soluciones y marcas elegidas.
 4. Cuando falten datos técnicos específicos, declara el criterio como "Supuesto Técnico" y explica qué validar con el cliente.
 5. Incluye siempre el paso a paso de implementación, la recomendación técnica y el componente de Machine Learning Predictivo aplicado a la arquitectura, al informe y a la evolución/recomendación de herramientas.
+Responde ÚNICAMENTE con un objeto JSON válido.
 """
 
 
@@ -579,6 +584,26 @@ def _limpiar_texto_latex_simple(texto: str) -> str:
     limpio = re.sub(r"\$([^$\n]{1,40})\$", r"\1", limpio)
     limpio = limpio.replace("~", " ")
     return " ".join(limpio.split()).strip()
+
+
+def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
+    txt = (raw_text or "").strip()
+    if txt.startswith("```"):
+        lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
+        txt = "\n".join(lines).strip()
+    try:
+        parsed = json.loads(txt)
+        if isinstance(parsed, dict):
+            return parsed
+    except Exception:
+        pass
+    inicio = txt.find("{")
+    fin = txt.rfind("}")
+    if inicio != -1 and fin != -1 and fin > inicio:
+        parsed = json.loads(txt[inicio : fin + 1])
+        if isinstance(parsed, dict):
+            return parsed
+    raise ValueError("No se pudo parsear JSON válido desde la respuesta del modelo.")
 
 
 def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
@@ -929,10 +954,6 @@ def recomendar_y_evolucionar_herramientas_ml(
     req: SolicitudConsultoria,
     desglose_herramientas: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """
-    Motor de recomendación y evolución de herramientas apoyado en Machine Learning predictivo,
-    analítica de servidores/aplicaciones y el historial aprendido (ml_state), sin inventar marcas fuera de alcance.
-    """
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
@@ -1465,45 +1486,46 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     {catalogo_txt}
     """
 
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT_COMPTECH,
-        temperature=0.2,
-        response_mime_type="application/json",
-        response_schema=PropuestaEjecutivaCompactaJSON,
-    )
-
     ultimo_error = None
     for ronda in range(2):
         for modelo in FALLBACK_PROPOSAL_MODELS:
-            for intento in range(2):
-                try:
-                    resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=config)
-                    raw_text = getattr(resp, "text", None) if resp else None
-                    if not raw_text:
-                        raise ValueError("Respuesta vacía del modelo.")
-                    parsed = json.loads(raw_text)
-                    validado = PropuestaEjecutivaCompactaJSON.model_validate(parsed).model_dump()
-                    resultado = _expandir_y_recalcular(validado, req)
+            for usar_schema in (True, False):
+                for intento in range(2):
+                    try:
+                        cfg = types.GenerateContentConfig(
+                            system_instruction=SYSTEM_PROMPT_COMPTECH,
+                            temperature=0.2,
+                            response_mime_type="application/json",
+                            response_schema=PropuestaEjecutivaCompactaJSON if usar_schema else None,
+                        )
+                        resp = client.models.generate_content(model=modelo, contents=prompt_usuario, config=cfg)
+                        raw_text = getattr(resp, "text", None) if resp else None
+                        if not raw_text:
+                            raise ValueError("Respuesta vacía del modelo.")
+                        parsed = _extraer_json_de_texto(raw_text)
+                        validado = PropuestaEjecutivaCompactaJSON.model_validate(parsed).model_dump()
+                        resultado = _expandir_y_recalcular(validado, req)
 
-                    if incluir_imagenes:
-                        visuales = generar_activos_visuales_patch_v21(req)
-                        resultado["activos_visuales_patch_v21"] = {
-                            "img_flujo_url": visuales["img_flujo_url"],
-                            "img_arquitectura_url": visuales["img_arquitectura_url"],
-                        }
-                        resultado["_png_flujo_bytes"] = visuales["png_flujo_bytes"]
-                        resultado["_png_arquitectura_bytes"] = visuales["png_arquitectura_bytes"]
-                    return resultado
-                except Exception as exc:
-                    ultimo_error = exc
-                    msg = str(exc)
-                    if any(
-                        code in msg
-                        for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")
-                    ):
-                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
-                        continue
-                    break
+                        if incluir_imagenes:
+                            visuales = generar_activos_visuales_patch_v21(req)
+                            resultado["activos_visuales_patch_v21"] = {
+                                "img_flujo_url": visuales["img_flujo_url"],
+                                "img_arquitectura_url": visuales["img_arquitectura_url"],
+                            }
+                            resultado["_png_flujo_bytes"] = visuales["png_flujo_bytes"]
+                            resultado["_png_arquitectura_bytes"] = visuales["png_arquitectura_bytes"]
+                        return resultado
+                    except Exception as exc:
+                        ultimo_error = exc
+                        msg = str(exc)
+                        logger.warning("Intento fallido en modelo=%s schema=%s: %s", modelo, usar_schema, msg)
+                        if any(
+                            code in msg
+                            for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504", "400", "404", "INVALID_ARGUMENT")
+                        ):
+                            time.sleep((0.5 + ronda * 0.5) * (intento + 1))
+                            continue
+                        break
     raise RuntimeError(
         f"Error generando propuesta con Gemini API (modelos probados: {', '.join(FALLBACK_PROPOSAL_MODELS)}): {ultimo_error}"
     )
@@ -1525,6 +1547,7 @@ class RespuestaTutorDimensionamiento(BaseModel):
 SYSTEM_PROMPT_TUTOR = """
 Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de comptech-arquitecto-interactivo.
 Haz preguntas directas según el módulo elegido, integra analítica de servidores/aplicaciones, conectores múltiples, automatización objetiva, escenarios de GitLab (licencias, migración GitHub ↔ GitLab, implementación con o sin ciberseguridad), entrega llave en mano y bases de datos cuando aplique, respeta "No aplica", declara "Supuesto Técnico" cuando falte un dato y no agregues herramientas caras si el usuario busca un preset orientativo o solo licencias.
+Responde ÚNICAMENTE con un objeto JSON válido.
 """
 
 
@@ -1535,33 +1558,34 @@ def asesorar_dimensionamiento_ia(area: str, borrador_actual: dict[str, Any]) -> 
     Contexto y valores actuales del formulario:
     {json.dumps(borrador_actual or {}, ensure_ascii=False, indent=2)}
     """
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT_TUTOR,
-        temperature=0.2,
-        response_mime_type="application/json",
-        response_schema=RespuestaTutorDimensionamiento,
-    )
     ultimo_error = None
     for ronda in range(2):
         for modelo in FALLBACK_TUTOR_MODELS:
-            for intento in range(2):
-                try:
-                    resp = client.models.generate_content(model=modelo, contents=prompt, config=config)
-                    raw_text = getattr(resp, "text", None) if resp else None
-                    if not raw_text:
-                        raise ValueError("Respuesta vacía del tutor.")
-                    parsed = json.loads(raw_text)
-                    return RespuestaTutorDimensionamiento.model_validate(parsed).model_dump()
-                except Exception as exc:
-                    ultimo_error = exc
-                    msg = str(exc)
-                    if any(
-                        code in msg
-                        for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504")
-                    ):
-                        time.sleep((0.7 + ronda * 0.6) * (intento + 1))
-                        continue
-                    break
+            for usar_schema in (True, False):
+                for intento in range(2):
+                    try:
+                        cfg = types.GenerateContentConfig(
+                            system_instruction=SYSTEM_PROMPT_TUTOR,
+                            temperature=0.2,
+                            response_mime_type="application/json",
+                            response_schema=RespuestaTutorDimensionamiento if usar_schema else None,
+                        )
+                        resp = client.models.generate_content(model=modelo, contents=prompt, config=cfg)
+                        raw_text = getattr(resp, "text", None) if resp else None
+                        if not raw_text:
+                            raise ValueError("Respuesta vacía del tutor.")
+                        parsed = _extraer_json_de_texto(raw_text)
+                        return RespuestaTutorDimensionamiento.model_validate(parsed).model_dump()
+                    except Exception as exc:
+                        ultimo_error = exc
+                        msg = str(exc)
+                        if any(
+                            code in msg
+                            for code in ("429", "503", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "504", "400", "404", "INVALID_ARGUMENT")
+                        ):
+                            time.sleep((0.5 + ronda * 0.5) * (intento + 1))
+                            continue
+                        break
     raise RuntimeError(f"Error en tutor de dimensionamiento: {ultimo_error}")
 
 
