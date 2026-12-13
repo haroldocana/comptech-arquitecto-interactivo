@@ -99,6 +99,16 @@ def _normalizar_propuesta(data: dict) -> dict:
     meses = max(1, int(data.get("horizonte_meses") or 12))
     data["horizonte_meses"] = meses
 
+    margen_pct = data.get("margen_efectivo_pct")
+    if margen_pct is None:
+        margen_pct = 10.0 if data.get("es_preset_orientativo") else 15.0
+    try:
+        margen_flt = max(0.0, min(200.0, float(margen_pct)))
+    except (ValueError, TypeError):
+        margen_flt = 15.0
+    data["margen_efectivo_pct"] = margen_flt
+    factor_margen = 1.0 + (margen_flt / 100.0)
+
     herramientas = data.get("desglose_herramientas_y_soporte") or []
     total_impl = 0.0
     total_cons_m = 0.0
@@ -140,8 +150,8 @@ def _normalizar_propuesta(data: dict) -> dict:
 
     if herramientas:
         tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
-        cons_blindado_m = round(total_cons_m * 1.15, 2)
-        cons_blindado_h = round(total_cons_h * 1.15, 2)
+        cons_blindado_m = round(total_cons_m * factor_margen, 2)
+        cons_blindado_h = round(total_cons_h * factor_margen, 2)
         tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
 
         data["total_implementacion_usd"] = round(total_impl, 2)
@@ -203,12 +213,18 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
             if limpio:
                 doc.add_paragraph(limpio)
             if j < len(sub_segs) - 1 and png_arq:
-                doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+                try:
+                    doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+                except Exception:
+                    pass
         if i < len(segmentos) - 1:
             if png_flujo:
-                p_lbl = doc.add_paragraph()
-                p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
-                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+                try:
+                    p_lbl = doc.add_paragraph()
+                    p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
+                    doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+                except Exception:
+                    doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML de Última Generación · {{IMG_FLUJO}}]")
             else:
                 doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML de Última Generación · {{IMG_FLUJO}}]")
 
@@ -216,6 +232,7 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data or {}))
     meses = prop["horizonte_meses"]
+    margen_lbl = f"{prop['margen_efectivo_pct']:g}%"
     doc = Document()
 
     normal_style = doc.styles["Normal"]
@@ -251,8 +268,9 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         meta_parts.append(f"Elaborado por: {_s(meta_cliente['usuario_email'])}")
     meta_parts.append(f"Horizonte: {meses} meses")
     p_m = doc.add_paragraph(" | ".join(meta_parts))
-    p_m.runs[0].font.size = Pt(9.5)
-    p_m.runs[0].font.color.rgb = RGBColor(100, 116, 139)
+    if p_m.runs:
+        p_m.runs[0].font.size = Pt(9.5)
+        p_m.runs[0].font.color.rgb = RGBColor(100, 116, 139)
 
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     png_flujo = _obtener_imagen_flujo_bytes(prop)
@@ -271,9 +289,12 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
     if png_arq:
-        p_img = doc.add_paragraph()
-        p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
-        doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+        try:
+            p_img = doc.add_paragraph()
+            p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
+            doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
+        except Exception:
+            pass
     elif prop.get("diagrama_mermaid"):
         doc.add_paragraph(f"Fuente de Diagrama de Arquitectura (Mermaid):\n{_s(prop.get('diagrama_mermaid'))}")
 
@@ -288,6 +309,33 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p = doc.add_paragraph()
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
+
+    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
+    evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
+    if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
+        doc.add_heading("2.1 Paso a Paso de Ejecución y Recomendación", level=2)
+        if guia.get("recomendacion"):
+            p_rec = doc.add_paragraph()
+            p_rec.add_run("Recomendación: ").bold = True
+            p_rec.add_run(_s(guia.get("recomendacion")))
+        for paso in (guia.get("paso_a_paso") or []):
+            doc.add_paragraph(_s(paso), style="List Bullet")
+
+    if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
+        doc.add_heading("2.2 ML Predictivo y Evolución de Herramientas", level=2)
+        if evo.get("modelo_predictivo_objetivo"):
+            doc.add_paragraph(
+                f"Objetivo Predictivo: {_s(evo.get('modelo_predictivo_objetivo'))} · "
+                f"Analítica: {_s(evo.get('analitica_objetivo'))} · "
+                f"Horizonte: {_s(evo.get('horizonte_prediccion'))} · "
+                f"Factor ML: {_s(evo.get('factor_evolucion_ml') or 1.0)}x"
+            )
+        for it in (evo.get("herramientas_evolucion") or []):
+            if isinstance(it, dict):
+                doc.add_paragraph(
+                    f"{_s(it.get('herramienta'))} — {_s(it.get('accion_evolucion'))}: {_s(it.get('justificacion_predictiva'))}",
+                    style="List Bullet",
+                )
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
@@ -383,9 +431,12 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     if "{{IMG_FLUJO}}" not in _s(prop.get("proceso_explicativo_implementacion")):
         if png_flujo:
-            p_img_f = doc.add_paragraph()
-            p_img_f.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
-            doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+            try:
+                p_img_f = doc.add_paragraph()
+                p_img_f.add_run("Flujo de Trabajo Operativo y Motor ML de Última Generación:").bold = True
+                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+            except Exception:
+                pass
         elif prop.get("diagrama_flujo_mermaid"):
             doc.add_paragraph(f"Fuente de Diagrama de Flujo (Mermaid):\n{_s(prop.get('diagrama_flujo_mermaid'))}")
 
@@ -407,7 +458,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p_pr.add_run("Prompt Maestro para Infografía Técnica (Inglés): ").bold = True
         p_pr.add_run(_s(arte.get("prompt_maestro_infografia_ingles")))
 
-    doc.add_heading("7. Desglose Financiero, Licenciamiento y TCO (Base vs. Blindado +15%)", level=1)
+    doc.add_heading(f"7. Desglose Financiero, Licenciamiento y TCO (Base vs. Margen {margen_lbl})", level=1)
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
     fin_items = _deduplicar_textos([
         ("1. Costo por Herramienta / Licenciamiento", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
@@ -442,10 +493,10 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     r_tco = p_tco.add_run(
         f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD | "
         f"Consumo Base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
-        f"Consumo Blindado +15% ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
+        f"Consumo c/ Margen {margen_lbl} ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
         f"Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD\n"
         f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
-        f"TCO Blindado +15% ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
+        f"TCO c/ Margen {margen_lbl} ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
     )
     r_tco.bold = True
 
@@ -472,7 +523,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         "supuestos técnicos, confirmaciones 'No aplica' y rubros de costo, y realice una validación puntual si el "
         "impacto operativo o de seguridad es crítico."
     )
-    p_aviso.runs[0].font.size = Pt(9.5)
+    if p_aviso.runs:
+        p_aviso.runs[0].font.size = Pt(9.5)
     if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
         doc.add_paragraph(
             f"Registro de revisión previa: {_s(val_prev.get('revisado_por')) or 'Sin nombre'} · "
@@ -485,9 +537,20 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     return out.getvalue()
 
 
+def _agregar_rl_image_seguro(story: list, img_bytes: bytes | None) -> None:
+    if not img_bytes:
+        return
+    try:
+        story.append(RLImage(BytesIO(img_bytes), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
+        story.append(Spacer(1, 6))
+    except Exception:
+        pass
+
+
 def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data or {}))
     meses = prop["horizonte_meses"]
+    margen_lbl = f"{prop['margen_efectivo_pct']:g}%"
     buf = BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -498,6 +561,14 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         bottomMargin=0.6 * inch,
     )
     styles = getSampleStyleSheet()
+    kicker_style = ParagraphStyle(
+        "KickerConsultoria",
+        parent=styles["Normal"],
+        fontSize=9.0,
+        leading=12.0,
+        spaceAfter=4,
+        textColor=colors.HexColor("#1d4ed8"),
+    )
     h1 = ParagraphStyle(
         "H1Consultoria",
         parent=styles["Heading1"],
@@ -530,7 +601,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     )
 
     story = []
-    story.append(Paragraph("<b>INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH</b>", body))
+    story.append(Paragraph("<b>INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH</b>", kicker_style))
     story.append(
         Paragraph(
             f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Arquitectura Empresarial, Cloud, Datos, ML e IA')}</b>",
@@ -566,10 +637,34 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     for label, txt in arq_items:
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
+    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
+    if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
+        if guia.get("recomendacion"):
+            story.append(Paragraph(f"<b>Recomendación:</b> {escape(_s(guia.get('recomendacion')))}", body))
+        for paso in (guia.get("paso_a_paso") or []):
+            story.append(Paragraph(f"• {escape(_s(paso))}", body))
+
+    evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
+    if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
+        story.append(
+            Paragraph(
+                f"<b>ML Predictivo y Evolución:</b> {escape(_s(evo.get('modelo_predictivo_objetivo')))} "
+                f"({escape(_s(evo.get('analitica_objetivo')))}, factor {escape(_s(evo.get('factor_evolucion_ml') or 1.0))}x)",
+                body,
+            )
+        )
+        for it in (evo.get("herramientas_evolucion") or []):
+            if isinstance(it, dict):
+                story.append(
+                    Paragraph(
+                        f"• <b>{escape(_s(it.get('herramienta')))}</b> — {escape(_s(it.get('accion_evolucion')))}: "
+                        f"{escape(_s(it.get('justificacion_predictiva')))}",
+                        body,
+                    )
+                )
+
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
-    if png_arq:
-        story.append(RLImage(BytesIO(png_arq), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
-        story.append(Spacer(1, 6))
+    _agregar_rl_image_seguro(story, png_arq)
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
@@ -654,8 +749,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_flujo = _obtener_imagen_flujo_bytes(prop)
     if png_flujo:
         story.append(Paragraph("6. Flujo de Trabajo Operativo y Motor ML de Última Generación", h1))
-        story.append(RLImage(BytesIO(png_flujo), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
-        story.append(Spacer(1, 6))
+        _agregar_rl_image_seguro(story, png_flujo)
 
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
@@ -683,10 +777,10 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         Paragraph(
             f"<b>Implementación:</b> ${prop['total_implementacion_usd']:,.2f} USD | "
             f"<b>Consumo Base ({meses}m):</b> ${prop['total_consumo_horizonte_usd']:,.2f} USD | "
-            f"<b>Consumo Blindado +15% ({meses}m):</b> ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
+            f"<b>Consumo c/ Margen {margen_lbl} ({meses}m):</b> ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD | "
             f"<b>Soporte ({meses}m):</b> ${prop['total_soporte_horizonte_usd']:,.2f} USD<br/>"
             f"<b>TCO Base ({meses}m):</b> ${prop['tco_total_usd']:,.2f} USD | "
-            f"<b>TCO Blindado +15% ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
+            f"<b>TCO c/ Margen {margen_lbl} ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
             body,
         )
     )
