@@ -58,6 +58,84 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Suscripción por usuario/mes (Business / E3 / E5 / Copilot)",
         "precio_publico_o_ref": "Planes públicos por usuario/mes; migración de buzones/SharePoint/OneDrive según volumen",
     },
+    # Repositorios, DevOps, SDLC y AppSec / Seguridad de Código
+    "GitLab": {
+        "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate · DevSecOps / CI-CD / SAST)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes según edición, runners y alcance de migración/impl.",
+    },
+    "GitHub": {
+        "licenciamiento": "Suscripción por usuario/mes (Free / Team / Enterprise · Actions / Advanced Security)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes según edición y minutos/addons",
+    },
+    "Checkmarx": {
+        "licenciamiento": "Suscripción por usuario/contribuidor o aplicación/proyecto (Checkmarx One SAST/SCA)",
+        "precio_publico_o_ref": "Cotización empresarial según repositorios/escaneos/usuarios; impl. 16-48 hrs",
+    },
+    "Snyk": {
+        "licenciamiento": "Suscripción por desarrollador/commit o consumo (Code / Open Source / Container / IaC)",
+        "precio_publico_o_ref": "Planes por desarrollador/mes o empresarial según repositorios/pruebas",
+    },
+    "SonarQube": {
+        "licenciamiento": "Suscripción por líneas de código (LoC) o servidor/edición (Developer / Enterprise / Data Center)",
+        "precio_publico_o_ref": "Según volumen de líneas de código y edición",
+    },
+    "JFrog": {
+        "licenciamiento": "Suscripción por almacenamiento/transferencia y usuarios/entornos",
+        "precio_publico_o_ref": "Planes públicos Pro / Enterprise",
+    },
+    "HashiCorp": {
+        "licenciamiento": "Terraform / Vault (Open-source o HCP/Enterprise por recurso/usuario)",
+        "precio_publico_o_ref": "HCP / Enterprise según recursos gestionados",
+    },
+    "Red Hat OpenShift": {
+        "licenciamiento": "Suscripción anual por núcleo/socket o nodo",
+        "precio_publico_o_ref": "Suscripción anual Red Hat según cores y SLA",
+    },
+    # Bases de Datos y Datos
+    "PostgreSQL": {
+        "licenciamiento": "Motor open-source / gestionado en nube o servidor (cómputo, almacenamiento e IOPS)",
+        "precio_publico_o_ref": "Según vCPU/RAM/almacenamiento/HA y soporte",
+    },
+    "MySQL": {
+        "licenciamiento": "Ediciones Community / Enterprise o motor gestionado (cómputo, almacenamiento e IOPS)",
+        "precio_publico_o_ref": "Según edición/instancia, almacenamiento y alta disponibilidad",
+    },
+    "SQL Server": {
+        "licenciamiento": "Por core o Server + CAL (Standard / Enterprise) o servicio gestionado",
+        "precio_publico_o_ref": "Según cores/edición o instancia gestionada",
+    },
+    "Oracle": {
+        "licenciamiento": "Por procesador / NUP (Named User Plus) o servicio en nube",
+        "precio_publico_o_ref": "Cotización / tarifa según procesadores o usuarios y edición",
+    },
+    "Redis": {
+        "licenciamiento": "Open-source o suscripción/consumo (Redis Cloud / memoria y replicación)",
+        "precio_publico_o_ref": "Según capacidad de memoria (GB), réplicas y plan",
+    },
+    "MongoDB Atlas": {
+        "licenciamiento": "Consumo por hora/mes según tier de clúster, almacenamiento y IOPS",
+        "precio_publico_o_ref": "Calculadora pública MongoDB Atlas",
+    },
+    "Snowflake": {
+        "licenciamiento": "Consumo por créditos de cómputo (por segundo) + almacenamiento TB/mes",
+        "precio_publico_o_ref": "Consumo PAYG/Commit por créditos y TB/mes",
+    },
+    "Databricks": {
+        "licenciamiento": "DBUs por segundo según tipo de cómputo/clúster + infraestructura cloud",
+        "precio_publico_o_ref": "Tarifa pública por DBU + cómputo de nube subyacente",
+    },
+    "Confluent": {
+        "licenciamiento": "Consumo por clúster/CKUs/GB en Confluent Cloud o suscripción",
+        "precio_publico_o_ref": "Consumo por hora/CKUs y transferencia en nube",
+    },
+    "Informatica": {
+        "licenciamiento": "IPUs / suscripción por conectores y volúmenes de datos",
+        "precio_publico_o_ref": "Cotización empresarial por IPUs/conectores",
+    },
+    "Collibra": {
+        "licenciamiento": "Suscripción empresarial por usuarios/módulos de gobernanza",
+        "precio_publico_o_ref": "Cotización empresarial",
+    },
     # Agentes, Conversación, Voz y Modelos IA / ML Predictivo
     "Dialogflow": {
         "licenciamiento": "Consumo por solicitudes/sesiones y audio/voz (Dialogflow CX / ES)",
@@ -108,7 +186,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Consumo PAYG / Reservations / Hybrid Benefit (VMs, AKS, Azure AI Foundry, Azure ML)",
         "precio_publico_o_ref": "Calculadora pública Azure; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes",
     },
-    # Ciberseguridad, Backup, Datos, DevOps
+    # Ciberseguridad, Backup y Operación
     "MSP360": {
         "licenciamiento": "Licenciamiento por servidor/host/buzón o plan MSP/Backup",
         "precio_publico_o_ref": "Planes según edición/cargas; ref. en cotización MSP + almacenamiento objeto",
@@ -253,46 +331,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Por GB/día de logs o créditos de analítica",
         "precio_publico_o_ref": "Cotización según GB/día y retención",
     },
-    "HashiCorp": {
-        "licenciamiento": "Terraform / Vault (Open-source o HCP/Enterprise por recurso/usuario)",
-        "precio_publico_o_ref": "HCP / Enterprise según recursos gestionados",
-    },
-    "Red Hat OpenShift": {
-        "licenciamiento": "Suscripción anual por núcleo/socket o nodo",
-        "precio_publico_o_ref": "Suscripción anual Red Hat según cores y SLA",
-    },
-    "GitLab": {
-        "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes",
-    },
-    "JFrog": {
-        "licenciamiento": "Suscripción por almacenamiento/transferencia y usuarios/entornos",
-        "precio_publico_o_ref": "Planes públicos Pro / Enterprise",
-    },
-    "Snowflake": {
-        "licenciamiento": "Consumo por créditos de cómputo (por segundo) + almacenamiento TB/mes",
-        "precio_publico_o_ref": "Consumo PAYG/Commit por créditos y TB/mes",
-    },
-    "Databricks": {
-        "licenciamiento": "DBUs por segundo según tipo de cómputo/clúster + infraestructura cloud",
-        "precio_publico_o_ref": "Tarifa pública por DBU + cómputo de nube subyacente",
-    },
-    "Confluent": {
-        "licenciamiento": "Consumo por clúster/CKUs/GB en Confluent Cloud o suscripción",
-        "precio_publico_o_ref": "Consumo por hora/CKUs y transferencia en nube",
-    },
-    "MongoDB Atlas": {
-        "licenciamiento": "Consumo por hora/mes según tier de clúster, almacenamiento y IOPS",
-        "precio_publico_o_ref": "Calculadora pública MongoDB Atlas",
-    },
-    "Informatica": {
-        "licenciamiento": "IPUs / suscripción por conectores y volúmenes de datos",
-        "precio_publico_o_ref": "Cotización empresarial por IPUs/conectores",
-    },
-    "Collibra": {
-        "licenciamiento": "Suscripción empresarial por usuarios/módulos de gobernanza",
-        "precio_publico_o_ref": "Cotización empresarial",
-    },
     "Monday.com": {
         "licenciamiento": "Suscripción por asiento/mes (Basic / Standard / Pro / Enterprise)",
         "precio_publico_o_ref": "Planes públicos por asiento/mes según tier",
@@ -350,18 +388,28 @@ class ParametroModuloStackItem(BaseModel):
 
 class AgenteIAInputItem(BaseModel):
     nombre_arquetipo: str = "Agente de Automatización"
-    disparador: str = "Evento / Webhook / Voz"
-    sistemas_conectores: str = "APIs / MCP"
+    objetivo_automatizacion: str = "Automatización objetiva y medible de flujo operativo"
+    disparador: str = "Evento / Webhook / Voz / Analítica"
+    multiples_conectores: List[str] = Field(default_factory=list)
+    sistemas_conectores: str = "APIs / Bases de Datos / Repositorios / MCP"
     acoplamiento_voz_o_canal: str = ""
     modelo_ia_ml_agente: str = ""
     stack_agente: str = ""
-    nivel_hitl: str = "HITL en desvíos críticos"
+    nivel_hitl: str = "HITL en decisiones o cambios críticos"
     ejecuciones_mes: int = 500
+
+
+class ParametrosAnaliticaServidoresAppInput(BaseModel):
+    objetivo_analitico: str = "Monitoreo, diagnóstico y predicción sobre servidores y aplicaciones"
+    tipo_objetivo: str = "Servidores y Aplicaciones"
+    cantidad_servidores_o_apps: int = 10
+    metricas_y_senales: str = "CPU, RAM, disco, latencia, tasa de error, throughput y logs"
+    frecuencia_analisis: str = "Casi en tiempo real / cada 1-5 minutos"
 
 
 class ParametrosMLPredictivoInput(BaseModel):
     horizonte_prediccion: str = "7 a 30 días / ventana operativa"
-    variable_o_evento_objetivo: str = "Demanda, anomalías, churn o riesgo operativo"
+    variable_o_evento_objetivo: str = "Demanda, anomalías, saturación, churn o riesgo operativo"
     granularidad_y_frecuencia: str = "Horaria / diaria con evaluación continua"
     estrategia_drift_y_reentrenamiento: str = "Detección de drift + reentrenamiento controlado + validación shadow"
     volumen_predicciones_mes: int = 50000
@@ -375,10 +423,10 @@ class ParametrosMLOpsInput(BaseModel):
 
 
 class ParametrosMigracionInput(BaseModel):
-    origen_infraestructura: str = ""  # VMware, Nutanix, Proxmox, Hyper-V, On-Premise
-    destino_nube: str = ""  # Google Cloud, AWS, Azure, Híbrido
+    origen_infraestructura: str = ""
+    destino_nube: str = ""
     tipo_migracion: str = "Rehost (Lift & Shift) / Replatform"
-    migracion_correo_licencias: str = ""  # "Google Workspace -> Microsoft 365", "Microsoft 365 -> Google Workspace", "No aplica"
+    migracion_correo_licencias: str = ""
     cantidad_buzones_o_licencias: int = 0
     cantidad_vms_o_nodos: int = 0
 
@@ -388,7 +436,7 @@ class ParametrosCiberseguridadInput(BaseModel):
     cargas_cloud_y_contenedores: int = 25
     ingesta_logs_gb_dia: float = 60.0
     retencion_logs_dias: int = 90
-    alcance_pentesting: str = "Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)"
+    alcance_pentesting: str = "Web/APIs, cloud/red, SDLC/código y pruebas de intrusión (OWASP / PTES)"
     equipos_ofensivos_defensivos: str = "Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)"
     frecuencia_pentesting_y_ejercicios: str = "Pentesting semestral · Purple/Red trimestral"
 
@@ -399,6 +447,9 @@ class SolicitudConsultoria(BaseModel):
     modalidad_proyecto: Optional[str] = "Greenfield (1.0x)"
     modo_generacion: Optional[str] = "guiado_por_modulo"  # "guiado_por_modulo" | "un_clic_ecosistema" | "solo_licencias"
     es_preset_orientativo: bool = False
+    llave_en_mano: bool = False
+    tipo_proyecto_gitlab: Optional[str] = ""  # "" | "adquisicion_licencias" | "migracion_github_a_gitlab" | "migracion_gitlab_a_github" | "implementacion_gitlab"
+    gitlab_incluir_ciberseguridad: bool = False
     cliente_nombre: str = Field(..., min_length=2)
     pais_moneda: str = "USD · Guatemala / LATAM"
     modulo_principal: str
@@ -408,7 +459,7 @@ class SolicitudConsultoria(BaseModel):
     herramientas_seleccionadas: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = False
     nivel_agente_ia: Optional[str] = (
-        "Nivel 3 - Ecosistema Multi-Modelo con Machine Learning Predictivo"
+        "Nivel 3 - Ecosistema Multi-Conector con Machine Learning Predictivo"
     )
     metodo_conexion: Optional[str] = "VPN IPsec HA On-Premise + Identidad Federada"
     forma_conexion_identidad: Optional[str] = ""
@@ -416,8 +467,12 @@ class SolicitudConsultoria(BaseModel):
     modelos_ml_base: Optional[str] = ""
     acoplamientos_voz_y_canales: Optional[str] = ""
     lenguajes_frameworks_base: Optional[str] = ""
+    bases_de_datos_y_sdlc: Optional[str] = ""
     modelos_y_stack_preferidos: Optional[str] = ""
     configuracion_por_modulo: List[ParametroModuloStackItem] = Field(default_factory=list)
+    parametros_analitica_servidores_app: Optional[ParametrosAnaliticaServidoresAppInput] = Field(
+        default_factory=ParametrosAnaliticaServidoresAppInput
+    )
     parametros_ml_predictivo: Optional[ParametrosMLPredictivoInput] = Field(
         default_factory=ParametrosMLPredictivoInput
     )
@@ -487,14 +542,22 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres Arquitecto Principal de Soluciones Cloud, Ciberseguridad, Migraciones e IA/ML Predictivo (Consultor Tier-1) en comptech-arquitecto-interactivo.
+Eres un equipo consultor multidisciplinario de primer nivel en comptech-arquitecto-interactivo, integrando de forma coordinada las disciplinas que apliquen al caso:
+1) Arquitecto Cloud
+2) Especialista en Ciberseguridad y AppSec (SAST/SCA, GitLab, Checkmarx u otras marcas elegidas cuando aplique)
+3) Especialista en Cloud e Infraestructura (VMware, Nutanix, Proxmox, Hyper-V, On-Premise, nubes públicas, migraciones y analítica/telemetría en servidores o aplicaciones)
+4) Especialista en IA Agéntica y ML Predictivo (múltiples conectores, automatización con objetivo claro, voz como Dialogflow/Vapi, modelos IA/ML y evolución de herramientas)
+5) Especialista en Bases de Datos y Desarrollo de Software (adquisición de licencias, migraciones GitHub ↔ GitLab, implementación de GitLab con o sin ciberseguridad, bases de datos y entregas llave en mano)
 
 REGLAS CRÍTICAS DE PRECISIÓN Y NO ALUCINACIÓN:
-1. Incluye en el stack costeo y arquitectura SOLO las marcas, nubes, hipervisores (VMware, Nutanix, Proxmox, Hyper-V), acoplamientos de agentes/voz (Dialogflow, Vapi, etc.), modelos IA/ML predictivos o licencias de correo (Google Workspace / Microsoft 365) seleccionados o explícitamente pedidos por el usuario.
-2. Si el usuario usa un preset orientativo ("sin especialista") o el modo "solo_licencias", mantén el alcance acotado, económico y fiel a lo pedido; NO inyectes paquetes pesados de seguridad, SIEM, EDR o múltiples nubes si no fueron seleccionados.
-3. Cuando falten datos técnicos específicos, declara el criterio como "Supuesto Técnico" y explica qué validar con el cliente.
-4. Incluye siempre el paso a paso de implementación y la recomendación técnica para la solución elegida, así como el componente de Machine Learning Predictivo aplicado a la arquitectura, al informe y a la evolución/recomendación de herramientas.
-5. Alinea a estándares aplicables (ISO/IEC 27001, ISO/IEC 27035, ISO/IEC 20000, ISO/IEC 42001, NIST CSF 2.0, MITRE ATT&CK, PTES/OWASP, Regla 3-2-1-1-0) según el alcance real configurado.
+1. Incluye en el stack costeo y arquitectura SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (GitLab, GitHub, Checkmarx, etc.), bases de datos, conectores/acoplamientos de agentes/voz o modelos IA/ML seleccionados o explícitamente pedidos.
+2. Respeta el escenario exacto de GitLab si se indica:
+   - "adquisicion_licencias": enfócate en cotización y licencias (sin forzar implementación costosa no pedida).
+   - "migracion_github_a_gitlab" o "migracion_gitlab_a_github": enfócate en el paso a paso de migración de repositorios, pipelines, permisos, corte y validación entre ambas plataformas.
+   - "implementacion_gitlab": incluye ciberseguridad/AppSec SOLO si `gitlab_incluir_ciberseguridad` o `inyectar_ciberseguridad` o `soluciones_ciberseguridad_evaluar` están activos; si no están activos, no agregues ciberseguridad extra.
+3. Si el usuario usa un preset orientativo ("sin especialista") o el modo "solo_licencias", mantén el alcance acotado, económico y fiel a lo pedido; si usa "llave_en_mano", integra de forma completa y coherente las soluciones y marcas elegidas.
+4. Cuando falten datos técnicos específicos, declara el criterio como "Supuesto Técnico" y explica qué validar con el cliente.
+5. Incluye siempre el paso a paso de implementación, la recomendación técnica y el componente de Machine Learning Predictivo aplicado a la arquitectura, al informe y a la evolución/recomendación de herramientas.
 """
 
 
@@ -527,17 +590,17 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart LR\n"
-                '  ING["Ingesta y Eventos"]:::azul --> ML["ML Predictivo y Reglas"]:::indigos\n'
-                '  ML --> AG["Agente / Voz y Conectores"]:::ambar\n'
+                '  SRV["Servidores / Apps / Repos / Conectores"]:::azul --> ML["Analitica y ML Predictivo"]:::indigos\n'
+                '  ML --> AG["Agente / Automatizacion Objetiva"]:::ambar\n'
                 '  AG --> HITL{"Validacion o HITL"}:::coral\n'
-                '  HITL --> EVOL["Feedback y Evolucion"]:::verde'
+                '  HITL --> EVOL["Evolucion y Retroalimentacion"]:::verde'
             )
         else:
             txt = (
                 "flowchart TD\n"
-                '  SRC["Origen / Usuarios / Canales"]:::ambar --> CORE["Plataforma / Migracion / Agentes"]:::azul\n'
+                '  SRC["Origen / Usuarios / Apps / Servidores"]:::ambar --> CORE["Plataforma / SDLC / Migracion / Agentes"]:::azul\n'
                 '  CORE --> ML["Motor ML Predictivo"]:::indigos\n'
-                '  CORE --> DATA["Datos / Licencias / Respaldo"]:::verde'
+                '  CORE --> DATA["Bases de Datos / Seguridad / Respaldo"]:::verde'
             )
     else:
         lineas_saneadas = []
@@ -574,6 +637,12 @@ def _herramientas_explicitas_usuario(req: SolicitudConsultoria) -> list[str]:
         if item and item.strip():
             seleccionadas.append(item.strip())
 
+    tipo_gl = (req.tipo_proyecto_gitlab or "").strip().lower()
+    if tipo_gl:
+        seleccionadas.append("GitLab")
+        if "github" in tipo_gl:
+            seleccionadas.append("GitHub")
+
     mig = req.parametros_migracion or ParametrosMigracionInput()
     for campo in (mig.origen_infraestructura, mig.destino_nube):
         if campo and campo.strip() and "no aplica" not in campo.lower():
@@ -592,8 +661,18 @@ def _herramientas_explicitas_usuario(req: SolicitudConsultoria) -> list[str]:
             if p and "no aplica" not in p.lower():
                 seleccionadas.append(p)
 
+    for texto_libre in (req.bases_de_datos_y_sdlc or "", req.lenguajes_frameworks_base or "", req.modelos_ia_base or ""):
+        if texto_libre.strip():
+            for parte in re.split(r"[,;/+|]+", texto_libre):
+                p = parte.strip()
+                if p and "no aplica" not in p.lower():
+                    seleccionadas.append(p)
+
     for ag in (req.agentes_ia or []):
-        for val in (ag.acoplamiento_voz_o_canal, ag.modelo_ia_ml_agente, ag.stack_agente):
+        for con in (ag.multiples_conectores or []):
+            if con and con.strip():
+                seleccionadas.append(con.strip())
+        for val in (ag.acoplamiento_voz_o_canal, ag.modelo_ia_ml_agente, ag.stack_agente, ag.sistemas_conectores):
             if val and val.strip() and "no aplica" not in val.lower():
                 for parte in re.split(r"[,;/+|]+", val):
                     p = parte.strip()
@@ -652,8 +731,9 @@ def _construir_prompts_desde_informe(
         f"Flujo de Trabajo Operativo y Motor ML Predictivo en alta resolución en español para Google Nano Banana, "
         f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
         f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
-        f"Muestra paso a paso ingesta, predicción ML, ejecución de {modulo_limpio} "
-        f"con {herr_txt}, validación y retroalimentación continua en 'ML Predictivo y Evolución'."
+        f"Muestra paso a paso analítica de servidores o aplicaciones, ingesta, predicción ML, "
+        f"automatización objetiva con múltiples conectores en {modulo_limpio} con {herr_txt}, "
+        f"validación y retroalimentación continua en 'ML Predictivo y Evolución'."
     )
     return prompt_arq, prompt_flujo
 
@@ -737,28 +817,66 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
         if k.lower() in low or low in k.lower():
             return v
     return {
-        "licenciamiento": "Licenciamiento o consumo según selección del usuario",
+        "licenciamiento": "Licenciamiento o consumo según marca/plan seleccionado",
         "precio_publico_o_ref": "Estimación referencial en USD sujeta a validación de volumen/contrato",
     }
 
 
 def construir_paso_a_paso_y_recomendacion(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Genera el paso a paso y la recomendación técnica según la solución/migración/agentes elegidos."""
+    """Genera el paso a paso y la recomendación técnica según el escenario y alcance elegidos."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     modo = (req.modo_generacion or "guiado_por_modulo").strip().lower()
+    tipo_gl = (req.tipo_proyecto_gitlab or "").strip().lower()
+    con_ciber_gl = bool(
+        req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
+    )
     seleccionadas = _herramientas_explicitas_usuario(req)
 
     pasos: list[str] = []
-    if modo == "solo_licencias":
+    if modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
         pasos = [
-            "1. Inventario y validación de licencias/suscripciones: confirmar cantidades, usuarios, nodos o cores solicitados.",
-            "2. Cotización y comparativa de planes: revisar licenciamiento por asiento, consumo o suscripción y vigencia.",
-            "3. Aprovisionamiento y asignación: activar suscripciones/cuentas, asignar roles y entregar el informe de licenciamiento.",
+            "1. Levantamiento de licencias/suscripciones: confirmar cantidades de usuarios, asientos, nodos, cores o repositorios.",
+            "2. Cotización y comparativa de planes: validar ediciones, vigencia y modalidades por asiento, suscripción o consumo.",
+            "3. Aprovisionamiento y entrega: activar licencias/cuentas, asignar roles y emitir el informe de licenciamiento.",
         ]
         recomendacion = (
-            "Recomendación: validar cantidades finales y compromiso anual vs. mensual antes de emitir la orden, "
-            "manteniendo solo las licencias requeridas sin sumar infraestructura no solicitada."
+            "Recomendación: confirmar cantidades finales y modalidad de facturación antes de emitir la orden, "
+            "manteniendo exclusivamente las licencias solicitadas sin agregar servicios no pedidos."
+        )
+    elif tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github"):
+        origen_repo = "GitHub" if tipo_gl == "migracion_github_a_gitlab" else "GitLab"
+        destino_repo = "GitLab" if tipo_gl == "migracion_github_a_gitlab" else "GitHub"
+        pasos = [
+            f"1. Inventario y pre-chequeo ({origen_repo} → {destino_repo}): listar repositorios, ramas protegidas, variables, runners/actions, webhooks y permisos.",
+            f"2. Preparación de {destino_repo} y seguridad{'/AppSec' if con_ciber_gl else ''}: configurar grupos/organizaciones, SSO/identidad, runners y"
+            + (" políticas/escaneos de seguridad (SAST/SCA/secretos)." if con_ciber_gl else " reglas base sin sobrecarga de seguridad extra."),
+            f"3. Migración por lotes y corte (cutover): migrar repositorios e historial, adaptar pipelines CI/CD, ejecutar sincronización final y conmutar accesos.",
+            "4. Validación y adopción: verificar builds, merges, permisos y deshabilitar accesos legacy tras el corte.",
+        ]
+        recomendacion = (
+            f"Recomendación ({origen_repo} → {destino_repo}): migrar por oleadas (piloto con repositorios de menor riesgo y luego producción) "
+            "y congelar cambios durante la ventana de corte final para evitar desincronización."
+        )
+    elif tipo_gl == "implementacion_gitlab":
+        pasos = [
+            "1. Diseño de topología y gobernanza en GitLab: definir estructura de grupos/proyectos, identidad/SSO, runners y políticas de ramas.",
+            "2. Despliegue y pipelines CI/CD: configurar entornos, runners dedicados o compartidos y plantillas de build/test/despliegue.",
+            (
+                "3. Integración de ciberseguridad / AppSec: habilitar escaneos SAST/SCA/secretos o herramientas seleccionadas (p. ej. Checkmarx) y gates de calidad."
+                if con_ciber_gl
+                else "3. Configuración sin ciberseguridad adicional: mantener pipelines y controles base sin sumar herramientas de seguridad no solicitadas."
+            ),
+            "4. Pruebas, capacitación y entrega: validar flujos de desarrollo con equipos y documentar operación y soporte.",
+        ]
+        recomendacion = (
+            "Recomendación (Implementación GitLab): estandarizar plantillas de CI/CD y permisos desde el inicio"
+            + (
+                " e incorporar controles de seguridad/AppSec de forma gradual para no frenar el ritmo de desarrollo."
+                if con_ciber_gl
+                else " manteniendo el alcance enfocado en el flujo de desarrollo solicitado."
+            )
         )
     elif mig.migracion_correo_licencias and "no aplica" not in mig.migracion_correo_licencias.lower():
         pasos = [
@@ -772,32 +890,35 @@ def construir_paso_a_paso_y_recomendacion(req: SolicitudConsultoria) -> dict[str
             "y sincronización incremental (delta) para evitar pérdida de correo o interrupciones a los usuarios."
         )
     elif mig.origen_infraestructura or mig.destino_nube:
-        origen = mig.origen_infraestructura or "Entorno origen (VMware/Nutanix/Proxmox/On-Premise)"
-        destino = mig.destino_nube or "Nube pública destino"
+        origen = mig.origen_infraestructura or "Entorno origen (VMware/Nutanix/Proxmox/Hyper-V/On-Premise)"
+        destino = mig.destino_nube or "Nube pública / híbrido destino"
         pasos = [
-            f"1. Descubrimiento y clasificación ({origen} → {destino}): inventariar VMs/nodos, dependencias de red, almacenamiento, IOPS y ventanas de mantenimiento.",
-            f"2. Estrategia por carga ({mig.tipo_migracion}): definir qué cargas van a Rehost/Lift-and-Shift, Replatform o Refactor y preparar red/identidad/seguridad.",
-            "3. Replicación y prueba de migración: replicar volúmenes/imágenes en entorno de prueba y validar arranque, latencia y conectividad.",
-            "4. Corte (cutover), respaldo y estabilización: ejecutar ventana de corte, activar respaldo/DRP y monitorear rendimiento post-migración.",
+            f"1. Descubrimiento y clasificación ({origen} → {destino}): inventariar VMs/nodos, dependencias de red, bases de datos, aplicaciones, IOPS y ventanas de mantenimiento.",
+            f"2. Estrategia por carga y SDLC/Seguridad ({mig.tipo_migracion}): definir Rehost/Lift-and-Shift, Replatform o Refactor, controles de seguridad/código y red/identidad.",
+            "3. Replicación, analítica y prueba de migración: replicar volúmenes/imágenes, validar telemetría de servidores/aplicaciones y probar arranque, latencia y conectividad.",
+            "4. Corte (cutover), respaldo y estabilización: ejecutar ventana de corte, activar respaldo/DRP y monitorear rendimiento y predicción ML post-migración.",
         ]
         recomendacion = (
             f"Recomendación ({origen} → {destino} · {mig.tipo_migracion}): priorizar cargas no críticas en una ola piloto "
-            "para validar tiempos de replicación, corte y rollback antes de migrar cargas productivas."
+            "para validar tiempos de replicación, corte, telemetría de servidores/apps y rollback antes de migrar cargas productivas."
         )
     else:
         pasos = [
-            "1. Definición de alcance y señales: delimitar casos de uso, fuentes de datos/eventos, canales/voz y reglas de supervisión humana (HITL).",
-            "2. ML Predictivo y acoplamiento agéntico: entrenar/configurar modelos predictivos y conectar modelos IA, herramientas/MCP y canales (p. ej. Dialogflow, Vapi u otros elegidos).",
-            "3. Pruebas, seguridad y despliegue gradual: validar precisión predictiva, latencia de voz/agentes, controles de acceso y salida a producción por etapas.",
-            "4. Monitoreo de drift y evolución: medir desempeño, detectar drift en datos/modelos y evolucionar herramientas o umbrales según métricas reales.",
+            f"1. Objetivo analítico y de automatización: definir el resultado medible y recolectar señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
+            f"2. ML Predictivo, múltiples conectores y stack integrado: configurar modelos predictivos ({mlp.variable_o_evento_objetivo}), conectores múltiples, modelos IA/voz, bases de datos y herramientas elegidas.",
+            "3. Proceso agéntico con control/HITL: ejecutar la automatización paso a paso con reglas de validación, manejo de excepciones y supervisión humana en puntos críticos.",
+            "4. Monitoreo de drift y evolución: evaluar precisión predictiva, rendimiento de servidores/apps y latencia para evolucionar conectores, modelos o herramientas.",
         ]
         recomendacion = (
-            f"Recomendación: iniciar con un caso acotado con ML predictivo ({mlp.variable_o_evento_objetivo}) "
-            "y HITL en decisiones de alto impacto, evolucionando modelos y acoplamientos con métricas de precisión y costo."
+            f"Recomendación: iniciar con un objetivo concreto de automatización y analítica sobre {ana.tipo_objetivo}, "
+            f"apoyado en ML predictivo ({mlp.variable_o_evento_objetivo}) y HITL en acciones sensibles, evolucionando según métricas reales."
         )
 
     return {
         "modo_generacion": modo,
+        "tipo_proyecto_gitlab": tipo_gl or None,
+        "gitlab_incluir_ciberseguridad": con_ciber_gl,
+        "llave_en_mano": bool(req.llave_en_mano),
         "herramientas_consideradas": seleccionadas,
         "paso_a_paso": pasos,
         "recomendacion": recomendacion,
@@ -809,10 +930,11 @@ def recomendar_y_evolucionar_herramientas_ml(
     desglose_herramientas: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """
-    Motor de recomendación y evolución de herramientas apoyado en Machine Learning predictivo
-    y en el historial/estado aprendido (ml_state), sin inventar marcas fuera de alcance.
+    Motor de recomendación y evolución de herramientas apoyado en Machine Learning predictivo,
+    analítica de servidores/aplicaciones y el historial aprendido (ml_state), sin inventar marcas fuera de alcance.
     """
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
     factor_aprendido = float(ml_state.get("factor_aprendido") or ml_state.get("multiplicador_costos") or 1.0)
     if factor_aprendido <= 0:
@@ -825,22 +947,22 @@ def recomendar_y_evolucionar_herramientas_ml(
         impl = float(h.get("costo_implementacion_usd") or 0.0)
 
         if factor_aprendido > 1.05:
-            accion = "Evolucionar / Optimizar consumo"
+            accion = "Evolucionar / Optimizar capacidad y consumo"
             justificacion = (
-                f"El factor histórico ({factor_aprendido:.2f}x) sugiere ajuste al alza en consumo/esfuerzo; "
-                "aplicar predicción de demanda, autoscaling/compromisos y revisión periódica de uso."
+                f"El factor histórico ({factor_aprendido:.2f}x) y la analítica de {ana.tipo_objetivo} sugieren "
+                "ajustar dimensionamiento, autoscaling o compromisos para contener costos."
             )
         elif factor_aprendido < 0.95:
             accion = "Mantener y consolidar"
             justificacion = (
                 f"El historial ({factor_aprendido:.2f}x) muestra eficiencia operativa; mantener configuración "
-                "y monitorear drift predictivo para evitar sobre-aprovisionamiento."
+                f"y monitorear drift predictivo ({mlp.granularidad_y_frecuencia}) para evitar saturación o sobrecosto."
             )
         else:
             accion = "Adoptar en fase inicial y evaluar con telemetría"
             justificacion = (
-                "Sin desvío histórico previo; validar en operación real con señales predictivas "
-                f"({mlp.granularidad_y_frecuencia}) antes de escalar."
+                f"Sin desvío histórico previo; validar en operación real con señales predictivas de {ana.tipo_objetivo} "
+                f"({mlp.variable_o_evento_objetivo}) antes de escalar."
             )
 
         recomendaciones_herramientas.append({
@@ -854,6 +976,7 @@ def recomendar_y_evolucionar_herramientas_ml(
     return {
         "modelo_predictivo_objetivo": mlp.variable_o_evento_objetivo,
         "horizonte_prediccion": mlp.horizonte_prediccion,
+        "analitica_objetivo": f"{ana.tipo_objetivo} · {ana.objetivo_analitico}",
         "estrategia_drift": mlp.estrategia_drift_y_reentrenamiento,
         "factor_evolucion_ml": round(factor_aprendido, 4),
         "herramientas_evolucion": recomendaciones_herramientas,
@@ -865,6 +988,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     herramientas_raw = raw.get("herramientas_costos") or []
     factor_mod = _factor_modalidad(req.modalidad_proyecto)
     modo = (req.modo_generacion or "guiado_por_modulo").strip().lower()
+    tipo_gl = (req.tipo_proyecto_gitlab or "").strip().lower()
+    solo_lic = (modo == "solo_licencias") or (tipo_gl == "adquisicion_licencias")
 
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
     multiplicador_ml = float(
@@ -873,8 +998,6 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     if multiplicador_ml <= 0:
         multiplicador_ml = 1.0
 
-    # En presets orientativos ("sin especialista"), el margen por defecto es conservador (10%)
-    # salvo que el usuario indique explícitamente otro porcentaje.
     margen_default_preset = 10 if req.es_preset_orientativo else 15
     margen_sugerido = max(
         0,
@@ -924,7 +1047,6 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         if not nombre_h:
             continue
 
-        # Si el usuario seleccionó explícitamente herramientas/marcas, filtramos para no agregar marcas no pedidas
         if permitidas:
             n_low = nombre_h.lower()
             es_permitida = any(p in n_low or n_low in p for p in permitidas)
@@ -935,12 +1057,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         info_m = _info_marca_catalogo(nombre_h)
 
         impl_base = max(0.0, float(h.get("costo_implementacion_usd") or 0.0))
-        if modo == "solo_licencias":
+        if solo_lic:
             impl_base = 0.0
 
         impl = round(impl_base * factor_mod * multiplicador_ml, 2)
         cons_m = max(0.0, round(float(h.get("costo_consumo_mensual_usd") or 0.0) * multiplicador_ml, 2))
-        sop_m = 0.0 if modo == "solo_licencias" else max(
+        sop_m = 0.0 if solo_lic else max(
             0.0, round(float(h.get("costo_soporte_mensual_usd") or 0.0) * multiplicador_ml, 2)
         )
 
@@ -978,12 +1100,21 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
     mig_p = req.parametros_migracion or ParametrosMigracionInput()
 
-    tiene_ciber_seleccionada = bool(req.soluciones_ciberseguridad_evaluar) or (
-        bool(req.inyectar_ciberseguridad)
-        and "ciberseguridad" in (req.modulo_principal or "").lower()
+    tiene_ciber_o_sdlc = (
+        bool(req.gitlab_incluir_ciberseguridad)
+        or bool(req.soluciones_ciberseguridad_evaluar)
+        or (
+            bool(req.inyectar_ciberseguridad)
+            and any(k in (req.modulo_principal or "").lower() for k in ("ciberseguridad", "desarrollo", "sdlc"))
+        )
+        or any(
+            m in [x.lower() for x in _herramientas_explicitas_usuario(req)]
+            for m in ("checkmarx", "snyk", "sonarqube")
+        )
     )
 
     titulo_limpio = _limpiar_texto_latex_simple(
@@ -993,8 +1124,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
     ciber_limpio = (
         _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or ""))
-        if tiene_ciber_seleccionada
-        else "No se seleccionaron soluciones adicionales de ciberseguridad; se aplican controles base del alcance configurado."
+        if tiene_ciber_o_sdlc
+        else "No se seleccionaron soluciones adicionales de ciberseguridad o AppSec; se aplican controles base del alcance configurado."
     )
     sistemas_txt = _limpiar_texto_latex_simple(str(raw.get("sistemas_agenticos_mlops_y_datos") or ""))
     mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
@@ -1021,8 +1152,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     ml_predictivo_detalle = [
         {
-            "componente_predictivo": "Motor de Machine Learning Predictivo y Evolución de Herramientas",
+            "componente_predictivo": "Motor de Machine Learning Predictivo, Analítica y Evolución de Herramientas",
             "variable_objetivo": mlp.variable_o_evento_objetivo,
+            "analitica_servidores_o_apps": f"{ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}) · {ana.metricas_y_senales}",
             "horizonte_y_frecuencia": f"{mlp.horizonte_prediccion} · {mlp.granularidad_y_frecuencia}",
             "volumen_estimado_mes": mlp.volumen_predicciones_mes,
             "drift_y_reentrenamiento": mlp.estrategia_drift_y_reentrenamiento,
@@ -1032,8 +1164,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     mlops_detalle = [
         {
-            "componente_mlops": "Pipeline ML Predictivo, Agentes y Feedback Loop",
-            "parametro_entrada": f"Objetivo: {mlp.variable_o_evento_objetivo} · Predicciones/mes: {mlp.volumen_predicciones_mes}",
+            "componente_mlops": "Pipeline ML Predictivo, Agentes Multi-Conector y Feedback Loop",
+            "parametro_entrada": f"Objetivo: {mlp.variable_o_evento_objetivo} · Analítica: {ana.tipo_objetivo} · Predicciones/mes: {mlp.volumen_predicciones_mes}",
             "dimensionamiento_y_flujo": f"{ml_p.pipeline_mlops_y_drift} | {mlp.estrategia_drift_y_reentrenamiento}",
             "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
         }
@@ -1042,21 +1174,21 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     ciber_detalle = (
         [
             {
-                "linea_ciberseguridad": "Ciberseguridad Seleccionada",
+                "linea_ciberseguridad": "Ciberseguridad / AppSec Seleccionada",
                 "parametros_caso_negocio": (
                     f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
                     f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
                     f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
                 ),
                 "estandar_y_metodologia": (
-                    f"Pentesting: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
+                    f"Pentesting/AppSec: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
                     f"({cs_p.frecuencia_pentesting_y_ejercicios})"
                 ),
                 "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
                 "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
             }
         ]
-        if tiene_ciber_seleccionada
+        if tiene_ciber_o_sdlc
         else []
     )
 
@@ -1070,6 +1202,21 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "dimensionamiento_aplicado": _limpiar_texto_latex_simple(str(fd.get("dimensionamiento_aplicado") or "")),
                 "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
             })
+
+    if tipo_gl:
+        filas_limpias.append({
+            "parametro_o_variable": "Escenario GitLab / Repositorios",
+            "valor_solicitado_o_base": f"Tipo: {tipo_gl} · Ciberseguridad extra: {'Sí' if con_ciber_gl else 'No'}",
+            "dimensionamiento_aplicado": f"Llave en mano: {'Sí' if req.llave_en_mano else 'No'} · Usuarios/equipo: {req.usuarios_estimados}",
+            "supuesto_o_validacion": "Configurado / Supuesto Técnico",
+        })
+
+    filas_limpias.append({
+        "parametro_o_variable": "Analítica de Servidores / Aplicaciones y ML Predictivo",
+        "valor_solicitado_o_base": f"Objetivo: {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}) · Métricas: {ana.metricas_y_senales}",
+        "dimensionamiento_aplicado": f"Frecuencia: {ana.frecuencia_analisis} · Predicciones/mes: {mlp.volumen_predicciones_mes} · Horizonte: {mlp.horizonte_prediccion}",
+        "supuesto_o_validacion": "Supuesto Técnico / Validar telemetría y umbrales",
+    })
 
     if mig_p.origen_infraestructura or mig_p.destino_nube or mig_p.migracion_correo_licencias:
         filas_limpias.append({
@@ -1090,7 +1237,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         titulo=titulo_limpio,
         resumen=resumen_limpio,
         arq_txt=arq_limpio,
-        ciber_txt=ciber_limpio if tiene_ciber_seleccionada else "",
+        ciber_txt=ciber_limpio if tiene_ciber_o_sdlc else "",
     )
 
     margen_lbl = f"{margen_efectivo_pct:g}%"
@@ -1108,6 +1255,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "usuario_cargo": req.usuario_cargo or "",
         "modo_generacion": modo,
         "es_preset_orientativo": req.es_preset_orientativo,
+        "llave_en_mano": bool(req.llave_en_mano),
+        "tipo_proyecto_gitlab": tipo_gl or None,
+        "gitlab_incluir_ciberseguridad": con_ciber_gl,
         "modalidad_proyecto": req.modalidad_proyecto or f"Factor {factor_mod}x",
         "modulo_principal": req.modulo_principal,
         "usuarios_estimados": req.usuarios_estimados,
@@ -1128,6 +1278,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "horizonte_meses": meses,
         "modo_generacion": modo,
         "es_preset_orientativo": req.es_preset_orientativo,
+        "llave_en_mano": bool(req.llave_en_mano),
+        "tipo_proyecto_gitlab": tipo_gl or None,
+        "gitlab_incluir_ciberseguridad": con_ciber_gl,
         "rol_operador": req.rol_operador or "tenant_user",
         "usuario_nombre": req.usuario_nombre or "",
         "usuario_cargo": req.usuario_cargo or "",
@@ -1161,8 +1314,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         },
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
-                f"Modo: {modo} | Usuarios: {req.usuarios_estimados} | Horizonte: {meses}m | "
-                f"Predicciones ML/mes: {mlp.volumen_predicciones_mes}"
+                f"Modo: {modo} | Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
+                f"Usuarios: {req.usuarios_estimados} | Horizonte: {meses}m | "
+                f"Analítica: {ana.tipo_objetivo} | Predicciones ML/mes: {mlp.volumen_predicciones_mes}"
             ),
             "filas": filas_limpias,
             "ml_predictivo_detalle": ml_predictivo_detalle,
@@ -1176,7 +1330,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "objeto_y_alcance": tdr_txt,
             "entregables_obligatorios": guia_paso_a_paso["paso_a_paso"],
             "slas_exigidos": guia_paso_a_paso["recomendacion"],
-            "perfil_equipo_y_criterios_aceptacion": "Según alcance configurado y validación técnica del cliente.",
+            "perfil_equipo_y_criterios_aceptacion": (
+                "Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, "
+                "Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software."
+            ),
         },
         "desglose_financiero_tres_rubros": {
             "rubro_1_licenciamiento_herramientas": resumen_rubros_consistente,
@@ -1206,7 +1363,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
-            "regla_mejora_sugerida": "Ajusta selección de herramientas, modo de generación o margen para recalcular.",
+            "regla_mejora_sugerida": "Ajusta selección de herramientas, escenario GitLab, llave en mano o margen para recalcular.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
@@ -1217,8 +1374,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
         "notas_validacion_financiera": (
-            f"Estimación referencial en USD (modo {modo}; factor modalidad {factor_mod}x; "
-            f"factor ML {multiplicador_ml}x; margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
+            f"Estimación referencial en USD (modo {modo}; llave en mano {'sí' if req.llave_en_mano else 'no'}; "
+            f"factor modalidad {factor_mod}x; factor ML {multiplicador_ml}x; margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
         ),
     }
 
@@ -1226,12 +1383,17 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = False) -> dict[str, Any]:
     client = _get_genai_client()
     modo = (req.modo_generacion or "guiado_por_modulo").strip().lower()
+    tipo_gl = (req.tipo_proyecto_gitlab or "").strip().lower()
+    con_ciber_gl = bool(
+        req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
+    )
     conexion_txt = (req.forma_conexion_identidad or req.metodo_conexion or "").strip() or "No especificada"
     seleccionadas = _herramientas_explicitas_usuario(req)
     seleccionadas_txt = ", ".join(seleccionadas) if seleccionadas else "Ninguna herramienta extra seleccionada"
     competencia_txt = ", ".join(req.marcas_competencia) if req.marcas_competencia else "Ninguna indicada"
     doc_txt = (req.documento_levantamiento_o_rfp or "").strip() or "No se adjuntó RFP/levantamiento."
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
     mig_p = req.parametros_migracion or ParametrosMigracionInput()
@@ -1257,33 +1419,37 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     ) or "Aplicar únicamente lo indicado en la solicitud."
 
     agentes_txt = "\n".join(
-        f"- {ag.nombre_arquetipo} | Disparador: {ag.disparador} | Voz/Canal: {ag.acoplamiento_voz_o_canal or 'No especificado'} | Conectores: {ag.sistemas_conectores} | Modelo IA/ML: {ag.modelo_ia_ml_agente or 'Según selección'} | Stack: {ag.stack_agente or 'Según selección'} | HITL: {ag.nivel_hitl} | Ejec./mes: {ag.ejecuciones_mes}"
+        f"- {ag.nombre_arquetipo} | Objetivo: {ag.objetivo_automatizacion} | Disparador: {ag.disparador} | Múltiples conectores: {', '.join(ag.multiples_conectores) if ag.multiples_conectores else ag.sistemas_conectores} | Voz/Canal: {ag.acoplamiento_voz_o_canal or 'No especificado'} | Modelo IA/ML: {ag.modelo_ia_ml_agente or 'Según selección'} | Stack: {ag.stack_agente or 'Según selección'} | HITL: {ag.nivel_hitl} | Ejec./mes: {ag.ejecuciones_mes}"
         for ag in (req.agentes_ia or [])
     ) or "Sin agentes específicos listados."
 
     prompt_usuario = f"""
     Modo de Generación: {modo} (guiado_por_modulo | un_clic_ecosistema | solo_licencias)
     Es Preset Orientativo (sin especialista): {"Sí (mantener alcance acotado y costo contenido)" if req.es_preset_orientativo else "No"}
+    Solución Llave en Mano (integración completa de lo seleccionado): {"Sí" if req.llave_en_mano else "No"}
+    Escenario GitLab / Repositorios: {tipo_gl or "No especificado"} · Incluir ciberseguridad/AppSec en GitLab: {"Sí" if con_ciber_gl else "No"}
     Preparado para: {req.usuario_nombre or "No especificado"} — Cargo: {req.usuario_cargo or "No especificado"}
     Modalidad del Proyecto: {req.modalidad_proyecto or "Greenfield (1.0x)"}
     Cliente / Entidad: {req.cliente_nombre}
     Moneda / País: {req.pais_moneda}
     Módulo Principal: {req.modulo_principal}
     Módulos Adicionales: {", ".join(req.modulos_adicionales) if req.modulos_adicionales else "Ninguno"}
-    Herramientas / Marcas / Plataformas Seleccionadas: {seleccionadas_txt}
+    Herramientas / Marcas / Plataformas / SDLC Seleccionadas: {seleccionadas_txt}
+    Bases de Datos y SDLC / AppSec: {req.bases_de_datos_y_sdlc or "No especificado"}
     Acoplamientos de Voz / Canales: {req.acoplamientos_voz_y_canales or "No especificado"}
     Marcas a Comparar / Competencia: {competencia_txt}
     Conexión e Identidad: {conexion_txt}
     Nivel Agéntico / ML: {req.nivel_agente_ia}
     Modelos IA Base: {req.modelos_ia_base or "No especificado"}
     Modelos ML Predictivo Base: {req.modelos_ml_base or "No especificado"}
+    Analítica Servidores / Apps: objetivo='{ana.objetivo_analitico}', tipo='{ana.tipo_objetivo}', cantidad={ana.cantidad_servidores_o_apps}, métricas='{ana.metricas_y_senales}', frecuencia='{ana.frecuencia_analisis}'
     ML Predictivo: objetivo='{mlp.variable_o_evento_objetivo}', horizonte='{mlp.horizonte_prediccion}', granularidad='{mlp.granularidad_y_frecuencia}', drift/reentrenamiento='{mlp.estrategia_drift_y_reentrenamiento}', predicciones/mes={mlp.volumen_predicciones_mes}
     Lenguajes y Frameworks Base: {req.lenguajes_frameworks_base or req.modelos_y_stack_preferidos or "No especificado"}
     Migración y Licencias: origen='{mig_p.origen_infraestructura}', destino='{mig_p.destino_nube}', tipo='{mig_p.tipo_migracion}', correo/licencias='{mig_p.migracion_correo_licencias}', buzones/licencias={mig_p.cantidad_buzones_o_licencias}, VMs/nodos={mig_p.cantidad_vms_o_nodos}
     Parametrización por Módulo:
     {modulos_stack_txt}
     MLOps: casos='{ml_p.casos_uso_ml}', pipeline/drift='{ml_p.pipeline_mlops_y_drift}', frecuencia='{ml_p.frecuencia_entrenamiento_y_inferencia}', inferencias/mes={ml_p.volumen_inferencias_mes}
-    Ciberseguridad: inyectar={"Sí" if req.inyectar_ciberseguridad else "No"}, soluciones={", ".join(req.soluciones_ciberseguridad_evaluar) if req.soluciones_ciberseguridad_evaluar else "Ninguna"}, endpoints/servidores={cs_p.endpoints_y_servidores}, cargas cloud={cs_p.cargas_cloud_y_contenedores}, logs GB/día={cs_p.ingesta_logs_gb_dia}
+    Ciberseguridad: inyectar={"Sí" if con_ciber_gl else "No"}, soluciones={", ".join(req.soluciones_ciberseguridad_evaluar) if req.soluciones_ciberseguridad_evaluar else "Ninguna"}, endpoints/servidores={cs_p.endpoints_y_servidores}, cargas cloud={cs_p.cargas_cloud_y_contenedores}, logs GB/día={cs_p.ingesta_logs_gb_dia}
     Agentes IA:
     {agentes_txt}
     Parámetros Guiados (Paso 2): {paso2_txt}
@@ -1293,7 +1459,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
 
-    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, acoplamientos o herramientas seleccionados o explícitamente pedidos. No agregues herramientas de ciberseguridad, SIEM, EDR o nube adicionales si no fueron seleccionadas.
+    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (como GitLab, GitHub o Checkmarx), bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues herramientas adicionales no solicitadas.
 
     Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
     {catalogo_txt}
@@ -1357,8 +1523,8 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 
 SYSTEM_PROMPT_TUTOR = """
-Eres un Tutor Técnico de Arquitectura Cloud, Ciberseguridad, Migraciones e IA/ML Predictivo dentro de comptech-arquitecto-interactivo.
-Haz preguntas directas según el módulo elegido, respeta "No aplica", declara "Supuesto Técnico" cuando falte un dato y no agregues herramientas caras si el usuario busca un preset orientativo o solo licencias.
+Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de comptech-arquitecto-interactivo.
+Haz preguntas directas según el módulo elegido, integra analítica de servidores/aplicaciones, conectores múltiples, automatización objetiva, escenarios de GitLab (licencias, migración GitHub ↔ GitLab, implementación con o sin ciberseguridad), entrega llave en mano y bases de datos cuando aplique, respeta "No aplica", declara "Supuesto Técnico" cuando falte un dato y no agregues herramientas caras si el usuario busca un preset orientativo o solo licencias.
 """
 
 
