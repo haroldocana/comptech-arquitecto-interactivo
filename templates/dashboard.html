@@ -195,14 +195,18 @@
     }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     .checks-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    @media (max-width: 600px) { .checks-2, .row-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .checks-2, .row-2, .row-3 { grid-template-columns: 1fr; } }
 
     .mode-selector-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
     }
-    @media (max-width: 560px) { .mode-selector-grid { grid-template-columns: 1fr; } }
+    .mode-selector-grid-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+    }
+    @media (max-width: 600px) { .mode-selector-grid, .mode-selector-grid-3 { grid-template-columns: 1fr; } }
     .mode-pill-card {
       border: 1.5px solid var(--border-soft); border-radius: 12px; padding: 9px 11px;
       background: #ffffff; cursor: pointer; display: flex; align-items: flex-start; gap: 9px;
@@ -406,6 +410,45 @@
       </div>
 
       <form id="formConsultoria">
+        <!-- Selector de Modo de Generación -->
+        <label class="field-label">Modo de Generación</label>
+        <div class="mode-selector-grid-3" id="selectorTarjetasModoGen">
+          <div class="mode-pill-card active" data-modo-val="guiado_por_modulo" onclick="seleccionarModoGeneracion('guiado_por_modulo')">
+            <div>
+              <div class="mode-pill-title">Guiado por Módulo</div>
+              <div class="mode-pill-desc">Preguntas según alcance</div>
+            </div>
+          </div>
+          <div class="mode-pill-card" data-modo-val="un_clic_ecosistema" onclick="seleccionarModoGeneracion('un_clic_ecosistema')">
+            <div>
+              <div class="mode-pill-title">Un Solo Clic</div>
+              <div class="mode-pill-desc">Ecosistema ideal automático</div>
+            </div>
+          </div>
+          <div class="mode-pill-card" data-modo-val="solo_licencias" onclick="seleccionarModoGeneracion('solo_licencias')">
+            <div>
+              <div class="mode-pill-title">Solo Licencias</div>
+              <div class="mode-pill-desc">Cotización e informe licencias</div>
+            </div>
+          </div>
+        </div>
+        <select id="modo_generacion" class="hidden">
+          <option value="guiado_por_modulo" selected>guiado_por_modulo</option>
+          <option value="un_clic_ecosistema">un_clic_ecosistema</option>
+          <option value="solo_licencias">solo_licencias</option>
+        </select>
+
+        <div class="checks-2" style="margin-bottom:12px;">
+          <label class="check-card">
+            <input id="es_preset_orientativo" type="checkbox" />
+            <span><strong>Preset orientativo</strong> (costos contenidos, sin sumar suites extra)</span>
+          </label>
+          <label class="check-card">
+            <input id="llave_en_mano" type="checkbox" />
+            <span><strong>Llave en Mano</strong> (integración completa de lo elegido)</span>
+          </label>
+        </div>
+
         <div class="row-2">
           <div>
             <label class="field-label" for="cliente_nombre">Cliente / Cuenta</label>
@@ -457,12 +500,12 @@
           <div>
             <label class="field-label" for="modulo_principal">Módulo Principal</label>
             <select id="modulo_principal" onchange="renderizarParametrosPorModulo(); cargarPoliticaCalibracionDashboard();">
-              <option value="Módulo 1: IA y Modelos Agénticos">Módulo 1: IA y Modelos Agénticos</option>
-              <option value="Módulo 2: Infraestructura, Cloud y Migración">Módulo 2: Infraestructura, Cloud y Migración</option>
-              <option value="Módulo 3: Almacenamiento y Procesamiento de Datos">Módulo 3: Almacenamiento y Procesamiento de Datos</option>
-              <option value="Módulo 4: DevOps y Automatización">Módulo 4: DevOps y Automatización</option>
-              <option value="Módulo 5: Ciberseguridad">Módulo 5: Ciberseguridad</option>
-              <option value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos">Módulo 6: Licitaciones, Comparativas y TDR Técnicos</option>
+              <option value="Módulo 1: IA, Agentes, Voz y ML Predictivo">Módulo 1: IA, Agentes, Voz y ML Predictivo</option>
+              <option value="Módulo 2: Infraestructura, Virtualización y Migración">Módulo 2: Infraestructura, Virtualización y Migración</option>
+              <option value="Módulo 3: Almacenamiento, Analítica y Bases de Datos">Módulo 3: Almacenamiento, Analítica y Bases de Datos</option>
+              <option value="Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)">Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)</option>
+              <option value="Módulo 5: Ciberseguridad y Cumplimiento">Módulo 5: Ciberseguridad y Cumplimiento</option>
+              <option value="Módulo 6: Licenciamiento y Migración Workspace / M365">Módulo 6: Licenciamiento y Migración Workspace / M365</option>
             </select>
           </div>
         </div>
@@ -508,6 +551,92 @@
                   <i data-lucide="zap" class="ico"></i> Aplicar y Generar Informe
                 </button>
               </div>
+            </div>
+          </div>
+
+          <!-- Migración Virtualización (VMware, Nutanix, Proxmox, Hyper-V -> Nube) y Correo/Licencias (Workspace <-> M365) -->
+          <div class="sub-box sub-blue">
+            <div class="font-bold" style="margin-bottom:8px;">Migración Virtualización → Nube y Correo / Licencias (Workspace ↔ M365)</div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="mig_origen">Origen Virtualización / On-Premise</label>
+                <select id="mig_origen">
+                  <option value="">No aplica</option>
+                  <option value="VMware">VMware</option>
+                  <option value="Nutanix">Nutanix</option>
+                  <option value="Proxmox">Proxmox</option>
+                  <option value="Microsoft Hyper-V">Microsoft Hyper-V</option>
+                  <option value="On-Premise">On-Premise</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="mig_destino">Destino Nube / Híbrido</label>
+                <select id="mig_destino">
+                  <option value="">No aplica</option>
+                  <option value="Google Cloud">Google Cloud</option>
+                  <option value="AWS">AWS</option>
+                  <option value="Azure">Azure</option>
+                  <option value="Híbrido">Híbrido</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="mig_tipo">Tipo de Migración</label>
+                <select id="mig_tipo">
+                  <option value="Rehost (Lift & Shift) / Replatform">Rehost (Lift & Shift) / Replatform</option>
+                  <option value="Rehost (Lift & Shift)">Rehost (Lift & Shift)</option>
+                  <option value="Replatform">Replatform</option>
+                  <option value="Refactor / Modernización">Refactor / Modernización</option>
+                  <option value="Migración por oleadas y cutover">Migración por oleadas y cutover</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="mig_correo_licencias">Migración Correo / Licencias</label>
+                <select id="mig_correo_licencias">
+                  <option value="">No aplica</option>
+                  <option value="Google Workspace -> Microsoft 365">Google Workspace → Microsoft 365</option>
+                  <option value="Microsoft 365 -> Google Workspace">Microsoft 365 → Google Workspace</option>
+                  <option value="Solo cotización / asignación de licencias">Solo cotización / asignación de licencias</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2" style="margin-bottom:0;">
+              <div>
+                <label class="field-label" for="mig_vms_nodos">Cantidad VMs / Nodos</label>
+                <input id="mig_vms_nodos" type="number" min="0" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="mig_buzones_licencias">Buzones / Licencias</label>
+                <input id="mig_buzones_licencias" type="number" min="0" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Escenario GitLab / Repositorios y Marcas del Mercado -->
+          <div class="sub-box">
+            <div class="font-bold" style="margin-bottom:8px;">Escenario GitLab / Repositorios, Marcas y Bases de Datos</div>
+            <div class="form-group">
+              <label class="field-label" for="tipo_proyecto_gitlab">Escenario GitLab / Repositorios</label>
+              <select id="tipo_proyecto_gitlab">
+                <option value="">No aplica / Otro alcance</option>
+                <option value="adquisicion_licencias">Adquisición de licencias GitLab</option>
+                <option value="migracion_github_a_gitlab">Migración de GitHub a GitLab</option>
+                <option value="migracion_gitlab_a_github">Migración de GitLab a GitHub</option>
+                <option value="implementacion_gitlab">Implementación de GitLab</option>
+              </select>
+            </div>
+            <label class="check-card" style="margin-bottom:8px;">
+              <input id="gitlab_incluir_ciberseguridad" type="checkbox" />
+              <span>Agregar ciberseguridad / AppSec (SAST/SCA/Checkmarx u otra) en este proyecto</span>
+            </label>
+            <div class="form-group">
+              <label class="field-label" for="herramientas_seleccionadas_input">Marcas / Nubes / Herramientas a Usar (Separadas por Coma)</label>
+              <input id="herramientas_seleccionadas_input" type="text" placeholder="Ej. GitLab, GitHub, Checkmarx, PostgreSQL, Google Cloud, Vapi" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="field-label" for="bases_de_datos_y_sdlc">Bases de Datos y SDLC / AppSec</label>
+              <input id="bases_de_datos_y_sdlc" type="text" placeholder="Ej. PostgreSQL, MySQL, SQL Server, GitLab, Checkmarx, Snyk" />
             </div>
           </div>
 
@@ -569,7 +698,7 @@
             <select id="nivel_agente_ia">
               <option value="Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)">Nivel 1 · No-Code/Low-Code</option>
               <option value="Nivel 2 - Desarrollo de Apps externas, APIs y servidores MCP">Nivel 2 · Apps Externas, APIs y Servidores MCP</option>
-              <option value="Nivel 3 - Ecosistema Multi-Modelo con Machine Learning predictivo/especializado" selected>Nivel 3 · Multi-Modelo con ML Predictivo</option>
+              <option value="Nivel 3 - Ecosistema Multi-Conector con Machine Learning Predictivo" selected>Nivel 3 · Multi-Conector con ML Predictivo</option>
             </select>
           </div>
 
@@ -584,29 +713,68 @@
             </div>
           </div>
 
-          <div class="form-group">
-            <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
-            <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI / MCP" />
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="acoplamientos_voz_y_canales">Voz / Canales (Dialogflow, Vapi, etc.)</label>
+              <input id="acoplamientos_voz_y_canales" type="text" placeholder="Ej. Dialogflow, Vapi, Web, APIs" />
+            </div>
+            <div>
+              <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
+              <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI / MCP" />
+            </div>
+          </div>
+
+          <!-- Sistema Analítico sobre Servidores o Aplicaciones y ML Predictivo -->
+          <div class="sub-box sub-blue">
+            <div class="font-bold" style="margin-bottom:8px;">Analítica de Servidores / Aplicaciones y ML Predictivo</div>
+            <div class="row-3" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="ana_tipo_objetivo">Analítica Enfocada en</label>
+                <select id="ana_tipo_objetivo">
+                  <option value="Servidores y Aplicaciones" selected>Servidores y Aplicaciones</option>
+                  <option value="Servidores">Servidores</option>
+                  <option value="Aplicaciones">Aplicaciones</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="ana_cantidad">Cant. Servidores / Apps</label>
+                <input id="ana_cantidad" type="number" min="0" value="10" />
+              </div>
+              <div>
+                <label class="field-label" for="mlp_volumen">Predicciones ML / Mes</label>
+                <input id="mlp_volumen" type="number" min="0" value="50000" />
+              </div>
+            </div>
+            <div class="row-2" style="margin-bottom:0;">
+              <div>
+                <label class="field-label" for="mlp_objetivo">Variable / Evento Objetivo ML</label>
+                <input id="mlp_objetivo" type="text" value="Demanda, anomalías, saturación o riesgo operativo" />
+              </div>
+              <div>
+                <label class="field-label" for="mlp_horizonte">Horizonte de Predicción</label>
+                <input id="mlp_horizonte" type="text" value="7 a 30 días / ventana operativa" />
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="field-label">Complementos del Alcance (Acoplar Módulos)</label>
             <div class="checks-2" id="modulosAdicionalesBox">
               <label class="check-card">
-                <input type="checkbox" value="Módulo 2: Infraestructura, Cloud y Migración" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <input type="checkbox" value="Módulo 2: Infraestructura, Virtualización y Migración" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
                 <span>Nube, Fundación y Migración</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 3: Almacenamiento y Procesamiento de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <input type="checkbox" value="Módulo 3: Almacenamiento, Analítica y Bases de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
                 <span>Datos e IA / Analítica</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 4: DevOps y Automatización" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-                <span>Automatización y Monitoreo</span>
+                <input type="checkbox" value="Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>SDLC / DevSecOps y Automatización</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 6: Licitaciones, Comparativas y TDR Técnicos" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
-                <span>Licitación, TDR y Comparativa</span>
+                <input type="checkbox" value="Módulo 6: Licenciamiento y Migración Workspace / M365" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <span>Licencias y Workspace / M365</span>
               </label>
             </div>
           </div>
@@ -665,7 +833,7 @@
 
           <div class="sub-box">
             <div class="flex-between" style="margin-bottom:4px;">
-              <span class="font-bold">Ingeniería de Agentes IA (Por Automatización)</span>
+              <span class="font-bold">Ingeniería de Agentes IA (Múltiples Conectores y Automatización Objetiva)</span>
               <button type="button" id="btnAgregarAgente" onclick="agregarAgente()" class="btn-add">
                 <i data-lucide="plus" class="ico"></i> Agregar Agente
               </button>
@@ -692,7 +860,7 @@
           </div>
 
           <label class="check-highlight">
-            <input id="inyectar_ciberseguridad" type="checkbox" checked onchange="renderizarParametrosPorModulo()" />
+            <input id="inyectar_ciberseguridad" type="checkbox" onchange="renderizarParametrosPorModulo()" />
             <span>Inyectar Ciberseguridad Zero-Trust, Pentesting y Red/Blue/Purple Teams</span>
           </label>
 
@@ -738,8 +906,8 @@
               </div>
             </div>
             <div class="form-group" style="margin-bottom:0;">
-              <label class="field-label" for="cs_soluciones_evaluar">Soluciones del Portafolio a Posicionar (Separadas por Coma)</label>
-              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. MSP360, Wasabi, CrowdStrike, Blackpoint Cyber, Google SecOps, Mandiant, Wiz" />
+              <label class="field-label" for="cs_soluciones_evaluar">Soluciones de Ciberseguridad / AppSec a Posicionar (Separadas por Coma)</label>
+              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. Checkmarx, Snyk, SonarQube, CrowdStrike, Google SecOps, Wiz" />
             </div>
           </div>
 
@@ -763,7 +931,7 @@
 
           <div class="form-group">
             <label class="field-label" for="marcas_competencia">Herramienta Actual a Reemplazar / Comparar (Opcional, Separadas por Coma)</label>
-            <input id="marcas_competencia" type="text" placeholder="Ej. Palo Alto Networks, Check Point, Fortinet, CrowdStrike, Veeam" />
+            <input id="marcas_competencia" type="text" placeholder="Ej. GitHub, GitLab, Palo Alto Networks, Check Point, Fortinet, CrowdStrike, Veeam" />
           </div>
 
           <div class="form-group">
@@ -782,8 +950,8 @@
               ¿No cuentas con especialistas internos en nube, ciberseguridad, datos o IA?
             </div>
             <div style="font-size:11.5px;color:#334155;margin-bottom:8px;">
-              Esta vía aplica <b>presets basados en supuestos iniciales</b> para orientarte rápido. Como son estimaciones orientativas,
-              <b>conviene que al menos una persona responsable de la organización revise y valide</b> los datos y costos antes de comprar o ejecutar.
+              Esta vía aplica <b>presets basados en supuestos iniciales</b> para orientarte rápido sin sumar suites pesadas por defecto.
+              <b>Conviene que al menos una persona responsable de la organización revise y valide</b> los datos y costos antes de comprar o ejecutar.
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
@@ -879,12 +1047,25 @@
             <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
 
-          <div id="bloqueImgArquitectura" class="hidden" style="margin-bottom:10px;">
+          <!-- Paso a Paso, Recomendación y Evolución ML Predictivo -->
+          <div class="white-box">
+            <div class="font-bold" style="margin-bottom:4px;">Paso a Paso de Ejecución y Recomendación</div>
+            <div id="prop_recomendacion_txt" class="font-semibold" style="margin-bottom:6px;color:#0f172a;"></div>
+            <ul id="prop_paso_a_paso_ul" style="margin:0;padding-left:18px;font-size:12px;color:#334155;"></ul>
+          </div>
+
+          <div class="white-box">
+            <div class="font-bold" style="margin-bottom:4px;">ML Predictivo y Evolución de Herramientas</div>
+            <div id="prop_ml_evolucion_resumen_txt" style="font-size:12px;color:#334155;margin-bottom:6px;"></div>
+            <div id="prop_ml_evolucion_items_div" style="font-size:11.5px;color:#334155;"></div>
+          </div>
+
+          <div id="bloqueImgArquitectura" class="hidden" style="margin-top:10px;margin-bottom:10px;">
             <div class="font-semibold" style="margin-bottom:6px;">Imagen de Arquitectura Generada en la App</div>
             <img id="imgArquitecturaGenerada" class="visual-gen-img" alt="Diagrama de Arquitectura Técnica" />
           </div>
 
-          <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Conectividad y Red (Mermaid)</div>
+          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Diagrama de Conectividad y Red (Mermaid)</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidContainer', 'diagrama-arquitectura.png')">Descargar PNG Arquitectura</button>
@@ -1132,34 +1313,34 @@
 
     var PREGUNTAS_PASO2_POR_MODULO = {
       "Módulo 1: IA & Plataformas Agénticas": [
-        { key: "caso_uso", label: "1. Caso de uso principal", help: "¿Qué problema resolverán los agentes (atención al cliente, automatización interna, análisis documental/RAG, ventas, soporte técnico)?", placeholder: "Ej. Atención interna, análisis documental RAG o automatización" },
-        { key: "ecosistema_ia", label: "2. Ecosistema y Modelos", help: "¿Se usará Gemini Enterprise / Vertex AI Agent Builder, orquestación multi-modelo o una plataforma agéntica independiente?", placeholder: "Ej. Gemini Enterprise / Vertex AI Agent Builder o multi-modelo" },
-        { key: "consumo_gcp", label: "3. Consumo de GCP", help: "¿Este proyecto incluye consumo de infraestructura GCP o No aplica consumo de GCP (ej. licencias fijas, despliegue híbrido/local o plataforma externa)?", placeholder: "Ej. No aplica consumo de GCP / Sí, consumo moderado" },
-        { key: "volumen_integraciones", label: "4. Volumen e Integraciones", help: "Cantidad estimada de usuarios/interacciones al mes y sistemas con los que se conectará (CRM, ERP, Google Workspace, bases de datos, APIs).", placeholder: "Ej. 150 usuarios, 50,000 interacciones/mes, ERP y APIs" },
-        { key: "comparativa", label: "5. Comparativa", help: "¿Reemplaza alguna solución o bot actual, o No aplica?", placeholder: "Ej. Reemplaza bot actual o No aplica" }
+        { key: "caso_uso", label: "1. Caso de uso principal y objetivo de automatización", help: "¿Qué resultado o automatización objetiva resolverán los agentes, voz o ML predictivo?", placeholder: "Ej. Triaje, atención, predicción de demanda o automatización" },
+        { key: "ecosistema_ia", label: "2. Ecosistema, Modelos IA/ML y Voz (Dialogflow, Vapi, etc.)", help: "¿Qué modelos IA/ML, conectores múltiples o acoplamientos de voz deseas usar?", placeholder: "Ej. Gemini, Vertex AI, Dialogflow, Vapi, APIs/MCP" },
+        { key: "consumo_gcp", label: "3. Consumo de Nube / Infraestructura", help: "¿Incluye consumo de nube/infraestructura o No aplica (ej. solo licencias o despliegue local)?", placeholder: "Ej. No aplica consumo nube / Sí, consumo moderado" },
+        { key: "volumen_integraciones", label: "4. Analítica en Servidores/Apps y Volumen", help: "¿Analítica en servidores o aplicaciones, usuarios, predicciones/mes y sistemas conectados?", placeholder: "Ej. 10 servidores/apps, 150 usuarios, 50,000 predicciones/mes" },
+        { key: "comparativa", label: "5. Comparativa o Reemplazo", help: "¿Reemplaza alguna herramienta/plataforma actual o No aplica?", placeholder: "Ej. Reemplaza solución actual o No aplica" }
       ],
       "Módulo 2: Infraestructura Cloud & DR": [
-        { key: "nube_destino", label: "1. Nube destino", help: "¿El diseño se realizará sobre Google Cloud, AWS o Azure?", placeholder: "Ej. Google Cloud / AWS / Azure" },
-        { key: "cargas_trabajo", label: "2. Cargas de trabajo", help: "Cantidad y tipo de servidores/VMs, bases de datos, almacenamiento (TB) y aplicaciones críticas a alojar o migrar.", placeholder: "Ej. 25 VMs/contenedores, DB SQL, 2.5 TB y apps críticas" },
-        { key: "conectividad_red", label: "3. Conectividad y Red", help: "¿Requiere enlace dedicado (Interconnect / Direct Connect / ExpressRoute), VPN Site-to-Site o acceso Zero Trust?", placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust" },
-        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / Disaster Recovery (DR)", help: "¿Requiere Sitio Alterno o DR? Si aplica, indica RPO (pérdida máxima de datos tolerable) y RTO (tiempo máximo de recuperación), o responde No aplica.", placeholder: "Ej. RPO 15 min, RTO 2h o No aplica" },
-        { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Viene de On-Premise o de otra nube (ej. comparar AWS vs. GCP), o No aplica?", placeholder: "Ej. Viene de On-Premise / Comparar AWS vs. GCP o No aplica" }
+        { key: "nube_destino", label: "1. Origen y Nube destino (VMware, Nutanix, Proxmox, Hyper-V → Nube)", help: "¿Desde qué virtualización/entorno migra y hacia qué nube pública o híbrido?", placeholder: "Ej. VMware / Nutanix / Proxmox / Hyper-V → Google Cloud / AWS / Azure" },
+        { key: "cargas_trabajo", label: "2. Cargas de trabajo, Bases de Datos y Tipo de Migración", help: "Cantidad de VMs/nodos, bases de datos, almacenamiento (TB) y tipo de migración (Rehost/Replatform/Refactor).", placeholder: "Ej. 25 VMs, PostgreSQL, 2.5 TB, Rehost / Replatform" },
+        { key: "conectividad_red", label: "3. Conectividad y Red", help: "¿Requiere enlace dedicado, VPN Site-to-Site o acceso Zero Trust?", placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust" },
+        { key: "sitio_alterno_dr", label: "4. Sitio Alterno / Disaster Recovery (DR)", help: "¿Requiere Sitio Alterno o DR? Indica RPO/RTO o responde No aplica.", placeholder: "Ej. RPO 15 min, RTO 2h o No aplica" },
+        { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Compara proveedores o reemplaza entorno actual, o No aplica?", placeholder: "Ej. Comparar GCP vs. AWS o No aplica" }
       ],
       "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
-        { key: "soluciones_portafolio", label: "1. Solución(es) de nuestro portafolio a posicionar", help: "Portafolio exclusivo: Blackpoint Cyber (MDR endpoints/servidores), Google SecOps + Mandiant (SIEM/SOAR/logs GB/día), Wiz (CNAPP nubes/cargas), Chrome Enterprise Premium / Cloud NGFW / Cloud Armor (usuarios/apps web) y MSP360 + Wasabi (servidores/buzones y TB respaldo inmutable).", placeholder: "Ej. Blackpoint Cyber (150 endpoints), Google SecOps + Mandiant (60 GB/día), Wiz (25 cargas), MSP360 + Wasabi (2.5 TB)" },
-        { key: "marca_actual_reemplazar", label: "2. Herramienta actual a reemplazar (Comparativa)", help: "¿Qué marca tiene hoy el cliente (ej. Lumu, Fortinet, Check Point, Veeam, Acronis, antivirus tradicional) o No aplica?", placeholder: "Ej. Lumu, Fortinet, Check Point, Veeam, Acronis o No aplica" },
-        { key: "sitio_alterno_ransomware", label: "3. Sitio Alterno / Recuperación ante Ransomware", help: "¿Se incluirá estrategia de recuperación aislada o No aplica?", placeholder: "Ej. Recuperación aislada inmutable o No aplica" }
+        { key: "soluciones_portafolio", label: "1. Solución(es) de ciberseguridad / AppSec / respaldo a posicionar", help: "Indica únicamente las marcas o soluciones seleccionadas (ej. Checkmarx, Snyk, SonarQube, CrowdStrike, Google SecOps, Wiz, Wasabi, MSP360).", placeholder: "Ej. Checkmarx (50 devs), Wasabi (2.5 TB) — o dejar vacío si no aplica" },
+        { key: "marca_actual_reemplazar", label: "2. Herramienta actual a reemplazar (Comparativa)", help: "¿Qué marca tiene hoy el cliente o No aplica?", placeholder: "Ej. Herramienta actual o No aplica" },
+        { key: "sitio_alterno_ransomware", label: "3. Sitio Alterno / Recuperación ante Ransomware", help: "¿Se incluirá estrategia de recuperación aislada o No aplica?", placeholder: "Ej. Recuperación inmutable o No aplica" }
       ],
       "Módulo 4: Migración a Google Workspace": [
-        { key: "entorno_origen", label: "1. Entorno de origen", help: "¿Desde qué plataforma migra el cliente (Microsoft 365, Exchange On-Premise, Zimbra, Zoho u otro)?", placeholder: "Ej. Microsoft 365 / Exchange On-Premise / Zimbra / Zoho" },
-        { key: "usuarios_licenciamiento", label: "2. Cantidad de usuarios y Licenciamiento", help: "Total de buzones/usuarios y edición de Google Workspace objetivo (Business Starter, Standard, Plus, Enterprise o complementos como Gemini / Vault).", placeholder: "Ej. 150 usuarios · Business Standard / Enterprise + Gemini" },
-        { key: "volumen_datos", label: "3. Volumen de datos", help: "Tamaño promedio de buzones y cantidad de Terabytes en OneDrive / SharePoint / archivos compartidos a migrar.", placeholder: "Ej. Buzones ~20 GB promedio y 2.5 TB en Drive/SharePoint" },
-        { key: "coexistencia_dominios", label: "4. Coexistencia y Dominios", help: "¿Cantidad de dominios y si requiere coexistencia temporal (Dual/Split Delivery) durante el corte, o No aplica?", placeholder: "Ej. 2 dominios con Dual Delivery o No aplica" }
+        { key: "entorno_origen", label: "1. Entorno de origen y destino (Workspace ↔ Microsoft 365)", help: "¿Migración de Google Workspace a Microsoft 365, de Microsoft 365 a Google Workspace u otro origen?", placeholder: "Ej. Google Workspace → Microsoft 365 / Microsoft 365 → Google Workspace" },
+        { key: "usuarios_licenciamiento", label: "2. Cantidad de usuarios y Licenciamiento", help: "Total de buzones/licencias y plan/edición objetivo (o solo cotización de licencias).", placeholder: "Ej. 150 usuarios / licencias" },
+        { key: "volumen_datos", label: "3. Volumen de datos", help: "Tamaño de buzones y TB en Drive/SharePoint/OneDrive.", placeholder: "Ej. Buzones ~20 GB y 2.5 TB de archivos" },
+        { key: "coexistencia_dominios", label: "4. Coexistencia y Dominios", help: "¿Cantidad de dominios y si requiere coexistencia durante el corte, o No aplica?", placeholder: "Ej. 2 dominios con coexistencia o No aplica" }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        { key: "modulos_y_objetivo", label: "1. Alcance híbrido, nube/ecosistema y consumo", help: "Indica los módulos combinados, nube o plataforma IA/Workspace y si aplica consumo cloud/GCP o No aplica.", placeholder: "Ej. IA Agéntica + Ciberseguridad + Workspace; sin consumo GCP" },
-        { key: "volumetria_integral", label: "2. Volumetría consolidada (usuarios, logs/GB-día, cargas/VMs, TB)", help: "Resume usuarios, buzones/endpoints, GB/día de logs, cargas/VMs y TB de datos o respaldos (o indica No aplica en lo que no corresponda).", placeholder: "Ej. 150 usuarios, 60 GB/día logs, 25 cargas, 2.5 TB" },
-        { key: "comparativa_y_dr", label: "3. Comparativa / reemplazo y Sitio Alterno o DR", help: "Indica marcas actuales a comparar/reemplazar y si requiere Sitio Alterno/DR o recuperación aislada (o No aplica).", placeholder: "Ej. Comparar vs. Lumu/Veeam; DR: No aplica" }
+        { key: "modulos_y_objetivo", label: "1. Alcance integral / Llave en Mano (SDLC, GitLab, DB, Nube, Agentes)", help: "Indica qué soluciones/marcas se integran (ej. GitLab con o sin ciberseguridad, bases de datos, agentes, analítica) y si aplica consumo cloud o No aplica.", placeholder: "Ej. GitLab + Checkmarx + PostgreSQL + Agentes; sin consumo extra no pedido" },
+        { key: "volumetria_integral", label: "2. Volumetría consolidada", help: "Resume usuarios, VMs/nodos, buzones/licencias, servidores/apps o predicciones/mes (o No aplica).", placeholder: "Ej. 150 usuarios, 10 apps/servidores, 50,000 predicciones/mes" },
+        { key: "comparativa_y_dr", label: "3. Comparativa / reemplazo y Sitio Alterno o DR", help: "Indica comparativas o DR si aplican, o responde No aplica.", placeholder: "Ej. No aplica" }
       ]
     };
 
@@ -1176,6 +1357,15 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function seleccionarModoGeneracion(modo) {
+      var sel = document.getElementById("modo_generacion");
+      if (sel) sel.value = modo || "guiado_por_modulo";
+      document.querySelectorAll("#selectorTarjetasModoGen .mode-pill-card").forEach(function (card) {
+        if (card.getAttribute("data-modo-val") === modo) card.classList.add("active");
+        else card.classList.remove("active");
+      });
     }
 
     function seleccionarModalidadTarjeta(valor) {
@@ -1342,6 +1532,9 @@
       var validador = (document.getElementById("preset_validador_responsable") && document.getElementById("preset_validador_responsable").value.trim()) || "";
       var perfil = sel ? sel.value : "media";
 
+      var presetChk = document.getElementById("es_preset_orientativo");
+      if (presetChk) presetChk.checked = true;
+
       var cfg = {
         pyme: { usuarios: 35, inferencias: 15000, endpoints: 40, cloud: 6, logs: 15, retencion: 30, etiqueta: "Preset Base Inicial (Supuesto)" },
         media: { usuarios: 150, inferencias: 50000, endpoints: 150, cloud: 25, logs: 60, retencion: 90, etiqueta: "Preset Base Media (Supuesto)" },
@@ -1489,15 +1682,14 @@
       var inyCiber = document.getElementById("inyectar_ciberseguridad");
 
       if (modPrincipal) {
-        if (moduloGuiado.indexOf("Módulo 1") === 0) modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
-        else if (moduloGuiado.indexOf("Módulo 2") === 0) modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        if (moduloGuiado.indexOf("Módulo 1") === 0) modPrincipal.value = "Módulo 1: IA, Agentes, Voz y ML Predictivo";
+        else if (moduloGuiado.indexOf("Módulo 2") === 0) modPrincipal.value = "Módulo 2: Infraestructura, Virtualización y Migración";
         else if (moduloGuiado.indexOf("Módulo 3") === 0) {
-          modPrincipal.value = "Módulo 5: Ciberseguridad";
+          modPrincipal.value = "Módulo 5: Ciberseguridad y Cumplimiento";
           if (inyCiber) inyCiber.checked = true;
-        } else if (moduloGuiado.indexOf("Módulo 4") === 0) modPrincipal.value = "Módulo 2: Infraestructura, Cloud y Migración";
+        } else if (moduloGuiado.indexOf("Módulo 4") === 0) modPrincipal.value = "Módulo 6: Licenciamiento y Migración Workspace / M365";
         else {
-          modPrincipal.value = "Módulo 1: IA y Modelos Agénticos";
-          if (inyCiber) inyCiber.checked = true;
+          modPrincipal.value = "Módulo 1: IA, Agentes, Voz y ML Predictivo";
         }
         modPrincipal.dispatchEvent(new Event("change"));
       }
@@ -1671,7 +1863,7 @@
         if (flujoUrl) {
           elMarcador.innerHTML = 'Imagen incrustada en <b>{{IMG_FLUJO}}</b> · <a href="' + escaparHtml(flujoUrl) + '" download>Descargar PNG para informe</a>';
         } else {
-          elMarcador.textContent = procTxt || "Pendiente de generar imagen en Paso 4 (Google Nano Banana) para incrustar en {{IMG_FLUJO}}.";
+          elMarcador.textContent = procTxt || "Pendiente de generar imagen (Gemini 3 Pro Image) para incrustar en {{IMG_FLUJO}}.";
         }
       }
 
@@ -1727,13 +1919,20 @@
         usuario_nombre: document.getElementById("usuario_nombre").value || "",
         usuario_cargo: document.getElementById("usuario_cargo").value || "",
         modalidad_proyecto: document.getElementById("modalidad_proyecto").value || "",
+        modo_generacion: document.getElementById("modo_generacion").value || "guiado_por_modulo",
+        es_preset_orientativo: Boolean(document.getElementById("es_preset_orientativo").checked),
+        llave_en_mano: Boolean(document.getElementById("llave_en_mano").checked),
+        tipo_proyecto_gitlab: document.getElementById("tipo_proyecto_gitlab").value || "",
+        gitlab_incluir_ciberseguridad: Boolean(document.getElementById("gitlab_incluir_ciberseguridad").checked),
         cliente_nombre: document.getElementById("cliente_nombre").value || "",
         modulo_principal: document.getElementById("modulo_principal").value || "",
         forma_conexion_identidad: document.getElementById("forma_conexion_identidad").value || "",
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value || "",
         modelos_ia_base: document.getElementById("modelos_ia_base").value || "",
         modelos_ml_base: document.getElementById("modelos_ml_base").value || "",
+        acoplamientos_voz_y_canales: document.getElementById("acoplamientos_voz_y_canales").value || "",
         lenguajes_frameworks_base: document.getElementById("lenguajes_frameworks_base").value || "",
+        bases_de_datos_y_sdlc: document.getElementById("bases_de_datos_y_sdlc").value || "",
         usuarios_estimados: document.getElementById("usuarios_estimados").value || 100,
         horizonte_meses: document.getElementById("horizonte_meses").value || 12,
         ml_inferencias: document.getElementById("ml_inferencias").value || 0,
@@ -1828,7 +2027,7 @@
         if (mods.indexOf(el.value) === -1) mods.push(el.value);
       });
       if (document.getElementById("inyectar_ciberseguridad").checked) {
-        var cib = "Módulo 5: Ciberseguridad";
+        var cib = "Módulo 5: Ciberseguridad y Cumplimiento";
         if (mods.indexOf(cib) === -1) mods.push(cib);
       }
       return mods;
@@ -1874,6 +2073,7 @@
       var item = {
         id: id,
         nombre_arquetipo: opts.nombre_arquetipo || "Agente Operativo y ML",
+        objetivo_automatizacion: opts.objetivo_automatizacion || "Automatización objetiva y medible de flujo operativo",
         disparador: opts.disparador || "Evento / Webhook",
         sistemas_conectores: opts.sistemas_conectores || "APIs / MCP",
         modelo_ia_ml_agente: opts.modelo_ia_ml_agente || "",
@@ -1887,9 +2087,10 @@
       div.className = "agent-card"; div.id = id;
       div.innerHTML =
         '<div class="flex-between" style="margin-bottom:6px;"><span class="font-bold">Agente #' + contadorAgentes + '</span><button type="button" class="btn-remove" onclick="quitarAgente(\'' + id + '\')">Quitar</button></div>' +
-        '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + escaparHtml(item.nombre_arquetipo) + '" /></div><div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + escaparHtml(item.disparador) + '" /></div></div>' +
+        '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Nombre / Arquetipo</label><input type="text" class="ag-nombre" value="' + escaparHtml(item.nombre_arquetipo) + '" /></div><div><label class="field-label">Objetivo de Automatización</label><input type="text" class="ag-objetivo" value="' + escaparHtml(item.objetivo_automatizacion) + '" /></div></div>' +
+        '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Disparador</label><input type="text" class="ag-disparador" value="' + escaparHtml(item.disparador) + '" /></div><div><label class="field-label">Múltiples Conectores / Sistemas</label><input type="text" class="ag-sistemas" value="' + escaparHtml(item.sistemas_conectores) + '" /></div></div>' +
         '<div class="row-2" style="margin-bottom:6px;"><div><label class="field-label">Modelo IA / ML del Agente</label><input type="text" class="ag-modelo" placeholder="Heredar base o indicar" value="' + escaparHtml(item.modelo_ia_ml_agente) + '" /></div><div><label class="field-label">Lenguaje / Framework Agente</label><input type="text" class="ag-stack" placeholder="Heredar base o indicar" value="' + escaparHtml(item.stack_agente) + '" /></div></div>' +
-        '<div class="row-2" style="margin-bottom:0;"><div><label class="field-label">Sistemas / Conectores</label><input type="text" class="ag-sistemas" value="' + escaparHtml(item.sistemas_conectores) + '" /></div><div><label class="field-label">HITL y Ejec./Mes</label><div style="display:flex;gap:6px;"><input type="text" class="ag-hitl" value="' + escaparHtml(item.nivel_hitl) + '" /><input type="number" min="1" class="ag-ejec" style="width:76px;" value="' + item.ejecuciones_mes + '" /></div></div></div>';
+        '<div class="row-2" style="margin-bottom:0;"><div><label class="field-label">HITL</label><input type="text" class="ag-hitl" value="' + escaparHtml(item.nivel_hitl) + '" /></div><div><label class="field-label">Ejecuciones / Mes</label><input type="number" min="1" class="ag-ejec" value="' + item.ejecuciones_mes + '" /></div></div>';
       cont.appendChild(div);
     }
 
@@ -1901,10 +2102,14 @@
 
     function obtenerAgentesFormulario() {
       return Array.from(document.querySelectorAll(".agent-card")).map(function (card) {
+        var sisTxt = (card.querySelector(".ag-sistemas") && card.querySelector(".ag-sistemas").value.trim()) || "APIs / MCP";
+        var consArr = sisTxt.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
         return {
           nombre_arquetipo: (card.querySelector(".ag-nombre") && card.querySelector(".ag-nombre").value.trim()) || "Agente IA",
+          objetivo_automatizacion: (card.querySelector(".ag-objetivo") && card.querySelector(".ag-objetivo").value.trim()) || "Automatización objetiva y medible de flujo operativo",
           disparador: (card.querySelector(".ag-disparador") && card.querySelector(".ag-disparador").value.trim()) || "Evento",
-          sistemas_conectores: (card.querySelector(".ag-sistemas") && card.querySelector(".ag-sistemas").value.trim()) || "APIs / MCP",
+          multiples_conectores: consArr,
+          sistemas_conectores: sisTxt,
           modelo_ia_ml_agente: (card.querySelector(".ag-modelo") && card.querySelector(".ag-modelo").value.trim()) || "",
           stack_agente: (card.querySelector(".ag-stack") && card.querySelector(".ag-stack").value.trim()) || "",
           nivel_hitl: (card.querySelector(".ag-hitl") && card.querySelector(".ag-hitl").value.trim()) || "HITL",
@@ -2030,6 +2235,32 @@
       document.getElementById("edit_arquitectura").value = arqTexto;
       document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
 
+      // Paso a paso y recomendación
+      var guia = propuestaActual.guia_paso_a_paso_y_recomendacion || {};
+      var recEl = document.getElementById("prop_recomendacion_txt");
+      var pasosUl = document.getElementById("prop_paso_a_paso_ul");
+      if (recEl) recEl.textContent = guia.recomendacion || "";
+      if (pasosUl) {
+        var pasos = Array.isArray(guia.paso_a_paso) ? guia.paso_a_paso : [];
+        pasosUl.innerHTML = pasos.length ? pasos.map(function (p) { return '<li style="margin-bottom:4px;">' + escaparHtml(p) + '</li>'; }).join("") : "<li>Sin pasos registrados.</li>";
+      }
+
+      // ML Predictivo y evolución de herramientas
+      var evo = propuestaActual.ml_predictivo_y_evolucion_herramientas || {};
+      var evoResEl = document.getElementById("prop_ml_evolucion_resumen_txt");
+      var evoItemsEl = document.getElementById("prop_ml_evolucion_items_div");
+      if (evoResEl) {
+        evoResEl.textContent = evo.modelo_predictivo_objetivo
+          ? ("Objetivo: " + evo.modelo_predictivo_objetivo + " · Analítica: " + (evo.analitica_objetivo || "N/A") + " · Horizonte: " + (evo.horizonte_prediccion || "N/A") + " · Factor ML: " + (evo.factor_evolucion_ml || 1.0) + "x")
+          : "";
+      }
+      if (evoItemsEl) {
+        var hEvo = Array.isArray(evo.herramientas_evolucion) ? evo.herramientas_evolucion : [];
+        evoItemsEl.innerHTML = hEvo.map(function (it) {
+          return '<div style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;margin-top:5px;"><b>' + escaparHtml(it.herramienta || "") + '</b> — <span style="color:#4338ca;font-weight:700;">' + escaparHtml(it.accion_evolucion || "") + '</span><div style="color:#475569;margin-top:2px;">' + escaparHtml(it.justificacion_predictiva || "") + '</div></div>';
+        }).join("");
+      }
+
       var dim = propuestaActual.dimensionamiento_estructurado || {};
       document.getElementById("dim_resumen").textContent = dim.resumen_dimensionamiento || "";
       document.getElementById("tbodyDimensionamiento").innerHTML = (dim.filas || []).map(function (fd) {
@@ -2147,6 +2378,12 @@
         if (data.cliente_nombre) document.getElementById("cliente_nombre").value = data.cliente_nombre;
         if (data.pais_moneda) document.getElementById("pais_moneda").value = data.pais_moneda;
         if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
+        var sol = data.solicitud || {};
+        if (sol.modo_generacion) seleccionarModoGeneracion(sol.modo_generacion);
+        if (document.getElementById("es_preset_orientativo")) document.getElementById("es_preset_orientativo").checked = Boolean(sol.es_preset_orientativo);
+        if (document.getElementById("llave_en_mano")) document.getElementById("llave_en_mano").checked = Boolean(sol.llave_en_mano);
+        if (document.getElementById("tipo_proyecto_gitlab")) document.getElementById("tipo_proyecto_gitlab").value = sol.tipo_proyecto_gitlab || "";
+        if (document.getElementById("gitlab_incluir_ciberseguridad")) document.getElementById("gitlab_incluir_ciberseguridad").checked = Boolean(sol.gitlab_incluir_ciberseguridad);
         document.getElementById("vacioBox").classList.add("hidden");
         pintarPropuestaEnPantalla();
       } catch (e) { alert(e.message); }
@@ -2208,9 +2445,16 @@
       var margenAplicado = inpAp && inpAp.value !== "" ? parseFloat(inpAp.value) : calibracionActual.margen_activo_pct;
       var margenSugerido = inpSug && inpSug.value !== "" ? parseInt(inpSug.value, 10) : calibracionActual.margen_sugerido_pct;
 
+      var modoGen = (document.getElementById("modo_generacion") && document.getElementById("modo_generacion").value) || "guiado_por_modulo";
+      var esPreset = Boolean(document.getElementById("es_preset_orientativo") && document.getElementById("es_preset_orientativo").checked);
+      var llaveMano = Boolean(document.getElementById("llave_en_mano") && document.getElementById("llave_en_mano").checked);
+      var tipoGitlab = (document.getElementById("tipo_proyecto_gitlab") && document.getElementById("tipo_proyecto_gitlab").value) || "";
+      var glCiber = Boolean(document.getElementById("gitlab_incluir_ciberseguridad") && document.getElementById("gitlab_incluir_ciberseguridad").checked);
+
       var adicionales = Array.from(document.querySelectorAll(".mod-extra:checked")).map(function (el) { return el.value; });
-      var solucionesCiber = document.getElementById("cs_soluciones_evaluar").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-      var marcas = document.getElementById("marcas_competencia").value.split(",").map(function (m) { return m.trim(); }).filter(Boolean);
+      var herramientasSel = (document.getElementById("herramientas_seleccionadas_input").value || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      var solucionesCiber = (document.getElementById("cs_soluciones_evaluar").value || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      var marcas = (document.getElementById("marcas_competencia").value || "").split(",").map(function (m) { return m.trim(); }).filter(Boolean);
       var conexionActiva = obtenerConexionSeleccionada();
       var fundResumen = ["Conexión/Identidad: " + conexionActiva, document.getElementById("fund_org").value.trim(), document.getElementById("fund_datos").value.trim(), document.getElementById("fund_iam").value.trim()].filter(Boolean).join(" | ");
       var rolOp = (usuarioSesion && (usuarioSesion.es_master_admin ? "master_admin" : (usuarioSesion.rol_efectivo || usuarioSesion.rol))) || "tenant_user";
@@ -2220,6 +2464,11 @@
         usuario_nombre: document.getElementById("usuario_nombre").value.trim(),
         usuario_cargo: document.getElementById("usuario_cargo").value.trim(),
         modalidad_proyecto: document.getElementById("modalidad_proyecto").value,
+        modo_generacion: modoGen,
+        es_preset_orientativo: esPreset,
+        llave_en_mano: llaveMano,
+        tipo_proyecto_gitlab: tipoGitlab,
+        gitlab_incluir_ciberseguridad: glCiber,
         cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
         pais_moneda: document.getElementById("pais_moneda").value.trim(),
         modulo_principal: document.getElementById("modulo_principal").value,
@@ -2231,13 +2480,34 @@
         forma_conexion_identidad: conexionActiva,
         metodo_conexion: conexionActiva,
         modulos_adicionales: adicionales,
-        inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked,
+        herramientas_seleccionadas: herramientasSel,
+        bases_de_datos_y_sdlc: document.getElementById("bases_de_datos_y_sdlc").value.trim(),
+        inyectar_ciberseguridad: document.getElementById("inyectar_ciberseguridad").checked || glCiber,
         nivel_agente_ia: document.getElementById("nivel_agente_ia").value,
         modelos_ia_base: document.getElementById("modelos_ia_base").value.trim(),
         modelos_ml_base: document.getElementById("modelos_ml_base").value.trim(),
+        acoplamientos_voz_y_canales: document.getElementById("acoplamientos_voz_y_canales").value.trim(),
         lenguajes_frameworks_base: document.getElementById("lenguajes_frameworks_base").value.trim(),
         modelos_y_stack_preferidos: document.getElementById("lenguajes_frameworks_base").value.trim(),
         configuracion_por_modulo: obtenerConfiguracionPorModulo(),
+        parametros_analitica_servidores_app: {
+          objetivo_analitico: "Analítica y predicción sobre " + document.getElementById("ana_tipo_objetivo").value,
+          tipo_objetivo: document.getElementById("ana_tipo_objetivo").value,
+          cantidad_servidores_o_apps: parseInt(document.getElementById("ana_cantidad").value, 10) || 0
+        },
+        parametros_ml_predictivo: {
+          variable_o_evento_objetivo: document.getElementById("mlp_objetivo").value.trim() || "Predicción operativa",
+          horizonte_prediccion: document.getElementById("mlp_horizonte").value.trim() || "7 a 30 días",
+          volumen_predicciones_mes: parseInt(document.getElementById("mlp_volumen").value, 10) || 0
+        },
+        parametros_migracion: {
+          origen_infraestructura: document.getElementById("mig_origen").value,
+          destino_nube: document.getElementById("mig_destino").value,
+          tipo_migracion: document.getElementById("mig_tipo").value,
+          migracion_correo_licencias: document.getElementById("mig_correo_licencias").value,
+          cantidad_vms_o_nodos: parseInt(document.getElementById("mig_vms_nodos").value, 10) || 0,
+          cantidad_buzones_o_licencias: parseInt(document.getElementById("mig_buzones_licencias").value, 10) || 0
+        },
         parametros_mlops: {
           casos_uso_ml: document.getElementById("ml_casos").value.trim(),
           pipeline_mlops_y_drift: document.getElementById("ml_drift").value.trim(),
@@ -2343,7 +2613,7 @@
     pintarMlStateEnFormulario();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
     renderizarParametrosPorModulo();
-    agregarAgente({ nombre_arquetipo: "Agente Operativo y ML", disparador: "Evento / Webhook", sistemas_conectores: "APIs / MCP", modelo_ia_ml_agente: "", stack_agente: "", nivel_hitl: "HITL en desvíos", ejecuciones_mes: 500 });
+    agregarAgente({ nombre_arquetipo: "Agente Operativo y ML", objetivo_automatizacion: "Automatización objetiva y medible de flujo operativo", disparador: "Evento / Webhook", sistemas_conectores: "APIs / MCP", modelo_ia_ml_agente: "", stack_agente: "", nivel_hitl: "HITL en desvíos", ejecuciones_mes: 500 });
     cargarSesion();
     cargarPoliticaCalibracionDashboard();
     cargarConsultasGuardadas();
