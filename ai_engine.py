@@ -12,24 +12,26 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger("comptech.ai_engine")
 
-TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
-PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+DEFAULT_TEXT_MODEL = "gemini-3.5-flash-lite"
+TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_TEXT_MODEL).strip()
+PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_TEXT_MODEL).strip()
 IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-3-pro-image").strip()
 
-# Orden priorizando modelos de texto/razonamiento estables y con cuota habitual
 FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
         PROPOSAL_MODEL,
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
     ])
 )
 
 FALLBACK_TUTOR_MODELS = list(
     dict.fromkeys([
         TUTOR_MODEL,
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
     ])
@@ -562,7 +564,7 @@ REGLAS CRÍTICAS DE PRECISIÓN Y NO ALUCINACIÓN:
 3. Si el usuario usa un preset orientativo ("sin especialista") o el modo "solo_licencias", mantén el alcance acotado, económico y fiel a lo pedido; si usa "llave_en_mano", integra de forma completa y coherente las soluciones y marcas elegidas.
 4. Cuando falten datos técnicos específicos, declara el criterio como "Supuesto Técnico" y explica qué validar con el cliente.
 5. Incluye siempre el paso a paso de implementación, la recomendación técnica y el componente de Machine Learning Predictivo aplicado a la arquitectura, al informe y a la evolución/recomendación de herramientas.
-Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (sin envolverlo en "informe_consultoria").
+Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente") y con campos de texto como strings.
 """
 
 
@@ -586,6 +588,38 @@ def _limpiar_texto_latex_simple(texto: str) -> str:
     return " ".join(limpio.split()).strip()
 
 
+def _a_string_seguro(val: Any, por_defecto: str = "") -> str:
+    if val is None:
+        return por_defecto
+    if isinstance(val, str):
+        return val.strip()
+    if isinstance(val, (int, float, bool)):
+        return str(val)
+    if isinstance(val, list):
+        partes = [_a_string_seguro(x) for x in val if _a_string_seguro(x)]
+        return " · ".join(partes) if partes else por_defecto
+    if isinstance(val, dict):
+        partes = []
+        for k, v in val.items():
+            v_str = _a_string_seguro(v)
+            if v_str:
+                partes.append(f"{k}: {v_str}")
+        return " | ".join(partes) if partes else por_defecto
+    return por_defecto
+
+
+def _a_numero_seguro(val: Any, por_defecto: float = 0.0) -> float:
+    if val is None:
+        return por_defecto
+    if isinstance(val, (int, float)):
+        return float(val)
+    txt = re.sub(r"[^0-9.\-]", "", str(val))
+    try:
+        return float(txt) if txt else por_defecto
+    except Exception:
+        return por_defecto
+
+
 def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
     txt = (raw_text or "").strip()
     if txt.startswith("```"):
@@ -604,39 +638,135 @@ def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise ValueError("No se pudo parsear un objeto JSON válido desde la respuesta del modelo.")
 
-    # Desempaquetar si el modelo anidó todo bajo una clave contenedora (ej. "informe_consultoria")
     if "titulo_propuesta" not in parsed:
         for wrapper_key in ("informe_consultoria", "propuesta", "propuesta_ejecutiva", "resultado", "data"):
             interno = parsed.get(wrapper_key)
-            if isinstance(interno, dict) and ("titulo_propuesta" in interno or "resumen_ejecutivo" in interno):
+            if isinstance(interno, dict) and any(
+                k in interno for k in ("titulo_propuesta", "resumen_ejecutivo", "arquitectura_tecnica_detallada")
+            ):
                 parsed = interno
                 break
 
-    for list_key in ("preguntas_recalculo", "dimensionamiento_filas", "comparativa_nubes", "herramientas_costos"):
-        val = parsed.get(list_key)
-        if val is None:
-            parsed[list_key] = []
-        elif isinstance(val, str):
-            parsed[list_key] = [x.strip() for x in val.split("\n") if x.strip()] if list_key == "preguntas_recalculo" else []
+    str_defaults = {
+        "titulo_propuesta": "Propuesta Ejecutiva de Consultoría",
+        "resumen_ejecutivo": "",
+        "clasificacion_modulo_y_nivel_ia": "",
+        "tarifario_fase0_diagnostico": "",
+        "arquitectura_tecnica_detallada": "",
+        "esquema_ciberseguridad_aplicado": "",
+        "sistemas_agenticos_mlops_y_datos": "",
+        "migracion_y_continuidad_drp_resumen": "",
+        "proceso_explicativo_implementacion": "",
+        "terminos_de_referencia_resumen": "",
+        "desglose_tres_rubros_resumen": "",
+        "diagrama_mermaid": "",
+        "diagrama_flujo_mermaid": "",
+        "prompt_maestro_infografia_ingles": "",
+    }
+    for k, default_v in str_defaults.items():
+        parsed[k] = _a_string_seguro(parsed.get(k), default_v)
 
-    for str_key in (
-        "titulo_propuesta",
-        "resumen_ejecutivo",
-        "clasificacion_modulo_y_nivel_ia",
-        "tarifario_fase0_diagnostico",
-        "arquitectura_tecnica_detallada",
-        "esquema_ciberseguridad_aplicado",
-        "sistemas_agenticos_mlops_y_datos",
-        "migracion_y_continuidad_drp_resumen",
-        "proceso_explicativo_implementacion",
-        "terminos_de_referencia_resumen",
-        "desglose_tres_rubros_resumen",
-        "diagrama_mermaid",
-        "diagrama_flujo_mermaid",
-        "prompt_maestro_infografia_ingles",
-    ):
-        if parsed.get(str_key) is None:
-            parsed[str_key] = ""
+    pregs = parsed.get("preguntas_recalculo")
+    if pregs is None:
+        parsed["preguntas_recalculo"] = []
+    elif isinstance(pregs, str):
+        parsed["preguntas_recalculo"] = [x.strip() for x in pregs.splitlines() if x.strip()]
+    elif isinstance(pregs, list):
+        parsed["preguntas_recalculo"] = [_a_string_seguro(x) for x in pregs if _a_string_seguro(x)]
+    else:
+        parsed["preguntas_recalculo"] = []
+
+    dims_in = parsed.get("dimensionamiento_filas")
+    dims_out: list[dict[str, str]] = []
+    if isinstance(dims_in, list):
+        for item in dims_in:
+            if isinstance(item, dict):
+                dims_out.append({
+                    "parametro_o_variable": _a_string_seguro(
+                        item.get("parametro_o_variable") or item.get("parametro") or item.get("variable"),
+                        "Parámetro",
+                    ),
+                    "valor_solicitado_o_base": _a_string_seguro(
+                        item.get("valor_solicitado_o_base") or item.get("valor_base") or item.get("base"),
+                        "Según solicitud",
+                    ),
+                    "dimensionamiento_aplicado": _a_string_seguro(
+                        item.get("dimensionamiento_aplicado") or item.get("dimensionamiento") or item.get("detalle"),
+                        "Dimensionado",
+                    ),
+                    "supuesto_o_validacion": _a_string_seguro(
+                        item.get("supuesto_o_validacion") or item.get("supuesto") or item.get("validacion"),
+                        "Supuesto Técnico",
+                    ),
+                })
+    parsed["dimensionamiento_filas"] = dims_out
+
+    comps_in = parsed.get("comparativa_nubes")
+    comps_out: list[dict[str, str]] = []
+    if isinstance(comps_in, list):
+        for item in comps_in:
+            if isinstance(item, dict):
+                comps_out.append({
+                    "opcion_o_proveedor": _a_string_seguro(
+                        item.get("opcion_o_proveedor") or item.get("proveedor") or item.get("opcion"),
+                        "Proveedor",
+                    ),
+                    "capacidades_clave": _a_string_seguro(item.get("capacidades_clave") or item.get("capacidades"), ""),
+                    "cumplimiento_seguridad_iso": _a_string_seguro(
+                        item.get("cumplimiento_seguridad_iso") or item.get("seguridad_iso") or item.get("seguridad"),
+                        "",
+                    ),
+                    "modelo_costos_sla": _a_string_seguro(
+                        item.get("modelo_costos_sla") or item.get("costos_sla") or item.get("sla"),
+                        "",
+                    ),
+                    "recomendacion": _a_string_seguro(item.get("recomendacion"), ""),
+                })
+    parsed["comparativa_nubes"] = comps_out
+
+    h_in = parsed.get("herramientas_costos")
+    h_out: list[dict[str, Any]] = []
+    if isinstance(h_in, list):
+        for item in h_in:
+            if isinstance(item, dict):
+                nombre = _a_string_seguro(
+                    item.get("herramienta_o_servicio")
+                    or item.get("componente")
+                    or item.get("nombre")
+                    or item.get("herramienta")
+                    or item.get("servicio")
+                )
+                if not nombre:
+                    continue
+                modulo_nube = _a_string_seguro(
+                    item.get("modulo_y_nube")
+                    or item.get("modulo")
+                    or item.get("categoria")
+                    or item.get("nube"),
+                    "Alcance configurado",
+                )
+                impl = _a_numero_seguro(
+                    item.get("costo_implementacion_usd") or item.get("implementacion_usd"), 0.0
+                )
+                cons_m = _a_numero_seguro(
+                    item.get("costo_consumo_mensual_usd") or item.get("consumo_mensual_usd"), 0.0
+                )
+                sop_m = _a_numero_seguro(
+                    item.get("costo_soporte_mensual_usd") or item.get("soporte_mensual_usd"), 0.0
+                )
+                if cons_m == 0.0 and item.get("costo_mensual_estimado_usd") is not None:
+                    cons_m = _a_numero_seguro(item.get("costo_mensual_estimado_usd"), 0.0)
+                if impl == 0.0 and cons_m == 0.0 and item.get("costo_anual_usd") is not None:
+                    anual = _a_numero_seguro(item.get("costo_anual_usd"), 0.0)
+                    cons_m = round(anual / 12.0, 2)
+                h_out.append({
+                    "herramienta_o_servicio": nombre,
+                    "modulo_y_nube": modulo_nube,
+                    "costo_implementacion_usd": impl,
+                    "costo_consumo_mensual_usd": cons_m,
+                    "costo_soporte_mensual_usd": sop_m,
+                })
+    parsed["herramientas_costos"] = h_out
 
     return parsed
 
@@ -1046,6 +1176,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     modo = (req.modo_generacion or "guiado_por_modulo").strip().lower()
     tipo_gl = (req.tipo_proyecto_gitlab or "").strip().lower()
     solo_lic = (modo == "solo_licencias") or (tipo_gl == "adquisicion_licencias")
+    con_ciber_gl = bool(
+        req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
+    )
 
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
     multiplicador_ml = float(
