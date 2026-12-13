@@ -14,7 +14,7 @@ logger = logging.getLogger("comptech.ai_engine")
 
 TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
-IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-2.5-flash-image").strip()
+IMAGE_GEN_MODEL = (os.getenv("IMAGE_GEN_MODEL") or "gemini-3-pro-image").strip()
 
 FALLBACK_PROPOSAL_MODELS = list(
     dict.fromkeys([
@@ -588,35 +588,32 @@ def _construir_prompts_desde_informe(
 
 
 def generar_imagen_nano_banana(prompt: str) -> bytes | None:
+    """Genera imágenes exclusivamente con Gemini 3 Pro Image (gemini-3-pro-image)."""
     client = _get_genai_client()
-    modelos_img = list(dict.fromkeys([
-        IMAGE_GEN_MODEL,
-        "gemini-2.5-flash-image",
-    ]))
-    for mod in modelos_img:
-        try:
-            resp = client.models.generate_content(
-                model=mod,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_modalities=["IMAGE"],
-                ),
-            )
-            candidates = getattr(resp, "candidates", None) or []
-            for cand in candidates:
-                content = getattr(cand, "content", None)
-                parts = getattr(content, "parts", None) or []
-                for part in parts:
-                    inline = getattr(part, "inline_data", None)
-                    data = getattr(inline, "data", None) if inline else None
-                    if data:
-                        if isinstance(data, bytes):
-                            return data
-                        if isinstance(data, str):
-                            return base64.b64decode(data)
-        except Exception as exc:
-            logger.warning("Fallo generando imagen con modelo %s: %s", mod, exc)
-            continue
+    modelo_img = (os.getenv("IMAGE_GEN_MODEL") or "gemini-3-pro-image").strip() or "gemini-3-pro-image"
+    try:
+        resp = client.models.generate_content(
+            model=modelo_img,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE"],
+            ),
+        )
+        candidates = getattr(resp, "candidates", None) or []
+        for cand in candidates:
+            content = getattr(cand, "content", None)
+            parts = getattr(content, "parts", None) or []
+            for part in parts:
+                inline = getattr(part, "inline_data", None)
+                data = getattr(inline, "data", None) if inline else None
+                if data:
+                    if isinstance(data, bytes):
+                        return data
+                    if isinstance(data, str):
+                        return base64.b64decode(data)
+        logger.warning("Modelo %s respondió sin inline_data en parts.", modelo_img)
+    except Exception as exc:
+        logger.warning("Fallo generando imagen con modelo %s: %s", modelo_img, exc, exc_info=True)
     return None
 
 
@@ -843,7 +840,6 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
             })
 
-    # Detección automática de brechas y supuestos técnicos estándar cuando faltan datos en el caso/RFP
     texto_ctx = f"{req.contexto_cliente or ''} {req.documento_levantamiento_o_rfp or ''}".lower()
     existentes_low = " ".join(str(f.get("parametro_o_variable") or "").lower() for f in filas_limpias)
     if ("log" in texto_ctx or "siem" in texto_ctx or "secops" in texto_ctx) and "log" not in existentes_low:
