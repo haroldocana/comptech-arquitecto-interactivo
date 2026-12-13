@@ -1,6 +1,7 @@
 import base64
 from io import BytesIO
 from pathlib import Path
+import re
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -30,12 +31,25 @@ def _s(val: Any) -> str:
     if val is None:
         return ""
     if isinstance(val, list):
-        return "; ".join(str(x).strip() for x in val if x is not None and str(x).strip())
-    return str(val).strip()
+        return "; ".join(_s(x) for x in val if _s(x))
+    if isinstance(val, dict):
+        partes = [f"{k}: {_s(v)}" for k, v in val.items() if _s(v)]
+        return " | ".join(partes)
+    return _limpiar_texto_exportacion(str(val).strip())
+
+
+def _limpiar_texto_exportacion(texto: str) -> str:
+    txt = texto or ""
+    txt = txt.replace("\\$", "$")
+    txt = re.sub(r"\$+\s*\\rightarrow\s*\$+", " → ", txt)
+    txt = txt.replace("\\rightarrow", "→")
+    txt = re.sub(r"\$([^$\n]{1,60})\$", r"\1", txt)
+    txt = txt.replace("~", " ")
+    return " ".join(txt.split()).strip()
 
 
 def _data_url_a_bytes(data_url: str) -> bytes | None:
-    txt = _s(data_url)
+    txt = (data_url or "").strip()
     if not txt:
         return None
     if txt.startswith("data:image/") and ";base64," in txt:
@@ -65,7 +79,7 @@ def _obtener_imagen_arquitectura_bytes(prop: dict) -> bytes | None:
         img_bytes = _data_url_a_bytes(visuales.get("img_arquitectura_url"))
         if img_bytes:
             return img_bytes
-    return mermaid_a_png_bytes(_s(prop.get("diagrama_mermaid")), "arquitectura")
+    return mermaid_a_png_bytes((prop.get("diagrama_mermaid") or "").strip(), "arquitectura")
 
 
 def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
@@ -74,7 +88,7 @@ def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
         img_bytes = _data_url_a_bytes(visuales.get("img_flujo_url"))
         if img_bytes:
             return img_bytes
-    return mermaid_a_png_bytes(_s(prop.get("diagrama_flujo_mermaid")), "flujo")
+    return mermaid_a_png_bytes((prop.get("diagrama_flujo_mermaid") or "").strip(), "flujo")
 
 
 def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
@@ -184,7 +198,7 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     for idx, h in enumerate(headers):
         cell = tbl.rows[0].cells[idx]
-        cell.text = h
+        cell.text = _s(h)
         for p in cell.paragraphs:
             for run in p.runs:
                 run.bold = True
@@ -461,9 +475,18 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     doc.add_heading(f"7. Desglose Financiero, Licenciamiento y TCO (Base vs. Margen {margen_lbl})", level=1)
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
     fin_items = _deduplicar_textos([
-        ("1. Costo por Herramienta / Licenciamiento", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
-        ("2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia)", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
-        ("3. Costo de Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+        (
+            "1. Costo por Herramienta / Licenciamiento",
+            f"Consumo/Licenciamiento base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl}: ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD.",
+        ),
+        (
+            "2. Costo por Consumo (OPEX Cloud / Tokens / Inferencia)",
+            fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else "",
+        ),
+        (
+            "3. Costo de Implementación y Soporte",
+            f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD · Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
+        ),
     ])
     for label, txt in fin_items:
         p = doc.add_paragraph()
@@ -766,12 +789,53 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("8. Desglose Financiero y TCO", h1))
     fin3 = prop.get("desglose_financiero_tres_rubros") or {}
     fin_items = _deduplicar_textos([
-        ("1. Licenciamiento / Herramientas", fin3.get("rubro_1_licenciamiento_herramientas") if isinstance(fin3, dict) else ""),
-        ("2. Consumo OPEX Cloud / Tokens", fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else ""),
-        ("3. Implementación y Soporte", fin3.get("rubro_3_implementacion_soporte_capex") if isinstance(fin3, dict) else ""),
+        (
+            "1. Licenciamiento / Herramientas",
+            f"Consumo/Licenciamiento base ({meses}m): ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl}: ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD.",
+        ),
+        (
+            "2. Consumo OPEX Cloud / Tokens",
+            fin3.get("rubro_2_consumo_opex_cloud_y_tokens") if isinstance(fin3, dict) else "",
+        ),
+        (
+            "3. Implementación y Soporte",
+            f"Implementación: ${prop['total_implementacion_usd']:,.2f} USD · Soporte ({meses}m): ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
+        ),
     ])
     for label, txt in fin_items:
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+
+    herramientas = prop.get("desglose_herramientas_y_soporte") or []
+    if herramientas:
+        filas_h = [[
+            Paragraph("<b>Marca / Servicio</b>", hdr_style),
+            Paragraph("<b>Impl. USD</b>", hdr_style),
+            Paragraph("<b>Cons./Mes</b>", hdr_style),
+            Paragraph("<b>Sop./Mes</b>", hdr_style),
+            Paragraph(f"<b>Total ({meses}m)</b>", hdr_style),
+        ]]
+        for item in herramientas:
+            if isinstance(item, dict):
+                filas_h.append([
+                    Paragraph(escape(_s(item.get("herramienta_o_servicio"))), cell_style),
+                    Paragraph(f"${float(item.get('costo_implementacion_usd') or 0):,.2f}", cell_style),
+                    Paragraph(f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}", cell_style),
+                    Paragraph(f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}", cell_style),
+                    Paragraph(f"${float(item.get('subtotal_horizonte_usd') or 0):,.2f}", cell_style),
+                ])
+        tbl_h = Table(filas_h, colWidths=[2.6 * inch, 1.05 * inch, 1.05 * inch, 1.0 * inch, 1.1 * inch])
+        tbl_h.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ]
+            )
+        )
+        story.append(tbl_h)
+        story.append(Spacer(1, 8))
 
     story.append(
         Paragraph(
