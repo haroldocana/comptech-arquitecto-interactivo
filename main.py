@@ -463,7 +463,7 @@ class TutorDimensionamientoReq(BaseModel):
 class GuardarConsultaManualReq(BaseModel):
     cliente_nombre: str
     pais_moneda: str = "USD"
-    modulo_principal: str = "Módulo 1: IA y Modelos Agénticos"
+    modulo_principal: str = "Módulo 1: IA, Agentes, Voz y ML Predictivo"
     horizonte_meses: int = Field(default=12, ge=1, le=60)
     solicitud: dict = Field(default_factory=dict)
     propuesta: dict
