@@ -37,7 +37,6 @@ FALLBACK_TUTOR_MODELS = list(
     ])
 )
 
-# Nombres oficiales en inglés (incluyendo servicios de Google Cloud, ciberseguridad, IA, AWS y Azure)
 NOMBRES_OFICIALES_EN: dict[str, str] = {
     "gcp": "Google Cloud",
     "google cloud platform": "Google Cloud",
@@ -48,8 +47,14 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
     "gemini api": "Gemini API",
     "gemini enterprise": "Gemini Enterprise",
     "cloud run": "Cloud Run",
+    "cloud functions": "Cloud Functions",
+    "dataflow": "Dataflow",
     "bigquery": "BigQuery",
     "cloud storage": "Cloud Storage",
+    "cloud sql": "Cloud SQL",
+    "cloud spanner": "Cloud Spanner",
+    "cloud iam": "Cloud IAM",
+    "virtual private cloud": "Virtual Private Cloud",
     "dialogflow": "Dialogflow CX",
     "dialogflow cx": "Dialogflow CX",
     "dialogflow es": "Dialogflow ES",
@@ -83,9 +88,8 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
 }
 
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
-    # Google Cloud: Compute, AI/ML, Data, Integration & Security (nombres oficiales en inglés)
     "Google Cloud": {
-        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Compute Engine, Cloud Run, IAM, Networking)",
+        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Compute Engine, Cloud Run, Cloud IAM, Virtual Private Cloud)",
         "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; internet egress ~$0.08-$0.09/GB after free tier",
     },
     "Vertex AI": {
@@ -104,6 +108,14 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Pay-as-you-go per vCPU-second, GiB-second, and requests",
         "precio_publico_o_ref": "Public serverless container pricing; scales to zero when idle, billed by active compute time and requests",
     },
+    "Cloud Functions": {
+        "licenciamiento": "Pay-as-you-go per invocation, vCPU-second, and GiB-second",
+        "precio_publico_o_ref": "Public serverless function pricing; billed by executions and active compute/memory time",
+    },
+    "Dataflow": {
+        "licenciamiento": "Pay-as-you-go per vCPU, memory, and shuffle/streaming storage",
+        "precio_publico_o_ref": "Public batch and streaming data processing pricing; billed by worker compute/memory and pipeline duration",
+    },
     "BigQuery": {
         "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or slot capacity)",
         "precio_publico_o_ref": "Public analytics warehouse pricing; billed by storage GiB/month and TB scanned or reserved slots",
@@ -111,6 +123,14 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Cloud Storage": {
         "licenciamiento": "Object storage per GiB/month by class (Standard, Nearline, Coldline, Archive) + operations",
         "precio_publico_o_ref": "Public object storage pricing (~$0.018-$0.023/GB/month benchmark range) plus class operations and egress",
+    },
+    "Cloud SQL": {
+        "licenciamiento": "Managed relational database per vCPU, memory, storage GiB/month, and backup/HA options",
+        "precio_publico_o_ref": "Public managed database pricing; billed by instance tier, SSD/HDD storage, and high-availability configuration",
+    },
+    "Cloud Spanner": {
+        "licenciamiento": "Distributed relational database per processing unit / node + storage GiB/month",
+        "precio_publico_o_ref": "Public global/regional distributed SQL pricing; billed by processing units/nodes and storage capacity",
     },
     "Google Security Operations": {
         "licenciamiento": "Per-GB/day log ingestion (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
@@ -144,9 +164,8 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Pay-as-you-go per request or audio minute",
         "precio_publico_o_ref": "Public standard conversational pricing by request/audio minute",
     },
-    # AWS (nombres oficiales en inglés y tarifas públicas de referencia)
     "AWS": {
-        "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances (EC2, EKS, Lambda, Bedrock, S3, WAF)",
+        "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances (Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, AWS WAF)",
         "precio_publico_o_ref": "Public AWS pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (m5.xlarge) or ~$60.74/mo (t3.large); S3 Standard ref. ~$0.023/GB/mo ($230/10TB); Lambda $0.20/1M reqs",
     },
     "Amazon EC2": {
@@ -169,9 +188,8 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Per web ACL, rule, and 1M requests inspected",
         "precio_publico_o_ref": "Public AWS WAF pricing: ref. ~$0.60 per 1M requests + rule/ACL fees",
     },
-    # Microsoft Azure (nombres oficiales en inglés y tarifas públicas de referencia)
     "Azure": {
-        "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit (VMs, AKS, Functions, AI Foundry, Sentinel)",
+        "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit (Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel)",
         "precio_publico_o_ref": "Public Azure pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (D4s_v5) or ~$70.08/mo (D2s_v5); Blob Hot ref. ~$0.018/GB/mo ($180/10TB); Functions $0.20/1M reqs",
     },
     "Azure Virtual Machines": {
@@ -194,7 +212,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Pay-as-you-go per GB of data ingested or commitment tiers",
         "precio_publico_o_ref": "Public Azure Sentinel pricing: billed per GB ingested with commitment tier discounts",
     },
-    # Virtualización, Colaboración, SDLC, Bases de Datos, Agentes y Ciberseguridad
     "VMware": {
         "licenciamiento": "Suscripción por core/host (VMware Cloud Foundation / vSphere)",
         "precio_publico_o_ref": "Cotización empresarial según cores/hosts; impl. 24-80 hrs según corte",
@@ -448,7 +465,7 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 
 SYSTEM_PROMPT_COMPTECH = """
-Eres un equipo consultor multidisciplinario en comptech-arquitecto-interactivo.
+Eres un equipo consultor multidisciplinario en ArquiteCloud.
 Separa claramente tres propósitos:
 - Informe de Consultoría: diagnóstico, arquitectura, ML predictivo, comparativa y estimación de costos/TCO.
 - Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa para iniciar.
@@ -456,8 +473,8 @@ Separa claramente tres propósitos:
 
 Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
-2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX ni caracteres de escape como \\$.
-3. Usa siempre los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, BigQuery, Cloud Storage, Google Security Operations, Security Command Center, Cloud Armor, Cloud NGFW, Apigee, Chrome Enterprise Premium, Dialogflow CX, Dialogflow ES), AWS y Azure.
+2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
+3. Usa siempre los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, Cloud Functions, Dataflow, BigQuery, Cloud Storage, Cloud SQL, Cloud Spanner, Cloud IAM, Virtual Private Cloud, Google Security Operations, Cloud Armor, Cloud NGFW, Apigee, Chrome Enterprise Premium, Dialogflow CX, Dialogflow ES), AWS y Azure.
 4. Incluye en herramientas_costos SOLO las marcas, licencias, nubes o servicios seleccionados o pedidos, con su tipo de licenciamiento y precio de referencia alineado a precios públicos/de mercado.
 """
 
@@ -805,13 +822,10 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     elif "google cloud" in ctx_low or "gcp" in ctx_low or "vertex" in ctx_low or "gemini" in ctx_low:
         nube = "Google Cloud"
     else:
-        nube = "Según alcance configurado"
+        nube = "Google Cloud"
 
     herramientas = _herramientas_explicitas_usuario(req)
-    if not herramientas and nube != "Según alcance configurado":
-        herramientas.append(nube)
-
-    resumen_h = ", ".join(dict.fromkeys([h for h in herramientas if h])) or "Solo alcance configurado"
+    resumen_h = ", ".join(dict.fromkeys([h for h in herramientas if h])) or nube
     return nube, resumen_h
 
 
@@ -830,17 +844,21 @@ def _construir_prompts_desde_informe(
     prompt_arq = (
         f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
         f"con capas horizontales claras en español y un bloque lateral derecho 'ML Predictivo y Evolución'. "
-        f"Usa nombres oficiales en inglés para servicios de Google y cloud: {herr_txt}. "
+        f"Usa nombres oficiales en inglés sin prefijos redundantes para servicios cloud e IA: "
+        f"Cloud Run, Cloud Functions, Dataflow, Cloud IAM, Virtual Private Cloud, Cloud Storage, Cloud SQL, Vertex AI "
+        f"y componentes seleccionados: {herr_txt}. "
         f"Plataforma: {nube}. Alcance: {modulo_limpio}. Resumen: {base_resumen}. "
         f"{('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
-        f"Todas las etiquetas descriptivas y flechas en español claro, sin texto en inglés innecesario."
+        f"Todas las etiquetas descriptivas y flechas en español claro."
     )
 
     prompt_flujo = (
         f"Diagrama de flujo operativo y motor ML predictivo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
         f"con pasos numerados en español, íconos vectoriales y bloque 'ML Predictivo y Evolución'. "
-        f"Muestra telemetría de servidores y aplicaciones, predicción ML, automatización con conectores y "
-        f"servicios {herr_txt}, validación humana y retroalimentación continua en español."
+        f"Usa nombres oficiales en inglés para servicios cloud e IA: Vertex AI, Cloud Run, BigQuery, Cloud Storage "
+        f"y componentes seleccionados: {herr_txt}. "
+        f"Muestra telemetría de servidores y aplicaciones, predicción ML, automatización, validación humana (HITL) "
+        f"y retroalimentación continua en español."
     )
     return prompt_arq, prompt_flujo
 
@@ -915,7 +933,7 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
 
 
 def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Construye el Manual de Instalación a Detalle (con requisitos del cliente e información inicial) y el TDR de Licitación."""
+    """Construye el Manual de Instalación a Detalle (con requisitos del cliente e información previa) y el TDR de Licitación."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
@@ -1005,7 +1023,7 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
     else:
         pasos_instalacion = [
             f"1. Preparación de entorno y telemetría: configurar accesos, permisos y colectores de señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
-            f"2. Instalación y configuración de servicios y ML: desplegar conectores, flujos de automatización, modelos predictivos ({mlp.variable_o_evento_objetivo}) y servicios ({herr_str}).",
+            f"2. Instalación y configuración de servicios y ML: desplegar conectores, flujos de automatización, modelos predictivos ({mlp.variable_o_evento_objetivo}) y componentes ({herr_str}).",
             "3. Pruebas integrales y validación HITL: probar predicciones, ejecución de flujos y reglas de revisión humana (HITL) ante desvíos o casos sensibles.",
             "4. Operación, monitoreo de drift y rollback: vigilar latencia, precisión, consumo y data drift, con procedimiento de reversión de versiones/modelos.",
         ]
@@ -1301,7 +1319,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     rubro_3_limpio = (
         f"Implementación: ${total_impl:,.2f} USD · "
         f"Soporte y optimización ({meses}m): ${total_sop_h:,.2f} USD · "
-        f"TCO Base: ${tco_base:,.2f} USD · TCO con margen {margen_lbl}: ${tco_blindado:,.2f} USD."
+        f"TCO Base: ${tco_base:,.2f} USD · TCO con margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte): ${tco_blindado:,.2f} USD."
     )
     resumen_rubros_consistente = f"{rubro_1_limpio} | {rubro_3_limpio}"
 
@@ -1496,7 +1514,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "bitacora_imagenes": [],
         "ml_learning_payload": ml_learning_payload,
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Prompts en español con nombres oficiales en inglés para Nano Banana.",
+            "validacion_autocritica": "Prompts en español con nombres oficiales en inglés sin prefijos redundantes para Nano Banana.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
@@ -1661,8 +1679,8 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 
 SYSTEM_PROMPT_TUTOR = """
-Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de comptech-arquitecto-interactivo.
-Usa los nombres oficiales en inglés para servicios de Google, AWS y Azure (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, BigQuery, Cloud Storage, Google Security Operations, Cloud Armor, Cloud NGFW, Dialogflow CX, Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel).
+Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de ArquiteCloud.
+Usa los nombres oficiales en inglés para servicios de Google, AWS y Azure (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, Cloud Functions, Dataflow, BigQuery, Cloud Storage, Cloud SQL, Cloud Spanner, Cloud IAM, Virtual Private Cloud, Google Security Operations, Cloud Armor, Cloud NGFW, Dialogflow CX, Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel).
 Responde ÚNICAMENTE con un objeto JSON válido.
 """
 
