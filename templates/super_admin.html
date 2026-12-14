@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Master Admin · Soporte, Licencias y Organizaciones</title>
+  <title>Comptech · Master Admin · Soporte, Licencias y Organizaciones</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -199,11 +199,11 @@
   <header>
     <div class="header-inner">
       <div>
-        <div class="title">Master Admin · Gestión Multi-Tenant, Licencias Anuales y Soporte</div>
+        <div class="title">Comptech · Master Admin · Gestión Multi-Tenant, Licencias Anuales y Soporte</div>
         <div class="sub" id="sesionAdminInfo">Verificando sesión de Master Admin...</div>
       </div>
       <div class="nav-actions">
-        <a href="/dashboard" class="btn btn-light">Ir a Consultoría</a>
+        <a href="/dashboard" class="btn btn-light">Ir a ArquiteCloud</a>
         <a href="/admin-cliente" class="btn btn-light">Admin Equipo</a>
         <a href="/auth/logout" class="btn btn-rose">Cerrar sesión</a>
       </div>
@@ -307,7 +307,7 @@
               <th>Fecha UTC</th>
               <th>Cliente / Empresa</th>
               <th>Correo Admin</th>
-              <th>Subscription / Plan</th>
+              <th>Subscription / Referencia / Plan</th>
               <th>Estado</th>
               <th>Acción</th>
             </tr>
@@ -334,7 +334,15 @@
             <option value="actualizacion_soporte">actualizacion_soporte</option>
             <option value="cambio_estado_pago">cambio_estado_pago</option>
             <option value="crear_empresa">crear_empresa</option>
+            <option value="actualizar_empresa">actualizar_empresa</option>
+            <option value="eliminar_empresa">eliminar_empresa</option>
             <option value="crear_usuario_tenant">crear_usuario_tenant</option>
+            <option value="actualizar_usuario_tenant">actualizar_usuario_tenant</option>
+            <option value="eliminar_usuario_tenant">eliminar_usuario_tenant</option>
+            <option value="actualizar_politica_margen">actualizar_politica_margen</option>
+            <option value="calibracion_ml_aprendida">calibracion_ml_aprendida</option>
+            <option value="editar_consulta">editar_consulta</option>
+            <option value="eliminar_consulta">eliminar_consulta</option>
           </select>
           <button type="button" class="btn btn-light" style="color:#0f172a;border-color:#cbd5e1;" onclick="cargarBitacora()">Refrescar Bitácora</button>
         </div>
@@ -396,7 +404,7 @@
         document.getElementById("sesionAdminInfo").textContent =
           u.email + " · Rol: " + (u.rol_efectivo || u.rol);
       } catch (e) {
-        document.getElementById("sesionAdminInfo").textContent = "Master Admin";
+        document.getElementById("sesionAdminInfo").textContent = "Comptech · Master Admin";
       }
     }
 
@@ -429,13 +437,19 @@
           ? '<span style="font-size:11px;color:#059669;font-weight:700;">Licencia activa (1 año)</span>'
           : '<button type="button" class="btn-sm btn-emerald" onclick="validarYActivarPagoAnual(' + pid + ')">Validar y Activar 1 Año</button>';
 
+        var detalleRef = [];
+        if (p.subscription_id) detalleRef.push(p.subscription_id);
+        if (p.referencia_pago && p.referencia_pago !== p.subscription_id) detalleRef.push("Ref: " + p.referencia_pago);
+        if (p.plan_id) detalleRef.push(p.plan_id);
+        if (p.pais_moneda) detalleRef.push(p.pais_moneda);
+
         return (
           '<tr>' +
             '<td>' + escaparHtml(pid) + '</td>' +
             '<td>' + escaparHtml(fecha || "-") + '</td>' +
             '<td class="font-bold">' + escaparHtml(p.nombre_empresa || (p.empresa_id ? ("Empresa #" + p.empresa_id) : "Por asignar")) + '</td>' +
             '<td>' + escaparHtml(p.usuario_email || "-") + '</td>' +
-            '<td><div>' + escaparHtml(p.subscription_id || "") + '</div><div style="font-size:11px;color:#64748b;">' + escaparHtml(p.plan_id || "") + '</div></td>' +
+            '<td><div>' + escaparHtml(detalleRef.join(" · ")) + '</div></td>' +
             '<td>' + badge + '</td>' +
             '<td>' + btnAccion + '</td>' +
           '</tr>'
@@ -490,6 +504,7 @@
                 '<button type="button" class="btn-sm btn-emerald" onclick="togglePagoEmpresa(' + eid + ', ' + sigPago + ')">' +
                   (e.estado_pago ? "Suspender" : "Activar") +
                 '</button>' +
+                '<button type="button" class="btn-sm btn-indigo" onclick="editarCuposEmpresa(' + eid + ', ' + (e.max_usuarios || 3) + ', ' + (e.max_informes || 60) + ', \'' + escaparHtml(e.fecha_vencimiento || '') + '\')">Cupos / Vence</button>' +
                 '<button type="button" class="btn-sm btn-amber" onclick="registrarActualizacionSoporte(' + eid + ')">Actualización</button>' +
                 '<a href="/admin-cliente?empresa_id=' + eid + '" class="btn-sm btn-blue" style="text-decoration:none;">Usuarios / Reset</a>' +
                 '<button type="button" class="btn-sm btn-rose" onclick="eliminarEmpresa(' + eid + ')">Borrar</button>' +
@@ -498,6 +513,39 @@
           '</tr>'
         );
       }).join("");
+    }
+
+    async function editarCuposEmpresa(empresaId, maxUsrActual, maxInfActual, venceActual) {
+      var nUsr = prompt("Máximo de usuarios para la organización:", String(maxUsrActual || 3));
+      if (nUsr === null) return;
+      var nInf = prompt("Máximo de informes para la organización:", String(maxInfActual || 60));
+      if (nInf === null) return;
+      var nVence = prompt("Fecha de vencimiento (YYYY-MM-DD o vacío):", venceActual || "");
+      if (nVence === null) return;
+
+      var usrInt = parseInt(nUsr, 10);
+      var infInt = parseInt(nInf, 10);
+      if (isNaN(usrInt) || usrInt < 1 || isNaN(infInt) || infInt < 1) {
+        alert("Los cupos de usuarios e informes deben ser números enteros mayores o iguales a 1.");
+        return;
+      }
+
+      try {
+        var r = await fetch("/api/super-admin/empresas/" + empresaId, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            max_usuarios: usrInt,
+            max_informes: infInt,
+            fecha_vencimiento: nVence.trim() || null
+          })
+        });
+        await leerJson(r, "No se pudieron actualizar los cupos/vencimiento.");
+        cargarTodo();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     async function cargarBitacora() {
