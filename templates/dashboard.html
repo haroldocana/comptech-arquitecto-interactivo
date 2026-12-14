@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</title>
+  <title id="docTitleTag">ArquiteCloud</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -75,13 +75,17 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
-      width: 40px; height: 40px; border-radius: 13px;
+      width: 42px; height: 42px; border-radius: 13px;
       background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #a78bfa 100%);
       color: #090d1a; font-weight: 800; font-size: 17px;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 6px 16px rgba(56, 189, 248, 0.28);
+      overflow: hidden;
     }
-    .brand-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.015em; }
+    .brand-logo img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.015em; }
     .brand-sub { font-size: 11.5px; color: #cbd5e1; }
     .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
@@ -368,10 +372,10 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-logo">C</div>
+        <div class="brand-logo" id="brandLogoBox">A</div>
         <div>
-          <div class="brand-title">comptech-arquitecto-interactivo · Estudio Interactivo de Consultoría</div>
-          <div class="brand-sub" id="sesionInfo">Verificando sesión (Google / Microsoft ID)...</div>
+          <div class="brand-title" id="brandTituloPrincipal">ArquiteCloud</div>
+          <div class="brand-sub" id="sesionInfo">Verificando sesión...</div>
         </div>
       </div>
       <div class="nav-actions">
@@ -387,10 +391,10 @@
         <button id="btnGuardarEdicion" onclick="guardarEdicionConsulta()" class="btn btn-light hidden">
           <i data-lucide="save" class="ico"></i> Guardar Cambios
         </button>
-        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-comptech.docx')" class="btn btn-blue hidden">
+        <button id="btnDescDocx" onclick="descargarArchivo('/export/docx', 'propuesta-arquitecloud.docx')" class="btn btn-blue hidden">
           <i data-lucide="file-text" class="ico"></i> Descargar .DOCX
         </button>
-        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-comptech.pdf')" class="btn btn-emerald hidden">
+        <button id="btnDescPdf" onclick="descargarArchivo('/export/pdf', 'propuesta-arquitecloud.pdf')" class="btn btn-emerald hidden">
           <i data-lucide="file-down" class="ico"></i> Descargar .PDF
         </button>
         <a href="/auth/logout" class="btn btn-rose">
@@ -406,7 +410,26 @@
         <div class="kicker">
           <i data-lucide="layers" class="ico"></i> Estudio Guiado · ISO 27001 / 27035 / 20000 / 42001 / NIST CSF / PTES
         </div>
-        <h2>Configuración de Consultoría</h2>
+        <h2 id="tituloConfiguracionPanel">Configuración de ArquiteCloud</h2>
+      </div>
+
+      <!-- Identidad de Marca del Tenant (Logo y Nombre) -->
+      <div id="bloqueMarcaTenant" class="sub-box sub-blue" style="margin-bottom:14px;">
+        <div class="font-bold" style="margin-bottom:6px;">Identidad de Marca de la Organización (Logo y Nombre)</div>
+        <div class="row-2" style="margin-bottom:8px;">
+          <div>
+            <label class="field-label" for="tenant_marca_nombre">Nombre para el Título de la App</label>
+            <input id="tenant_marca_nombre" type="text" placeholder="Ej. ArquiteCloud" onchange="guardarMarcaTenant()" />
+          </div>
+          <div>
+            <label class="field-label" for="tenant_logo_input">Logo de la Organización (PNG / JPG / SVG)</label>
+            <input id="tenant_logo_input" type="file" accept="image/*" onchange="subirLogoTenant(event)" style="font-size:11px;padding:4px;" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" onclick="limpiarLogoTenant()">Quitar logo</button>
+          <span id="estadoMarcaTenant" style="font-size:11px;color:#0369a1;font-weight:600;"></span>
+        </div>
       </div>
 
       <form id="formConsultoria">
@@ -510,6 +533,45 @@
           </div>
         </div>
 
+        <!-- Selección de Marca Específica a Dimensionar y Tier de Licencia -->
+        <div class="sub-box sub-violet">
+          <div class="font-bold" style="margin-bottom:6px;">Solución de Marca Específica y Tipo / Tier de Licencia</div>
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="marca_especifica_sel">Marca / Solución a Dimensionar</label>
+              <select id="marca_especifica_sel" onchange="aplicarMarcaEspecifica()">
+                <option value="">Seleccionar o escribir en marcas...</option>
+                <option value="CrowdStrike">CrowdStrike Falcon (EDR / XDR / Identity)</option>
+                <option value="GitLab">GitLab (DevSecOps / CI-CD / SAST / SCA)</option>
+                <option value="GitHub">GitHub (Repositories / Actions / Advanced Security)</option>
+                <option value="Checkmarx">Checkmarx One (SAST / SCA / Supply Chain)</option>
+                <option value="Snyk">Snyk (Code / Open Source / Container / IaC)</option>
+                <option value="SonarQube">SonarQube (Code Quality & Security)</option>
+                <option value="Google Security Operations">Google Security Operations (SIEM / SOAR / UEBA)</option>
+                <option value="Wiz">Wiz (CNAPP Cloud Security)</option>
+                <option value="Wasabi">Wasabi (Immutable Object Storage)</option>
+                <option value="Veeam Data Platform">Veeam Data Platform (Backup & DR)</option>
+                <option value="Google Cloud">Google Cloud (Cloud Run / Vertex AI / BigQuery / Cloud Storage)</option>
+                <option value="AWS">AWS (Amazon EC2 / Amazon EKS / AWS Lambda / Amazon Bedrock)</option>
+                <option value="Azure">Azure (Azure Virtual Machines / Azure Kubernetes Service / Azure AI Foundry)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="tier_licencia_sel">Nivel / Tipo de Licencia</label>
+              <select id="tier_licencia_sel" onchange="aplicarMarcaEspecifica()">
+                <option value="">Estándar / Según alcance</option>
+                <option value="Premium">Premium (Funciones avanzadas, soporte ampliado y automatización)</option>
+                <option value="Enterprise / Ultimate">Enterprise / Ultimate (Gobernanza empresarial, compliance y SLA superior)</option>
+                <option value="Pro / Team">Pro / Team (Equipos y carga moderada)</option>
+                <option value="Pay-as-you-go / Consumo">Pay-as-you-go / Consumo (Por uso, tokens, GB, minutos o cores)</option>
+              </select>
+            </div>
+          </div>
+          <div id="descMarcaLicenciaBox" style="font-size:11.5px;color:#334155;background:#ffffff;border:1px solid #ddd6fe;border-radius:8px;padding:8px;">
+            Selecciona una marca y nivel de licencia para ver sus características y licenciamiento de referencia.
+          </div>
+        </div>
+
         <div class="form-tabs" role="tablist">
           <button type="button" class="form-tab-btn active" data-form-tab="tab-asistente" onclick="cambiarTabFormulario('tab-asistente', this)">
             <i data-lucide="compass" class="ico"></i> 1. Asistente
@@ -554,7 +616,6 @@
             </div>
           </div>
 
-          <!-- Migración Virtualización (VMware, Nutanix, Proxmox, Hyper-V -> Nube) y Correo/Licencias (Workspace <-> M365) -->
           <div class="sub-box sub-blue">
             <div class="font-bold" style="margin-bottom:8px;">Migración Virtualización → Nube y Correo / Licencias (Workspace ↔ M365)</div>
             <div class="row-2" style="margin-bottom:8px;">
@@ -613,7 +674,6 @@
             </div>
           </div>
 
-          <!-- Escenario GitLab / Repositorios y Marcas del Mercado -->
           <div class="sub-box">
             <div class="font-bold" style="margin-bottom:8px;">Escenario GitLab / Repositorios, Marcas y Bases de Datos</div>
             <div class="form-group">
@@ -632,7 +692,7 @@
             </label>
             <div class="form-group">
               <label class="field-label" for="herramientas_seleccionadas_input">Marcas / Nubes / Herramientas a Usar (Separadas por Coma)</label>
-              <input id="herramientas_seleccionadas_input" type="text" placeholder="Ej. GitLab, GitHub, Checkmarx, PostgreSQL, Google Cloud, Vapi" />
+              <input id="herramientas_seleccionadas_input" type="text" placeholder="Ej. CrowdStrike, GitLab, GitHub, Checkmarx, PostgreSQL, Google Cloud, AWS, Azure" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="field-label" for="bases_de_datos_y_sdlc">Bases de Datos y SDLC / AppSec</label>
@@ -705,7 +765,7 @@
           <div class="row-2">
             <div>
               <label class="field-label" for="modelos_ia_base">Modelos IA (LLMs/SLMs) Base</label>
-              <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, Bedrock, Azure AI Foundry, Claude" />
+              <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, Amazon Bedrock, Azure AI Foundry" />
             </div>
             <div>
               <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
@@ -715,8 +775,8 @@
 
           <div class="row-2">
             <div>
-              <label class="field-label" for="acoplamientos_voz_y_canales">Voz / Canales (Dialogflow, Vapi, etc.)</label>
-              <input id="acoplamientos_voz_y_canales" type="text" placeholder="Ej. Dialogflow, Vapi, Web, APIs" />
+              <label class="field-label" for="acoplamientos_voz_y_canales">Voz / Canales (Dialogflow CX, Vapi, etc.)</label>
+              <input id="acoplamientos_voz_y_canales" type="text" placeholder="Ej. Dialogflow CX, Vapi, Web, APIs" />
             </div>
             <div>
               <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
@@ -724,7 +784,6 @@
             </div>
           </div>
 
-          <!-- Sistema Analítico sobre Servidores o Aplicaciones y ML Predictivo -->
           <div class="sub-box sub-blue">
             <div class="font-bold" style="margin-bottom:8px;">Analítica de Servidores / Aplicaciones y ML Predictivo</div>
             <div class="row-3" style="margin-bottom:8px;">
@@ -826,7 +885,7 @@
               </div>
               <div>
                 <label class="field-label" for="ml_nota_preferencia">Preferencia / Supuesto Aprendido</label>
-                <input id="ml_nota_preferencia" type="text" placeholder="Ej. Priorizar TCO y SLA 24/7" onchange="guardarMlStateDesdeFormulario()" />
+                <input id="ml_nota_preferencia" type="text" placeholder="Ej. Priorizar TCO y SLA" onchange="guardarMlStateDesdeFormulario()" />
               </div>
             </div>
           </div>
@@ -849,10 +908,10 @@
               <option value="Federación SAML 2.0 / OIDC + Workload Identity (Entra ID / Google Workspace) vía APIs/MCP sin VPN">Federación SAML/OIDC + Workload Identity (APIs/MCP sin VPN)</option>
               <option value="VPN IPsec HA On-Premise + Google Workspace">VPN IPsec HA On-Premise + Google Workspace</option>
               <option value="VPN IPsec HA On-Premise + Microsoft 365 / Entra ID">VPN IPsec HA On-Premise + Microsoft 365 / Entra ID</option>
-              <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Microsoft 365">Enlace Dedicado Privado + Microsoft 365</option>
-              <option value="Enlace Dedicado Privado (Cloud Interconnect / Direct Connect / ExpressRoute) + Google Workspace">Enlace Dedicado Privado + Google Workspace</option>
-              <option value="Conectividad Privada (Private Service Connect / VPC Peering) + Identidad Nativa Cloud">Conectividad Privada + Identidad Nativa Cloud</option>
-              <option value="Esquema Híbrido / Multi-Nube (GCP, AWS, Azure) con Federación de Identidad">Esquema Híbrido / Multi-Nube con Federación de Identidad</option>
+              <option value="Enlace Dedicado Privado + Microsoft 365">Enlace Dedicado Privado + Microsoft 365</option>
+              <option value="Enlace Dedicado Privado + Google Workspace">Enlace Dedicado Privado + Google Workspace</option>
+              <option value="Conectividad Privada + Identidad Nativa Cloud">Conectividad Privada + Identidad Nativa Cloud</option>
+              <option value="Esquema Híbrido / Multi-Nube con Federación de Identidad">Esquema Híbrido / Multi-Nube con Federación de Identidad</option>
               <option value="100% Cloud / SaaS sin infraestructura ni VPN On-Premise">100% Cloud / SaaS sin VPN On-Premise</option>
               <option value="PERSONALIZADA">Otra federación o conectividad (especificar)</option>
             </select>
@@ -907,7 +966,7 @@
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="field-label" for="cs_soluciones_evaluar">Soluciones de Ciberseguridad / AppSec a Posicionar (Separadas por Coma)</label>
-              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. Checkmarx, Snyk, SonarQube, CrowdStrike, Google SecOps, Wiz" />
+              <input id="cs_soluciones_evaluar" type="text" placeholder="Ej. CrowdStrike, GitLab, Checkmarx, Snyk, Google Security Operations, Wiz" />
             </div>
           </div>
 
@@ -975,7 +1034,7 @@
         </div>
 
         <button id="btnGenerar" type="submit" class="btn-primary-lg" style="margin-top:4px;">
-          <i data-lucide="wand-2" class="ico ico-lg"></i> Generar Propuesta Ejecutiva Interactiva
+          <i data-lucide="wand-2" class="ico ico-lg"></i> Generar Informe y Manual de ArquiteCloud
         </button>
       </form>
 
@@ -1013,29 +1072,29 @@
 
       <div id="vacioBox" class="panel empty-box">
         <div style="margin-bottom:8px;color:#4f46e5;"><i data-lucide="layout-dashboard" class="ico ico-lg"></i></div>
-        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Propuesta Ejecutiva Interactiva</b> para obtener el informe, los diagramas Mermaid y los prompts listos para generar imagen.
+        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Informe y Manual de ArquiteCloud</b> para obtener el informe de consultoría, el manual de instalación a detalle y el TDR de licitación.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Estructurando arquitectura, normativas ISO/NIST/PTES, dimensionamiento financiero, diagramas Mermaid e instrucciones visuales...
+        Estructurando informe de consultoría, manual de instalación a detalle, TDR de licitación, licenciamiento y diagramas...
       </div>
 
       <div id="resultadoBox" class="hidden">
         <div class="interactive-nav" id="barraFiltroSecciones">
           <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
-          <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Arquitectura & Visuales</button>
+          <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Consultoría & Visuales</button>
           <button type="button" class="pill-nav pill-violet" onclick="filtrarSeccion('sec-dim', this)">Dimensionamiento & ML</button>
           <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & CSIRT</button>
-          <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Multi-Cloud & DRP</button>
+          <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Manual & TDR</button>
           <button type="button" class="pill-nav pill-emerald" onclick="filtrarSeccion('sec-fin', this)">Finanzas & TCO</button>
         </div>
 
         <div id="sec-arq" class="panel theme-blue seccion-bloque">
           <div class="kicker" style="color:var(--accent-blue);">
-            <i data-lucide="cpu" class="ico"></i> Resumen Ejecutivo, Arquitectura y Estudio de Imágenes
+            <i data-lucide="cpu" class="ico"></i> Informe de Consultoría · Resumen Ejecutivo, Arquitectura y Visuales
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_titulo">Título del Informe</label>
+            <label class="field-label" for="edit_titulo">Título del Informe de Consultoría</label>
             <input id="edit_titulo" type="text" class="font-bold" />
           </div>
           <div class="form-group">
@@ -1045,13 +1104,6 @@
           <div class="form-group">
             <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Agentes, ML/MLOps y Datos)</label>
             <textarea id="edit_arquitectura" rows="5"></textarea>
-          </div>
-
-          <!-- Paso a Paso, Recomendación y Evolución ML Predictivo -->
-          <div class="white-box">
-            <div class="font-bold" style="margin-bottom:4px;">Paso a Paso de Ejecución y Recomendación</div>
-            <div id="prop_recomendacion_txt" class="font-semibold" style="margin-bottom:6px;color:#0f172a;"></div>
-            <ul id="prop_paso_a_paso_ul" style="margin:0;padding-left:18px;font-size:12px;color:#334155;"></ul>
           </div>
 
           <div class="white-box">
@@ -1073,7 +1125,7 @@
           </div>
 
           <div id="bloqueImgFlujo" class="hidden" style="margin-bottom:10px;">
-            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Trabajo Operativo y Motor ML de Última Generación</div>
+            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Trabajo Operativo y Motor ML</div>
             <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos y Motor ML" />
           </div>
 
@@ -1085,7 +1137,7 @@
           </div>
 
           <div id="bloqueMarcadorImgFlujo" class="white-box">
-            <div class="font-bold" style="margin-bottom:4px;">Flujo de Trabajo Operativo y Motor ML de Última Generación (Incrustar aquí {{IMG_FLUJO}})</div>
+            <div class="font-bold" style="margin-bottom:4px;">Flujo de Trabajo Operativo y Motor ML (Incrustar aquí {{IMG_FLUJO}})</div>
             <div id="textoMarcadorImgFlujo" style="font-size:11.5px;color:#334155;"></div>
           </div>
 
@@ -1181,9 +1233,20 @@
           </div>
         </div>
 
+        <!-- Manual de Instalación a Detalle (Requisitos del Cliente + Pasos) y TDR de Licitación -->
         <div id="sec-nubes" class="panel theme-amber seccion-bloque">
-          <h3><i data-lucide="cloud" class="ico"></i> Comparativa Multi-Cloud, Migración/DRP y TDR</h3>
-          <div class="table-wrap">
+          <h3><i data-lucide="wrench" class="ico"></i> Manual de Instalación a Detalle, TDR para Licitación y Comparativa Cloud</h3>
+
+          <div class="white-box" id="bloqueManualInstalacion">
+            <div class="font-bold" style="margin-bottom:6px;color:#0f172a;">Manual de Instalación a Detalle</div>
+            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación:</div>
+            <ul id="prop_requisitos_cliente_ul" style="margin:0 0 10px;padding-left:18px;font-size:12px;color:#334155;"></ul>
+            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">Procedimiento de Instalación y Configuración:</div>
+            <div id="prop_recomendacion_txt" class="font-semibold" style="margin-bottom:6px;color:#0f172a;"></div>
+            <ul id="prop_paso_a_paso_ul" style="margin:0;padding-left:18px;font-size:12px;color:#334155;"></ul>
+          </div>
+
+          <div class="table-wrap" style="margin-top:12px;">
             <table>
               <thead>
                 <tr>
@@ -1236,8 +1299,8 @@
               <thead>
                 <tr>
                   <th>Marca / Servicio</th>
-                  <th>Licenciamiento / Módulo</th>
-                  <th>Tarifa Pública / Ref.</th>
+                  <th>Licenciamiento / Tipo</th>
+                  <th>Precio / Tarifa Referencial</th>
                   <th class="text-right">Impl.</th>
                   <th class="text-right">Cons./Mes</th>
                   <th class="text-right">Sop./Mes</th>
@@ -1253,7 +1316,7 @@
           <div id="bloqueChecklistValidacion" class="white-box">
             <div class="font-bold" style="margin-bottom:6px;">Checklist de Validación Previa (Validador Responsable)</div>
             <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">
-              Recomendado para organizaciones sin especialistas internos antes de exportar o tomar decisiones de compra/ejecución:
+              Recomendado para revisar supuestos técnicos, licenciamiento, puntos "No aplica" y rubros de costo antes de contratar o ejecutar:
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
@@ -1262,7 +1325,7 @@
               </div>
               <div>
                 <label class="field-label" for="validador_nota">Observación de Validación</label>
-                <input id="validador_nota" type="text" placeholder="Ej. Supuestos revisados; pendiente validar logs reales" />
+                <input id="validador_nota" type="text" placeholder="Ej. Supuestos revisados; pendiente validar volúmenes reales" />
               </div>
             </div>
             <div class="checks-2">
@@ -1295,6 +1358,7 @@
   <script src="https://www.paypal.com/sdk/js?client-id=AZfITKLgshmTy0FTCJ10nSZMjN7Z7ysUaEETxyONi4PVI0flB0_vvC-z9nJFVWa0cIoKhM4u-X2A797z&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
   <script>
     var ML_STATE_STORAGE_KEY = "comptech_ml_state_v1";
+    var MARCA_TENANT_STORAGE_PREFIX = "arquitecloud_marca_tenant_";
     var agentesConfig = [];
     var propuestaActual = null;
     var consultaActivaId = null;
@@ -1311,10 +1375,65 @@
       muestras_calibracion: 0
     };
 
+    var INFO_MARCAS_DETALLE = {
+      "CrowdStrike": {
+        licencia: "Suscripción por endpoint/host/mes según módulos Falcon (EDR, XDR, Identity, Cloud)",
+        precio: "Ref. ~$8-$18/endpoint/mes según módulos y volumen; en planes Enterprise/Premium incluye respuesta avanzada, telemetría extendida y políticas de contención."
+      },
+      "GitLab": {
+        licencia: "Suscripción por usuario/mes (Free, Premium, Ultimate · CI/CD, DevSecOps, SAST, SCA, DAST)",
+        precio: "Planes públicos por usuario/mes (Premium ref. ~$29/usuario/mes; Ultimate empresarial incluye seguridad avanzada SAST/SCA/DAST, cumplimiento y gestión de portafolio)."
+      },
+      "GitHub": {
+        licencia: "Suscripción por usuario/mes (Free, Team, Enterprise · Actions, Codespaces, GitHub Advanced Security)",
+        precio: "Planes públicos por usuario/mes (Team ref. ~$4/usuario/mes; Enterprise ref. ~$21/usuario/mes; Advanced Security añade escaneo de código/secretos/dependencias)."
+      },
+      "Checkmarx": {
+        licencia: "Suscripción por usuario/contribuidor o aplicación/proyecto (Checkmarx One SAST, SCA, IaC, API)",
+        precio: "Cotización empresarial según repositorios, escaneos y contribuidores; licencias Enterprise/Premium amplían análisis de cadena de suministro y políticas."
+      },
+      "Snyk": {
+        licencia: "Suscripción por desarrollador/commit o consumo (Code, Open Source, Container, IaC)",
+        precio: "Planes por desarrollador/mes o empresarial según repositorios y pruebas; planes superiores añaden reportes de cumplimiento y fijación automatizada."
+      },
+      "SonarQube": {
+        licencia: "Suscripción por líneas de código (LoC) o edición (Developer, Enterprise, Data Center)",
+        precio: "Según volumen de líneas de código y edición; Enterprise/Premium añade análisis multi-rama, seguridad de aplicaciones y gobernanza."
+      },
+      "Google Security Operations": {
+        licencia: "Ingesta GB/día (Standard, Enterprise, Enterprise Plus) + SOAR + UEBA",
+        precio: "Cotización empresarial; referencia de mercado ~$1.95-$4.60/GB/año ingerido según nivel y compromiso; Enterprise/Premium incorpora SOAR, UEBA y analítica ampliada."
+      },
+      "Wiz": {
+        licencia: "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
+        precio: "Cotización anual empresarial según escala de nube y contenedores; planes superiores amplían postura de seguridad, vulnerabilidades y cumplimiento."
+      },
+      "Wasabi": {
+        licencia: "Almacenamiento objeto S3 inmutable ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
+        precio: "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado."
+      },
+      "Veeam Data Platform": {
+        licencia: "Veeam Universal License (VUL) por workload/VM/mes o anual",
+        precio: "Ref. ~$10-$18/workload/mes; licencias superiores agregan replicación, inmutabilidad y automatización de recuperación."
+      },
+      "Google Cloud": {
+        licencia: "Pay-as-you-go / Committed Use Discounts (Cloud Run, Vertex AI, BigQuery, Cloud Storage, IAM)",
+        precio: "Tarifa pública de Google Cloud: 4 vCPU/16 GB VM ref. ~$140/mes; Cloud Run por vCPU-seg/GiB-seg; BigQuery por TB consultado/slots; Cloud Storage por GiB/mes."
+      },
+      "AWS": {
+        licencia: "Pay-as-you-go / Savings Plans / Reserved Instances (Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, AWS WAF)",
+        precio: "Tarifa pública de AWS: 4 vCPU/16 GB VM ref. ~$140.16/mes (m5.xlarge) o ~$60.74/mes (t3.large); Amazon EKS ~$0.10/hr control plane; AWS Lambda $0.20/1M solicitudes."
+      },
+      "Azure": {
+        licencia: "Pay-as-you-go / Reservations / Azure Hybrid Benefit (Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel)",
+        precio: "Tarifa pública de Azure: 4 vCPU/16 GB VM ref. ~$140.16/mes (D4s_v5) o ~$70.08/mes (D2s_v5); Azure Functions $0.20/1M ejecuciones; Microsoft Sentinel por GB ingerido."
+      }
+    };
+
     var PREGUNTAS_PASO2_POR_MODULO = {
       "Módulo 1: IA & Plataformas Agénticas": [
         { key: "caso_uso", label: "1. Caso de uso principal y objetivo de automatización", help: "¿Qué resultado o automatización objetiva resolverán los agentes, voz o ML predictivo?", placeholder: "Ej. Triaje, atención, predicción de demanda o automatización" },
-        { key: "ecosistema_ia", label: "2. Ecosistema, Modelos IA/ML y Voz (Dialogflow, Vapi, etc.)", help: "¿Qué modelos IA/ML, conectores múltiples o acoplamientos de voz deseas usar?", placeholder: "Ej. Gemini, Vertex AI, Dialogflow, Vapi, APIs/MCP" },
+        { key: "ecosistema_ia", label: "2. Ecosistema, Modelos IA/ML y Voz (Dialogflow CX, Vapi, etc.)", help: "¿Qué modelos IA/ML, conectores múltiples o acoplamientos de voz deseas usar?", placeholder: "Ej. Gemini, Vertex AI, Dialogflow CX, Vapi, APIs/MCP" },
         { key: "consumo_gcp", label: "3. Consumo de Nube / Infraestructura", help: "¿Incluye consumo de nube/infraestructura o No aplica (ej. solo licencias o despliegue local)?", placeholder: "Ej. No aplica consumo nube / Sí, consumo moderado" },
         { key: "volumen_integraciones", label: "4. Analítica en Servidores/Apps y Volumen", help: "¿Analítica en servidores o aplicaciones, usuarios, predicciones/mes y sistemas conectados?", placeholder: "Ej. 10 servidores/apps, 150 usuarios, 50,000 predicciones/mes" },
         { key: "comparativa", label: "5. Comparativa o Reemplazo", help: "¿Reemplaza alguna herramienta/plataforma actual o No aplica?", placeholder: "Ej. Reemplaza solución actual o No aplica" }
@@ -1324,10 +1443,10 @@
         { key: "cargas_trabajo", label: "2. Cargas de trabajo, Bases de Datos y Tipo de Migración", help: "Cantidad de VMs/nodos, bases de datos, almacenamiento (TB) y tipo de migración (Rehost/Replatform/Refactor).", placeholder: "Ej. 25 VMs, PostgreSQL, 2.5 TB, Rehost / Replatform" },
         { key: "conectividad_red", label: "3. Conectividad y Red", help: "¿Requiere enlace dedicado, VPN Site-to-Site o acceso Zero Trust?", placeholder: "Ej. VPN Site-to-Site + acceso Zero Trust" },
         { key: "sitio_alterno_dr", label: "4. Sitio Alterno / Disaster Recovery (DR)", help: "¿Requiere Sitio Alterno o DR? Indica RPO/RTO o responde No aplica.", placeholder: "Ej. RPO 15 min, RTO 2h o No aplica" },
-        { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Compara proveedores o reemplaza entorno actual, o No aplica?", placeholder: "Ej. Comparar GCP vs. AWS o No aplica" }
+        { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Compara proveedores o reemplaza entorno actual, o No aplica?", placeholder: "Ej. Comparar nubes o No aplica" }
       ],
       "Módulo 3: Ciberseguridad & Respaldo Inmutable": [
-        { key: "soluciones_portafolio", label: "1. Solución(es) de ciberseguridad / AppSec / respaldo a posicionar", help: "Indica únicamente las marcas o soluciones seleccionadas (ej. Checkmarx, Snyk, SonarQube, CrowdStrike, Google SecOps, Wiz, Wasabi, MSP360).", placeholder: "Ej. Checkmarx (50 devs), Wasabi (2.5 TB) — o dejar vacío si no aplica" },
+        { key: "soluciones_portafolio", label: "1. Solución(es) de ciberseguridad / AppSec / respaldo a posicionar", help: "Indica la marca y nivel de licencia (ej. CrowdStrike Falcon Enterprise/Premium, GitLab Ultimate/Premium, Checkmarx One, Google Security Operations, Wiz, Wasabi, Veeam Data Platform).", placeholder: "Ej. CrowdStrike Falcon (150 endpoints), GitLab Ultimate (30 usuarios)" },
         { key: "marca_actual_reemplazar", label: "2. Herramienta actual a reemplazar (Comparativa)", help: "¿Qué marca tiene hoy el cliente o No aplica?", placeholder: "Ej. Herramienta actual o No aplica" },
         { key: "sitio_alterno_ransomware", label: "3. Sitio Alterno / Recuperación ante Ransomware", help: "¿Se incluirá estrategia de recuperación aislada o No aplica?", placeholder: "Ej. Recuperación inmutable o No aplica" }
       ],
@@ -1338,7 +1457,7 @@
         { key: "coexistencia_dominios", label: "4. Coexistencia y Dominios", help: "¿Cantidad de dominios y si requiere coexistencia durante el corte, o No aplica?", placeholder: "Ej. 2 dominios con coexistencia o No aplica" }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        { key: "modulos_y_objetivo", label: "1. Alcance integral / Llave en Mano (SDLC, GitLab, DB, Nube, Agentes)", help: "Indica qué soluciones/marcas se integran (ej. GitLab con o sin ciberseguridad, bases de datos, agentes, analítica) y si aplica consumo cloud o No aplica.", placeholder: "Ej. GitLab + Checkmarx + PostgreSQL + Agentes; sin consumo extra no pedido" },
+        { key: "modulos_y_objetivo", label: "1. Alcance integral / Llave en Mano (SDLC, GitLab, DB, Nube, Agentes)", help: "Indica qué soluciones/marcas se integran (ej. GitLab con o sin ciberseguridad, CrowdStrike, bases de datos, agentes, analítica) y si aplica consumo cloud o No aplica.", placeholder: "Ej. GitLab + CrowdStrike + PostgreSQL + Agentes" },
         { key: "volumetria_integral", label: "2. Volumetría consolidada", help: "Resume usuarios, VMs/nodos, buzones/licencias, servidores/apps o predicciones/mes (o No aplica).", placeholder: "Ej. 150 usuarios, 10 apps/servidores, 50,000 predicciones/mes" },
         { key: "comparativa_y_dr", label: "3. Comparativa / reemplazo y Sitio Alterno o DR", help: "Indica comparativas o DR si aplican, o responde No aplica.", placeholder: "Ej. No aplica" }
       ]
@@ -1357,6 +1476,139 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function _claveMarcaTenant() {
+      var empKey = (usuarioSesion && (usuarioSesion.empresa_id || usuarioSesion.empresa_nombre || usuarioSesion.email)) || "default";
+      return MARCA_TENANT_STORAGE_PREFIX + String(empKey);
+    }
+
+    function aplicarIdentidadMarcaHeader() {
+      var esMaster = Boolean(usuarioSesion && usuarioSesion.es_master_admin);
+      var tituloBox = document.getElementById("brandTituloPrincipal");
+      var cfgTitulo = document.getElementById("tituloConfiguracionPanel");
+      var docTitle = document.getElementById("docTitleTag");
+      var logoBox = document.getElementById("brandLogoBox");
+      var inpNombre = document.getElementById("tenant_marca_nombre");
+      var estadoMarca = document.getElementById("estadoMarcaTenant");
+
+      var guardado = {};
+      try {
+        guardado = JSON.parse(localStorage.getItem(_claveMarcaTenant()) || "{}") || {};
+      } catch (e) {
+        guardado = {};
+      }
+
+      var nombreFinal = "";
+      if (esMaster) {
+        nombreFinal = (guardado.nombre_marca && guardado.nombre_marca.trim()) || "Comptech · ArquiteCloud";
+      } else {
+        nombreFinal = (guardado.nombre_marca && guardado.nombre_marca.trim()) || (usuarioSesion && usuarioSesion.empresa_nombre) || "ArquiteCloud";
+      }
+
+      if (tituloBox) tituloBox.textContent = nombreFinal;
+      if (cfgTitulo) cfgTitulo.textContent = "Configuración · " + nombreFinal;
+      if (docTitle) docTitle.textContent = nombreFinal;
+      if (inpNombre && !inpNombre.value) inpNombre.value = guardado.nombre_marca || (esMaster ? "" : nombreFinal);
+
+      if (logoBox) {
+        if (guardado.logo_data_url) {
+          logoBox.innerHTML = '<img src="' + escaparHtml(guardado.logo_data_url) + '" alt="Logo" />';
+        } else {
+          var inicial = (nombreFinal || "A").trim().charAt(0).toUpperCase() || "A";
+          logoBox.textContent = inicial;
+        }
+      }
+
+      if (estadoMarca) {
+        estadoMarca.textContent = esMaster
+          ? "Modo Master Admin: marca Comptech habilitada o personalizable."
+          : "Marca de organización activa en este tenant.";
+      }
+    }
+
+    function guardarMarcaTenant() {
+      var inpNombre = document.getElementById("tenant_marca_nombre");
+      var guardado = {};
+      try { guardado = JSON.parse(localStorage.getItem(_claveMarcaTenant()) || "{}") || {}; } catch (e) {}
+      guardado.nombre_marca = inpNombre ? inpNombre.value.trim() : "";
+      try { localStorage.setItem(_claveMarcaTenant(), JSON.stringify(guardado)); } catch (e) {}
+      aplicarIdentidadMarcaHeader();
+    }
+
+    function subirLogoTenant(ev) {
+      var file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (file.size > 1024 * 1024) {
+        alert("El logo debe pesar máximo 1 MB.");
+        ev.target.value = "";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var dataUrl = (e && e.target && e.target.result) || "";
+        var guardado = {};
+        try { guardado = JSON.parse(localStorage.getItem(_claveMarcaTenant()) || "{}") || {}; } catch (err) {}
+        guardado.logo_data_url = dataUrl;
+        try { localStorage.setItem(_claveMarcaTenant(), JSON.stringify(guardado)); } catch (err) {}
+        aplicarIdentidadMarcaHeader();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function limpiarLogoTenant() {
+      var guardado = {};
+      try { guardado = JSON.parse(localStorage.getItem(_claveMarcaTenant()) || "{}") || {}; } catch (e) {}
+      guardado.logo_data_url = "";
+      try { localStorage.setItem(_claveMarcaTenant(), JSON.stringify(guardado)); } catch (e) {}
+      var inp = document.getElementById("tenant_logo_input");
+      if (inp) inp.value = "";
+      aplicarIdentidadMarcaHeader();
+    }
+
+    function aplicarMarcaEspecifica() {
+      var selMarca = document.getElementById("marca_especifica_sel");
+      var selTier = document.getElementById("tier_licencia_sel");
+      var box = document.getElementById("descMarcaLicenciaBox");
+      var marca = selMarca ? selMarca.value.trim() : "";
+      var tier = selTier ? selTier.value.trim() : "";
+
+      if (!marca) {
+        if (box) box.textContent = "Selecciona una marca y nivel de licencia para ver sus características y licenciamiento de referencia.";
+        return;
+      }
+
+      var info = INFO_MARCAS_DETALLE[marca] || {
+        licencia: "Licenciamiento o consumo según plan seleccionado",
+        precio: "Estimación referencial en USD sujeta a validación de volumen/contrato."
+      };
+
+      var inpHerr = document.getElementById("herramientas_seleccionadas_input");
+      if (inpHerr) {
+        var actuales = (inpHerr.value || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        if (actuales.indexOf(marca) === -1) {
+          actuales.push(marca);
+          inpHerr.value = actuales.join(", ");
+        }
+      }
+
+      var ciberInput = document.getElementById("cs_soluciones_evaluar");
+      var marcasCiber = ["CrowdStrike", "GitLab", "Checkmarx", "Snyk", "SonarQube", "Google Security Operations", "Wiz", "Wasabi", "Veeam Data Platform"];
+      if (ciberInput && marcasCiber.indexOf(marca) !== -1) {
+        var actCiber = (ciberInput.value || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        var etiqueta = tier ? (marca + " (" + tier + ")") : marca;
+        if (actCiber.indexOf(etiqueta) === -1) {
+          actCiber.push(etiqueta);
+          ciberInput.value = actCiber.join(", ");
+        }
+      }
+
+      if (box) {
+        box.innerHTML =
+          '<div><b>' + escaparHtml(marca) + (tier ? (' · Licencia ' + escaparHtml(tier)) : '') + '</b></div>' +
+          '<div style="margin-top:4px;"><b>Licenciamiento:</b> ' + escaparHtml(info.licencia) + '</div>' +
+          '<div style="margin-top:2px;"><b>Referencia de precio y características:</b> ' + escaparHtml(info.precio) + '</div>';
+      }
     }
 
     function seleccionarModoGeneracion(modo) {
@@ -2145,11 +2397,13 @@
         } else if (u.rol === "admin_cliente") {
           document.getElementById("linkAdminCliente").classList.remove("hidden");
         }
+        aplicarIdentidadMarcaHeader();
         actualizarIndicadorCuotaInformes();
         actualizarControlesPoliticaMargen();
         actualizarVisibilidadPaypalPorRol();
       } catch (e) {
         document.getElementById("sesionInfo").textContent = "Sesión activa";
+        aplicarIdentidadMarcaHeader();
       }
     }
 
@@ -2198,6 +2452,14 @@
       document.getElementById("lblTotalSop").textContent = fmtUsd(propuestaActual.total_soporte_horizonte_usd) + " USD";
       document.getElementById("lblTcoTotal").textContent = fmtUsd(tcoBase) + " USD";
       document.getElementById("lblTcoBlindado").textContent = "Margen " + margenPct + "%: " + fmtUsd(tcoBlindado) + " USD";
+
+      var bloque3 = document.getElementById("bloqueTresRubros");
+      if (bloque3) {
+        bloque3.innerHTML =
+          '<div><b>Rubro A · Consumo / Licenciamiento:</b> Base ' + meses + 'm: ' + fmtUsd(propuestaActual.total_consumo_horizonte_usd) + ' USD (' + fmtUsd(propuestaActual.consumo_base_mensual_usd) + '/mes) · Con margen ' + margenPct + '% (' + meses + 'm): ' + fmtUsd(propuestaActual.total_consumo_blindado_horizonte_usd) + ' USD.</div>' +
+          '<div style="margin-top:6px;"><b>Rubro B · Implementación:</b> ' + fmtUsd(propuestaActual.total_implementacion_usd) + ' USD.</div>' +
+          '<div style="margin-top:6px;"><b>Rubro C · Soporte y Optimización:</b> ' + fmtUsd(propuestaActual.total_soporte_horizonte_usd) + ' USD en ' + meses + ' meses.</div>';
+      }
     }
 
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
@@ -2235,17 +2497,24 @@
       document.getElementById("edit_arquitectura").value = arqTexto;
       document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
 
-      // Paso a paso y recomendación
+      var manual = propuestaActual.manual_instalacion || {};
       var guia = propuestaActual.guia_paso_a_paso_y_recomendacion || {};
+      var reqCliUl = document.getElementById("prop_requisitos_cliente_ul");
+      if (reqCliUl) {
+        var reqList = Array.isArray(manual.requisitos_lado_cliente) ? manual.requisitos_lado_cliente : [];
+        reqCliUl.innerHTML = reqList.length
+          ? reqList.map(function (r) { return '<li style="margin-bottom:4px;">' + escaparHtml(r) + '</li>'; }).join("")
+          : "<li>Confirmar accesos, conectividad, inventarios y credenciales seguras antes de iniciar.</li>";
+      }
+
       var recEl = document.getElementById("prop_recomendacion_txt");
       var pasosUl = document.getElementById("prop_paso_a_paso_ul");
-      if (recEl) recEl.textContent = guia.recomendacion || "";
+      if (recEl) recEl.textContent = manual.recomendacion_instalacion || guia.recomendacion || "";
       if (pasosUl) {
-        var pasos = Array.isArray(guia.paso_a_paso) ? guia.paso_a_paso : [];
+        var pasos = Array.isArray(manual.pasos_instalacion) ? manual.pasos_instalacion : (Array.isArray(guia.paso_a_paso) ? guia.paso_a_paso : []);
         pasosUl.innerHTML = pasos.length ? pasos.map(function (p) { return '<li style="margin-bottom:4px;">' + escaparHtml(p) + '</li>'; }).join("") : "<li>Sin pasos registrados.</li>";
       }
 
-      // ML Predictivo y evolución de herramientas
       var evo = propuestaActual.ml_predictivo_y_evolucion_herramientas || {};
       var evoResEl = document.getElementById("prop_ml_evolucion_resumen_txt");
       var evoItemsEl = document.getElementById("prop_ml_evolucion_items_div");
@@ -2298,20 +2567,17 @@
 
       var tdr = propuestaActual.terminos_de_referencia_tdr || {};
       document.getElementById("bloqueTdr").innerHTML =
-        '<div><b>TDR · Objeto y Alcance:</b> ' + escaparHtml(tdr.objeto_y_alcance || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>SLAs:</b> ' + escaparHtml(tdr.slas_exigidos || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Equipo y Aceptación:</b> ' + escaparHtml(tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
+        '<div class="font-bold" style="margin-bottom:4px;">TDR para Licitación</div>' +
+        '<div><b>Objeto y Alcance:</b> ' + escaparHtml(tdr.objeto_y_alcance || "") + '</div>' +
+        (tdr.requisitos_tecnicos_minimos ? ('<div style="margin-top:6px;"><b>Requisitos Técnicos Mínimos:</b> ' + escaparHtml(tdr.requisitos_tecnicos_minimos) + '</div>') : '') +
+        '<div style="margin-top:6px;"><b>SLAs y Criterios de Aceptación:</b> ' + escaparHtml(tdr.slas_exigidos || "") + '</div>' +
+        '<div style="margin-top:6px;"><b>Perfil y Evaluación:</b> ' + escaparHtml(tdr.perfil_equipo_y_criterios_aceptacion || "") + '</div>';
 
       var fin3 = propuestaActual.desglose_financiero_tres_rubros || {};
-      document.getElementById("bloqueTresRubros").innerHTML =
-        '<div><b>Rubro A · Consumo de Nube y/o Licenciamiento:</b> ' + escaparHtml(fin3.rubro_1_licenciamiento_herramientas || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Rubro B · Implementación y Servicios Profesionales:</b> ' + escaparHtml(fin3.rubro_2_consumo_opex_cloud_y_tokens || "") + '</div>' +
-        '<div style="margin-top:6px;"><b>Rubro C · Soporte, Monitoreo y Optimización Continua:</b> ' + escaparHtml(fin3.rubro_3_implementacion_soporte_capex || "") + '</div>';
-
       var pregs = (fin3.preguntas_parametros_recalculo || []).map(function (q) { return "<li>" + escaparHtml(q) + "</li>"; }).join("");
       document.getElementById("bloquePreguntasRecalculo").innerHTML =
         '<div class="font-bold">Parámetros a Confirmar para Recalcular</div>' +
-        (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica nube preferida, modelos/stack, volúmenes o presupuesto para recalcular.</div>');
+        (pregs ? '<ul>' + pregs + '</ul>' : '<div>Indica marca/licencia, nube, volúmenes o presupuesto para recalcular.</div>');
 
       var valPrev = propuestaActual.validacion_previa || {};
       if (document.getElementById("validador_nombre") && valPrev.revisado_por) document.getElementById("validador_nombre").value = valPrev.revisado_por;
@@ -2380,10 +2646,16 @@
         if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
         var sol = data.solicitud || {};
         if (sol.modo_generacion) seleccionarModoGeneracion(sol.modo_generacion);
+        if (sol.modulo_principal && document.getElementById("modulo_principal")) document.getElementById("modulo_principal").value = sol.modulo_principal;
+        if (sol.contexto_cliente && document.getElementById("contexto_cliente")) document.getElementById("contexto_cliente").value = sol.contexto_cliente;
+        if (Array.isArray(sol.herramientas_seleccionadas) && document.getElementById("herramientas_seleccionadas_input")) {
+          document.getElementById("herramientas_seleccionadas_input").value = sol.herramientas_seleccionadas.join(", ");
+        }
         if (document.getElementById("es_preset_orientativo")) document.getElementById("es_preset_orientativo").checked = Boolean(sol.es_preset_orientativo);
         if (document.getElementById("llave_en_mano")) document.getElementById("llave_en_mano").checked = Boolean(sol.llave_en_mano);
         if (document.getElementById("tipo_proyecto_gitlab")) document.getElementById("tipo_proyecto_gitlab").value = sol.tipo_proyecto_gitlab || "";
         if (document.getElementById("gitlab_incluir_ciberseguridad")) document.getElementById("gitlab_incluir_ciberseguridad").checked = Boolean(sol.gitlab_incluir_ciberseguridad);
+        renderizarParametrosPorModulo();
         document.getElementById("vacioBox").classList.add("hidden");
         pintarPropuestaEnPantalla();
       } catch (e) { alert(e.message); }
@@ -2459,6 +2731,12 @@
       var fundResumen = ["Conexión/Identidad: " + conexionActiva, document.getElementById("fund_org").value.trim(), document.getElementById("fund_datos").value.trim(), document.getElementById("fund_iam").value.trim()].filter(Boolean).join(" | ");
       var rolOp = (usuarioSesion && (usuarioSesion.es_master_admin ? "master_admin" : (usuarioSesion.rol_efectivo || usuarioSesion.rol))) || "tenant_user";
 
+      var tierTxt = (document.getElementById("tier_licencia_sel") && document.getElementById("tier_licencia_sel").value) || "";
+      var contextoBase = document.getElementById("contexto_cliente").value.trim();
+      if (tierTxt && contextoBase.indexOf("Licencia " + tierTxt) === -1) {
+        contextoBase = contextoBase + " [Licencia seleccionada: " + tierTxt + "]";
+      }
+
       var payload = {
         rol_operador: rolOp,
         usuario_nombre: document.getElementById("usuario_nombre").value.trim(),
@@ -2498,6 +2776,8 @@
         parametros_ml_predictivo: {
           variable_o_evento_objetivo: document.getElementById("mlp_objetivo").value.trim() || "Predicción operativa",
           horizonte_prediccion: document.getElementById("mlp_horizonte").value.trim() || "7 a 30 días",
+          granularidad_y_frecuencia: document.getElementById("ml_freq").value.trim() || "Horaria / diaria",
+          estrategia_drift_y_reentrenamiento: document.getElementById("ml_drift").value.trim() || "Detección de drift + reentrenamiento controlado",
           volumen_predicciones_mes: parseInt(document.getElementById("mlp_volumen").value, 10) || 0
         },
         parametros_migracion: {
@@ -2530,7 +2810,7 @@
         documento_levantamiento_o_rfp: document.getElementById("documento_levantamiento_o_rfp").value.trim(),
         usuarios_estimados: parseInt(document.getElementById("usuarios_estimados").value, 10) || 100,
         horizonte_meses: parseInt(document.getElementById("horizonte_meses").value, 10) || 12,
-        contexto_cliente: document.getElementById("contexto_cliente").value.trim()
+        contexto_cliente: contextoBase
       };
 
       try {
@@ -2609,6 +2889,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
+    aplicarIdentidadMarcaHeader();
     sincronizarTarjetaModalidad();
     pintarMlStateEnFormulario();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
