@@ -829,6 +829,11 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     return nube, resumen_h
 
 
+def _es_caso_crowdstrike(texto_referencia: str) -> bool:
+    low = (texto_referencia or "").lower()
+    return "crowdstrike" in low or "falcon" in low
+
+
 def _construir_prompts_desde_informe(
     req: SolicitudConsultoria,
     titulo: str,
@@ -839,26 +844,59 @@ def _construir_prompts_desde_informe(
     nube, herr_txt = _resumir_herramientas_y_nube(req)
     modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
-    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:100])
+    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:120])
+    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
+
+    contexto_total = f"{titulo} {resumen} {arq_txt} {ciber_txt} {herr_txt} {req.contexto_cliente or ''}"
+    pide_agentes = any(
+        k in contexto_total.lower()
+        for k in ("langgraph", "crewai", "mcp", "model context protocol", "agente", "agéntico", "agentico")
+    )
+
+    if _es_caso_crowdstrike(contexto_total) and not pide_agentes:
+        alcance_cs = (
+            f"{cs_p.endpoints_y_servidores} endpoints y servidores, "
+            f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
+            f"{cs_p.ingesta_logs_gb_dia} GB/día de telemetría"
+        )
+        prompt_arq = (
+            f"Diagrama de arquitectura de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+            f"centrado estrictamente en CrowdStrike Falcon para el informe '{_sanear_etiqueta_mermaid(titulo)}'. "
+            f"Muestra en español: 1) Activos protegidos ({alcance_cs}), 2) Sensor y agente CrowdStrike Falcon "
+            f"(EDR/XDR, prevención de ransomware y protección de cargas cloud), 3) Telemetría segura y motor de detección/respuesta "
+            f"en la nube Falcon, 4) Consola de gestión, políticas y respuesta. "
+            f"No incluyas bloques de LangGraph, CrewAI, MCP ni bases de datos no solicitadas. "
+            f"Resumen del informe: {base_resumen}. {('Controles: ' + base_ciber + '.') if base_ciber else ''}"
+        )
+        prompt_flujo = (
+            f"Diagrama de flujo operativo de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+            f"basado en el informe de CrowdStrike Falcon ({alcance_cs}). "
+            f"Muestra pasos numerados en español: 1) Captura de eventos y telemetría desde endpoints, servidores y cargas cloud, "
+            f"2) Análisis conductual y detección en CrowdStrike Falcon, 3) Contención y respuesta ante amenazas, "
+            f"4) Auditoría, alertas y mejora continua de políticas. Todo el texto en español claro."
+        )
+        return prompt_arq, prompt_flujo
+
+    extras_nube_ia = ""
+    if pide_agentes or any(k in contexto_total.lower() for k in ("vertex", "gemini", "cloud run", "bigquery", "dataflow", "ec2", "azure")):
+        extras_nube_ia = (
+            " Usa nombres oficiales en inglés sin prefijos redundantes cuando apliquen: "
+            "Cloud Run, Cloud Functions, Dataflow, Cloud IAM, Virtual Private Cloud, Cloud Storage, Cloud SQL, Vertex AI, Gemini."
+        )
 
     prompt_arq = (
         f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-        f"con capas horizontales claras en español y un bloque lateral derecho 'ML Predictivo y Evolución'. "
-        f"Usa nombres oficiales en inglés sin prefijos redundantes para servicios cloud e IA: "
-        f"Cloud Run, Cloud Functions, Dataflow, Cloud IAM, Virtual Private Cloud, Cloud Storage, Cloud SQL, Vertex AI "
-        f"y componentes seleccionados: {herr_txt}. "
-        f"Plataforma: {nube}. Alcance: {modulo_limpio}. Resumen: {base_resumen}. "
-        f"{('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
+        f"alineado estrictamente al informe '{_sanear_etiqueta_mermaid(titulo)}' y al alcance '{modulo_limpio}'. "
+        f"Componentes del caso: {herr_txt}. Plataforma: {nube}.{extras_nube_ia} "
+        f"Resumen: {base_resumen}. {('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
         f"Todas las etiquetas descriptivas y flechas en español claro."
     )
 
     prompt_flujo = (
-        f"Diagrama de flujo operativo y motor ML predictivo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-        f"con pasos numerados en español, íconos vectoriales y bloque 'ML Predictivo y Evolución'. "
-        f"Usa nombres oficiales en inglés para servicios cloud e IA: Vertex AI, Cloud Run, BigQuery, Cloud Storage "
-        f"y componentes seleccionados: {herr_txt}. "
-        f"Muestra telemetría de servidores y aplicaciones, predicción ML, automatización, validación humana (HITL) "
-        f"y retroalimentación continua en español."
+        f"Diagrama de flujo operativo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+        f"basado en el informe '{_sanear_etiqueta_mermaid(titulo)}' y los componentes: {herr_txt}. "
+        f"Muestra en español el flujo real de entrada de datos/eventos, procesamiento, controles de seguridad/validación "
+        f"y salida/operación del alcance '{modulo_limpio}'."
     )
     return prompt_arq, prompt_flujo
 
