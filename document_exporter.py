@@ -48,6 +48,18 @@ def _s(val: Any) -> str:
     return _limpiar_texto_exportacion(str(val).strip())
 
 
+def _obtener_marca_encabezado(prop: dict, meta_cliente: dict | None) -> str:
+    if meta_cliente and meta_cliente.get("marca_header"):
+        return _s(meta_cliente["marca_header"])
+    if prop.get("marca_header"):
+        return _s(prop["marca_header"])
+    if meta_cliente and meta_cliente.get("es_master_admin"):
+        return "COMPTECH · ARQUITECLOUD"
+    if meta_cliente and meta_cliente.get("empresa_nombre"):
+        return _s(meta_cliente["empresa_nombre"]).upper()
+    return "ARQUITECLOUD"
+
+
 def _data_url_a_bytes(data_url: str) -> bytes | None:
     txt = (data_url or "").strip()
     if not txt:
@@ -247,6 +259,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data or {}))
     meses = prop["horizonte_meses"]
     margen_lbl = f"{prop['margen_efectivo_pct']:g}%"
+    marca_header = _obtener_marca_encabezado(prop, meta_cliente)
     doc = Document()
 
     normal_style = doc.styles["Normal"]
@@ -255,7 +268,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     normal_style.font.color.rgb = RGBColor(30, 41, 59)
 
     p_kicker = doc.add_paragraph()
-    r_k = p_kicker.add_run("INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH")
+    r_k = p_kicker.add_run(f"INFORME EJECUTIVO DE CONSULTORÍA · {marca_header}")
     r_k.bold = True
     r_k.font.size = Pt(10)
     r_k.font.color.rgb = RGBColor(29, 78, 216)
@@ -289,7 +302,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     png_flujo = _obtener_imagen_flujo_bytes(prop)
 
-    # 1. INFORME DE CONSULTORÍA
     doc.add_heading("1. Informe de Consultoría · Resumen Ejecutivo y Alcance", level=1)
     resumen_items = _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
@@ -408,7 +420,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
-    # 2. MANUAL DE INSTALACIÓN A DETALLE
     manual = prop.get("manual_instalacion") or {}
     guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
     req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
@@ -438,7 +449,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         except Exception:
             pass
 
-    # 3. TDR PARA LICITACIÓN
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
         ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
@@ -454,7 +464,6 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p.add_run(f"{label}: ").bold = True
             p.add_run(txt)
 
-    # 4. DESGLOSE FINANCIERO Y TCO
     doc.add_heading(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", level=1)
     p_r1 = doc.add_paragraph()
     p_r1.add_run("Rubro A · Consumo / Licenciamiento: ").bold = True
@@ -493,7 +502,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_tco = doc.add_paragraph()
     r_tco = p_tco.add_run(
         f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
-        f"TCO con Margen {margen_lbl} ({meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
+        f"TCO con Margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte, {meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
     )
     r_tco.bold = True
 
@@ -532,6 +541,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data or {}))
     meses = prop["horizonte_meses"]
     margen_lbl = f"{prop['margen_efectivo_pct']:g}%"
+    marca_header = _obtener_marca_encabezado(prop, meta_cliente)
     buf = BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -590,7 +600,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     )
 
     story = []
-    story.append(Paragraph("<b>INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH</b>", kicker_style))
+    story.append(Paragraph(f"<b>INFORME EJECUTIVO DE CONSULTORÍA · {escape(marca_header)}</b>", kicker_style))
     story.append(
         Paragraph(
             f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA')}</b>",
@@ -612,7 +622,6 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph(" | ".join(meta_parts), body))
     story.append(Spacer(1, 8))
 
-    # 1. INFORME DE CONSULTORÍA
     story.append(Paragraph("1. Informe de Consultoría · Resumen Ejecutivo", h1))
     story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
@@ -704,7 +713,6 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     if isinstance(mig, dict) and mig.get("drp_rto_rpo_y_respaldo_inmutable"):
         story.append(Paragraph(f"<b>Continuidad / DRP:</b> {escape(_s(mig.get('drp_rto_rpo_y_respaldo_inmutable')))}", body))
 
-    # 2. MANUAL DE INSTALACIÓN A DETALLE
     manual = prop.get("manual_instalacion") or {}
     guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
     req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
@@ -727,7 +735,6 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_flujo = _obtener_imagen_flujo_bytes(prop)
     _agregar_rl_image_seguro(story, png_flujo)
 
-    # 3. TDR PARA LICITACIÓN
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
         ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
@@ -741,7 +748,6 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         for label, txt in tdr_items:
             story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    # 4. DESGLOSE FINANCIERO Y TCO
     story.append(Paragraph(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", h1))
     story.append(
         Paragraph(
@@ -793,7 +799,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(
         Paragraph(
             f"<b>TCO Base ({meses}m):</b> ${prop['tco_total_usd']:,.2f} USD | "
-            f"<b>TCO con Margen {margen_lbl} ({meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
+            f"<b>TCO con Margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte, {meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
             body,
         )
     )
