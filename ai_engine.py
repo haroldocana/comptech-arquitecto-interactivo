@@ -58,7 +58,44 @@ NOMBRES_OFICIALES_GOOGLE_EN: dict[str, str] = {
 }
 
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
-    # Virtualización On-Premise / Híbrida
+    # Google Cloud (nombres oficiales en inglés)
+    "Google Cloud": {
+        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Cloud Run, Vertex AI, BigQuery, Cloud Storage, IAM)",
+        "precio_publico_o_ref": "Public Google Cloud pricing; sized by workload, predictions/month, and storage",
+    },
+    "Vertex AI": {
+        "licenciamiento": "Pay-as-you-go per prediction node/hour, batch job, pipeline step, or token/API call",
+        "precio_publico_o_ref": "Public cloud pricing; ML prediction endpoints, batch jobs, and MLOps pipelines",
+    },
+    "Gemini": {
+        "licenciamiento": "Pay-as-you-go per 1M input/output tokens or enterprise API/model tier",
+        "precio_publico_o_ref": "Public token pricing via Gemini API or Vertex AI",
+    },
+    "Gemini Enterprise": {
+        "licenciamiento": "Per-user/month subscription or enterprise AI consumption tier",
+        "precio_publico_o_ref": "Ref. ~$20-$30/user/month depending on plan and agreement",
+    },
+    "Cloud Run": {
+        "licenciamiento": "Pay-as-you-go per vCPU-second, GiB-second, and requests",
+        "precio_publico_o_ref": "Public serverless container pricing; cost-effective for agents, APIs, and webhooks",
+    },
+    "BigQuery": {
+        "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or capacity slots)",
+        "precio_publico_o_ref": "Public analytics warehouse pricing; storage and query volume based",
+    },
+    "Cloud Storage": {
+        "licenciamiento": "Object storage per GiB/month by class (Standard, Nearline, Coldline, Archive) + operations",
+        "precio_publico_o_ref": "Public object storage pricing; dataset, artifact, and backup storage",
+    },
+    "Dialogflow CX": {
+        "licenciamiento": "Pay-as-you-go per session, audio minute, or telephony minute",
+        "precio_publico_o_ref": "Public conversational and voice agent pricing",
+    },
+    "Dialogflow ES": {
+        "licenciamiento": "Pay-as-you-go per request or audio minute",
+        "precio_publico_o_ref": "Public standard conversational pricing",
+    },
+    # Virtualización / Infraestructura / Migración / SDLC / Datos / Agentes / Seguridad
     "VMware": {
         "licenciamiento": "Suscripción por core/host (VMware Cloud Foundation / vSphere)",
         "precio_publico_o_ref": "Cotización empresarial según cores/hosts; impl. 24-80 hrs según corte",
@@ -75,7 +112,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Licenciamiento Windows Server / System Center por core",
         "precio_publico_o_ref": "Según edición y cores; impl. 16-60 hrs",
     },
-    # Migración Correo / Colaboración y Licencias
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
         "precio_publico_o_ref": "Planes públicos por usuario/mes; migración de buzones/Drive según volumen",
@@ -84,7 +120,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Suscripción por usuario/mes (Business / E3 / E5 / Copilot)",
         "precio_publico_o_ref": "Planes públicos por usuario/mes; migración de buzones/SharePoint/OneDrive según volumen",
     },
-    # Repositorios, DevOps, SDLC y AppSec / Seguridad de Código
     "GitLab": {
         "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate · DevSecOps / CI-CD / SAST)",
         "precio_publico_o_ref": "Planes públicos por usuario/mes según edición, runners y alcance de migración/impl.",
@@ -105,19 +140,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Suscripción por líneas de código (LoC) o servidor/edición (Developer / Enterprise / Data Center)",
         "precio_publico_o_ref": "Según volumen de líneas de código y edición",
     },
-    "JFrog": {
-        "licenciamiento": "Suscripción por almacenamiento/transferencia y usuarios/entornos",
-        "precio_publico_o_ref": "Planes públicos Pro / Enterprise",
-    },
-    "HashiCorp": {
-        "licenciamiento": "Terraform / Vault (Open-source o HCP/Enterprise por recurso/usuario)",
-        "precio_publico_o_ref": "HCP / Enterprise según recursos gestionados",
-    },
-    "Red Hat OpenShift": {
-        "licenciamiento": "Suscripción anual por núcleo/socket o nodo",
-        "precio_publico_o_ref": "Suscripción anual Red Hat según cores y SLA",
-    },
-    # Bases de Datos y Datos
     "PostgreSQL": {
         "licenciamiento": "Motor open-source / gestionado en nube o servidor (cómputo, almacenamiento e IOPS)",
         "precio_publico_o_ref": "Según vCPU/RAM/almacenamiento/HA y soporte",
@@ -130,82 +152,9 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Por core o Server + CAL (Standard / Enterprise) o servicio gestionado",
         "precio_publico_o_ref": "Según cores/edición o instancia gestionada",
     },
-    "Oracle": {
-        "licenciamiento": "Por procesador / NUP (Named User Plus) o servicio en nube",
-        "precio_publico_o_ref": "Cotización / tarifa según procesadores o usuarios y edición",
-    },
-    "Redis": {
-        "licenciamiento": "Open-source o suscripción/consumo (Redis Cloud / memoria y replicación)",
-        "precio_publico_o_ref": "Según capacidad de memoria (GB), réplicas y plan",
-    },
-    "MongoDB Atlas": {
-        "licenciamiento": "Consumo por hora/mes según tier de clúster, almacenamiento y IOPS",
-        "precio_publico_o_ref": "Calculadora pública MongoDB Atlas",
-    },
-    "Snowflake": {
-        "licenciamiento": "Consumo por créditos de cómputo (por segundo) + almacenamiento TB/mes",
-        "precio_publico_o_ref": "Consumo PAYG/Commit por créditos y TB/mes",
-    },
-    "Databricks": {
-        "licenciamiento": "DBUs por segundo según tipo de cómputo/clúster + infraestructura cloud",
-        "precio_publico_o_ref": "Tarifa pública por DBU + cómputo de nube subyacente",
-    },
-    "Confluent": {
-        "licenciamiento": "Consumo por clúster/CKUs/GB en Confluent Cloud o suscripción",
-        "precio_publico_o_ref": "Consumo por hora/CKUs y transferencia en nube",
-    },
-    "Informatica": {
-        "licenciamiento": "IPUs / suscripción por conectores y volúmenes de datos",
-        "precio_publico_o_ref": "Cotización empresarial por IPUs/conectores",
-    },
-    "Collibra": {
-        "licenciamiento": "Suscripción empresarial por usuarios/módulos de gobernanza",
-        "precio_publico_o_ref": "Cotización empresarial",
-    },
-    # Agentes, Conversación, Voz y Modelos IA / ML Predictivo (Nombres oficiales en inglés)
-    "Dialogflow CX": {
-        "licenciamiento": "Pay-as-you-go per session, audio minute, or telephony minute",
-        "precio_publico_o_ref": "Public conversational and voice agent pricing",
-    },
-    "Dialogflow ES": {
-        "licenciamiento": "Pay-as-you-go per request or audio minute",
-        "precio_publico_o_ref": "Public standard conversational pricing",
-    },
     "Vapi": {
         "licenciamiento": "Consumo por minuto de voz/llamada + costos de LLM/STT/TTS subyacentes",
         "precio_publico_o_ref": "Tarifa por minuto de agente de voz + consumo de modelos/proveedores conectados",
-    },
-    "Gemini": {
-        "licenciamiento": "Pay-as-you-go per 1M input/output tokens or enterprise API/model tier",
-        "precio_publico_o_ref": "Public token pricing via Gemini API or Vertex AI",
-    },
-    "Gemini Enterprise": {
-        "licenciamiento": "Per-user/month subscription or enterprise AI consumption tier",
-        "precio_publico_o_ref": "Ref. ~$20-$30/user/month depending on plan and agreement",
-    },
-    "Vertex AI": {
-        "licenciamiento": "Pay-as-you-go per prediction node/hour, batch job, pipeline step, or token/API call",
-        "precio_publico_o_ref": "Public cloud pricing; ML prediction endpoints, batch jobs, and MLOps pipelines",
-    },
-    "Cloud Run": {
-        "licenciamiento": "Pay-as-you-go per vCPU-second, GiB-second, and requests",
-        "precio_publico_o_ref": "Public serverless container pricing; cost-effective for agents, APIs, and webhooks",
-    },
-    "BigQuery": {
-        "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or capacity slots)",
-        "precio_publico_o_ref": "Public analytics warehouse pricing; storage and query volume based",
-    },
-    "Cloud Storage": {
-        "licenciamiento": "Object storage per GiB/month by class (Standard, Nearline, Coldline, Archive) + operations",
-        "precio_publico_o_ref": "Public object storage pricing; dataset, artifact, and backup storage",
-    },
-    "Amazon Bedrock Agents": {
-        "licenciamiento": "Consumo por tokens de modelo base + Knowledge Bases/agentes",
-        "precio_publico_o_ref": "Consumo PAYG por tokens y recursos configurados",
-    },
-    "Azure AI Foundry Agent Service": {
-        "licenciamiento": "Consumo por tokens/evaluaciones/agentes + recursos Azure subyacentes",
-        "precio_publico_o_ref": "Consumo PAYG por tokens y cómputo Azure",
     },
     "LangGraph": {
         "licenciamiento": "Framework Python/TS (open-source o LangSmith/LangGraph Platform)",
@@ -219,11 +168,6 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Model Context Protocol (estándar abierto de conectores/herramientas)",
         "precio_publico_o_ref": "Estándar abierto; costo asociado a servidores/APIs/cómputo hosteado",
     },
-    # Nubes Públicas
-    "Google Cloud": {
-        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Cloud Run, Vertex AI, BigQuery, Cloud Storage, IAM)",
-        "precio_publico_o_ref": "Public Google Cloud pricing; sized by workload, predictions/month, and storage",
-    },
     "AWS": {
         "licenciamiento": "Consumo PAYG / Savings Plans / RIs (EC2, EKS, Lambda, Bedrock, SageMaker)",
         "precio_publico_o_ref": "Calculadora pública AWS; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes",
@@ -232,198 +176,23 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Consumo PAYG / Reservations / Hybrid Benefit (VMs, AKS, Azure AI Foundry, Azure ML)",
         "precio_publico_o_ref": "Calculadora pública Azure; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes",
     },
-    # Ciberseguridad, Backup y Operación
-    "MSP360": {
-        "licenciamiento": "Licenciamiento por servidor/host/buzón o plan MSP/Backup",
-        "precio_publico_o_ref": "Planes según edición/cargas; ref. en cotización MSP + almacenamiento objeto",
-    },
-    "Wasabi": {
-        "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
-        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado",
-    },
-    "Wasabi Hot Cloud Storage": {
-        "licenciamiento": "Objeto S3 inmutable ($/TB/mes)",
-        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes; impl. 16-40 hrs",
-    },
-    "Wasabi Cloud NAS": {
-        "licenciamiento": "File/NAS sobre almacenamiento Wasabi ($/TB/mes)",
-        "precio_publico_o_ref": "Tarifa pública desde $9.99/TB/mes",
-    },
     "CrowdStrike": {
         "licenciamiento": "Suscripción por endpoint/host/mes según módulos Falcon",
         "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes según módulos",
-    },
-    "CrowdStrike Falcon": {
-        "licenciamiento": "Plataforma EDR/XDR/Identity por endpoint/mes",
-        "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes",
-    },
-    "Blackpoint Cyber": {
-        "licenciamiento": "Suscripción por endpoint o usuario/mes (CompassOne MDR 24/7 + Response)",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. socios ~$8-$18/endpoint/mes; impl. 16-40 hrs",
-    },
-    "Darktrace": {
-        "licenciamiento": "Suscripción mensual por ancho de banda (Mbps) y dispositivos (NDR/Cloud/Email IA)",
-        "precio_publico_o_ref": "Cotización empresarial; ref. desde ~$3,500-$8,000+/mes; impl. 40-80 hrs",
-    },
-    "Google SecOps": {
-        "licenciamiento": "Ingesta GB/día (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. ~$1.95-$4.60/GB/año; impl. 120-320 hrs",
-    },
-    "Mandiant": {
-        "licenciamiento": "Threat Intelligence / Mandiant Hunt / Retainer CSIRT",
-        "precio_publico_o_ref": "Cotización empresarial; integrado en SecOps Enterprise/Plus o bolsa de horas CSIRT",
     },
     "Wiz": {
         "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
         "precio_publico_o_ref": "Sin tarifa pública fija; ref. desde ~$25,000/año según escala cloud",
     },
-    "Cloud NGFW": {
-        "licenciamiento": "Firewall de siguiente generación gestionado en nube (consumo/unidades)",
-        "precio_publico_o_ref": "Consumo cloud / Marketplace según throughput y despliegue",
-    },
-    "Cloud Armor": {
-        "licenciamiento": "WAF y protección DDoS perimetral (políticas, reglas y tráfico)",
-        "precio_publico_o_ref": "Consumo cloud por políticas y solicitudes/GB",
-    },
-    "Cloud DNS": {
-        "licenciamiento": "DNS autoritativo/privado gestionado (zonas y consultas)",
-        "precio_publico_o_ref": "Consumo cloud por zona y millón de consultas",
-    },
-    "Apigee": {
-        "licenciamiento": "API Management (entorno/nodos o llamadas API según edición)",
-        "precio_publico_o_ref": "Cotización / consumo según edición y tráfico API",
-    },
-    "Chrome Enterprise Premium": {
-        "licenciamiento": "Suscripción por usuario/mes (Zero Trust, DLP y seguridad de navegador)",
-        "precio_publico_o_ref": "Licenciamiento por usuario/mes según edición",
-    },
-    "Google Cloud Security": {
-        "licenciamiento": "Controles nativos IAM/KMS/VPC SC/SCC (consumo y tiers)",
-        "precio_publico_o_ref": "Consumo / licenciamiento según servicios y Security Command Center",
-    },
-    "Fortinet (solo Cloud Marketplace)": {
-        "licenciamiento": "FortiGate VM vía Cloud Marketplace (PAYG / BYOL)",
-        "precio_publico_o_ref": "PAYG / BYOL en Cloud Marketplace según vCPU y suscripciones",
-    },
-    "Palo Alto Networks (solo Cloud Marketplace)": {
-        "licenciamiento": "VM-Series vía Cloud Marketplace (PAYG / Private Offer)",
-        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + ~40% amenazas; impl. 40-100 hrs",
-    },
-    "Palo Alto Networks": {
-        "licenciamiento": "VM-Series / Prisma en Cloud Marketplace (PAYG por hora o BYOL + amenazas)",
-        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr por instancia + ~40% amenazas; impl. 40-100 hrs",
-    },
-    "Check Point": {
-        "licenciamiento": "CloudGuard / Quantum Virtual vía Marketplace o suscripción",
-        "precio_publico_o_ref": "PAYG ref. ~$0.80-$2.50/hr + amenazas; impl. 40-100 hrs",
-    },
-    "Fortinet FortiGate VM": {
-        "licenciamiento": "PAYG por hora en Marketplace o BYOL + FortiCare/FortiGuard",
-        "precio_publico_o_ref": "PAYG / BYOL según vCPU y suscripciones de seguridad",
-    },
-    "Cisco Catalyst 8000V": {
-        "licenciamiento": "Router/SD-WAN virtual (tier throughput + suscripción Advantage/DNA)",
-        "precio_publico_o_ref": "Según ancho de banda y suscripción Cisco",
-    },
-    "F5 BIG-IP": {
-        "licenciamiento": "ADC/WAF virtual (PAYG por hora/throughput o suscripción)",
-        "precio_publico_o_ref": "PAYG / suscripción según throughput y módulos",
-    },
-    "Cloudflare": {
-        "licenciamiento": "Plan por dominio/organización o Zero Trust por usuario/mes",
-        "precio_publico_o_ref": "Planes públicos Pro/Business/Enterprise y Zero Trust por asiento",
-    },
-    "Zscaler": {
-        "licenciamiento": "Suscripción ZIA/ZPA por usuario/mes",
-        "precio_publico_o_ref": "Cotización empresarial por usuario/mes",
-    },
-    "TrendAI Vision One": {
-        "licenciamiento": "Créditos / por endpoint o carga cloud/mes",
-        "precio_publico_o_ref": "Cotización por créditos/cargas",
+    "Wasabi": {
+        "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
+        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado",
     },
     "Veeam Data Platform": {
         "licenciamiento": "Veeam Universal License (VUL) por workload/VM/mes o anual",
         "precio_publico_o_ref": "Ref. ~$10-$18/workload/mes",
     },
-    "Rubrik": {
-        "licenciamiento": "Suscripción por capacidad/TB o workload/mes",
-        "precio_publico_o_ref": "Cotización empresarial por capacidad/cargas",
-    },
-    "Commvault": {
-        "licenciamiento": "Suscripción por TB o workload/mes",
-        "precio_publico_o_ref": "Cotización empresarial por TB/cargas",
-    },
-    "Datadog": {
-        "licenciamiento": "Por host/mes + logs/APM/rum según consumo",
-        "precio_publico_o_ref": "Ref. ~$15-$31/host/mes + consumos",
-    },
-    "Dynatrace": {
-        "licenciamiento": "Por host/DPS (Davis PowerUnits) según consumo",
-        "precio_publico_o_ref": "Cotización / DPS según hosts y telemetría",
-    },
-    "New Relic": {
-        "licenciamiento": "Por usuario y GB de datos ingeridos/mes",
-        "precio_publico_o_ref": "Planes públicos con capa gratuita y consumo por GB/usuario",
-    },
-    "Grafana Cloud": {
-        "licenciamiento": "Planes por usuario activo y métricas/logs/traces",
-        "precio_publico_o_ref": "Planes públicos Pro/Enterprise y consumo",
-    },
-    "Elastic Cloud": {
-        "licenciamiento": "Consumo por capacidad/recursos o suscripción por nodo/GB",
-        "precio_publico_o_ref": "Planes públicos y consumo en nube",
-    },
-    "Sumo Logic": {
-        "licenciamiento": "Por GB/día de logs o créditos de analítica",
-        "precio_publico_o_ref": "Cotización según GB/día y retención",
-    },
-    "Monday.com": {
-        "licenciamiento": "Suscripción por asiento/mes (Basic / Standard / Pro / Enterprise)",
-        "precio_publico_o_ref": "Planes públicos por asiento/mes según tier",
-    },
-    "Telemetría (Agua, Energía, CCTV, Control de Acceso) + Agentes Autónomos": {
-        "licenciamiento": "Integración OT/IoT + ingestión de eventos + orquestación de agentes",
-        "precio_publico_o_ref": "Consumo cloud/OT + servicios profesionales (Greenfield 1.0x / Migración 1.35x)",
-    },
 }
-
-CATALOGO_OFICIAL_PERMITIDO = list(CATALOGO_MARCAS_Y_PRECIOS.keys()) + [
-    "Bedrock AgentCore",
-    "Strands Agents SDK",
-    "Amazon Q Developer",
-    "Kiro",
-    "Google ADK",
-    "Genkit",
-    "Extensions",
-    "Gemini Code Assist",
-    "Jules",
-    "Copilot Studio",
-    "Semantic Kernel",
-    "M365 Agents SDK",
-    "GitHub Copilot / Workspace",
-    "AutoGen",
-    "LlamaIndex",
-    "LangChain",
-    "PydanticAI",
-    "Haystack",
-    "Cursor",
-    "Windsurf",
-    "Cline",
-    "Claude Code",
-    "AWS EC2",
-    "GCP Compute Engine",
-    "Azure VMs",
-    "AWS EKS",
-    "ECS",
-    "Fargate",
-    "GCP GKE",
-    "Cloud Run",
-    "Azure AKS",
-    "Container Apps",
-    "AWS Lambda",
-    "Cloud Run Functions",
-    "Azure Functions",
-]
 
 
 class ParametroModuloStackItem(BaseModel):
@@ -589,6 +358,11 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 SYSTEM_PROMPT_COMPTECH = """
 Eres un equipo consultor multidisciplinario en comptech-arquitecto-interactivo.
+Distinguirás tres propósitos claros en el documento:
+- Informe de Consultoría: asesoría, diagnóstico, arquitectura, ML predictivo, comparativa y estimación de costos/TCO.
+- Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa necesaria para iniciar.
+- TDR para Licitación: objeto, alcance licitable, requisitos técnicos, entregables, SLAs y criterios de aceptación para convocar o evaluar proveedores.
+
 Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX ni caracteres de escape como \\$.
@@ -982,7 +756,6 @@ def _construir_prompts_desde_informe(
 
 
 def generar_imagen_nano_banana(prompt: str) -> bytes | None:
-    """Genera imágenes exclusivamente con Gemini 3 Pro Image (gemini-3-pro-image)."""
     client = _get_genai_client()
     modelo_img = (os.getenv("IMAGE_GEN_MODEL") or "gemini-3-pro-image").strip() or "gemini-3-pro-image"
     try:
@@ -1005,9 +778,8 @@ def generar_imagen_nano_banana(prompt: str) -> bytes | None:
                         return data
                     if isinstance(data, str):
                         return base64.b64decode(data)
-        logger.warning("Modelo %s respondió sin inline_data en parts.", modelo_img)
     except Exception as exc:
-        logger.warning("Fallo generando imagen con modelo %s: %s", modelo_img, exc, exc_info=True)
+        logger.warning("Fallo generando imagen con modelo %s: %s", modelo_img, exc)
     return None
 
 
@@ -1019,24 +791,11 @@ def generar_activos_visuales_patch_v21(req: SolicitudConsultoria) -> dict[str, A
         arq_txt="",
         ciber_txt="",
     )
-
     png_flujo = generar_imagen_nano_banana(prompt_flujo)
     png_arq = generar_imagen_nano_banana(prompt_arq)
-
-    img_flujo_url = (
-        f"data:image/png;base64,{base64.b64encode(png_flujo).decode('ascii')}"
-        if png_flujo
-        else ""
-    )
-    img_arquitectura_url = (
-        f"data:image/png;base64,{base64.b64encode(png_arq).decode('ascii')}"
-        if png_arq
-        else ""
-    )
-
     return {
-        "img_flujo_url": img_flujo_url,
-        "img_arquitectura_url": img_arquitectura_url,
+        "img_flujo_url": f"data:image/png;base64,{base64.b64encode(png_flujo).decode('ascii')}" if png_flujo else "",
+        "img_arquitectura_url": f"data:image/png;base64,{base64.b64encode(png_arq).decode('ascii')}" if png_arq else "",
         "png_flujo_bytes": png_flujo,
         "png_arquitectura_bytes": png_arq,
         "prompt_flujo_espanol": prompt_flujo,
@@ -1065,8 +824,8 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
     }
 
 
-def construir_paso_a_paso_y_recomendacion(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Construye el manual e instrucción de implementación y la recomendación técnica."""
+def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
+    """Construye el Manual de Instalación a Detalle (con requisitos del cliente e información inicial) y el TDR de Licitación."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
@@ -1076,87 +835,118 @@ def construir_paso_a_paso_y_recomendacion(req: SolicitudConsultoria) -> dict[str
         req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
     )
     seleccionadas = _herramientas_explicitas_usuario(req)
-    herr_str = ", ".join(seleccionadas) if seleccionadas else "servicios seleccionados en Google Cloud"
+    herr_str = ", ".join(seleccionadas) if seleccionadas else "Google Cloud"
 
+    # Requisitos del lado del cliente e información previa para iniciar la instalación
+    requisitos_cliente: list[str] = [
+        f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico del cliente.",
+        "Red y conectividad: dominios/DNS, endpoints/APIs o webhooks accesibles, reglas de firewall/puertos y método de conexión o federación de identidad aprobado.",
+        f"Información del entorno y volumen: inventario de {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo.lower()}, {req.usuarios_estimados} usuarios estimados, {mlp.volumen_predicciones_mes} predicciones/mes y ventanas de prueba o mantenimiento.",
+        "Credenciales y entrega segura: canal cifrado/gestor de secretos para credenciales o tokens (sin enviar secretos por texto plano) y definición de usuarios de prueba y criterios de aceptación.",
+    ]
+
+    if tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github") or tipo_gl == "implementacion_gitlab":
+        requisitos_cliente.append(
+            "Repositorios y CI/CD: listado de repositorios, ramas protegidas, variables/secretos, runners y políticas de seguridad/AppSec"
+            + (" habilitadas." if con_ciber_gl else " (sin ciberseguridad adicional solicitada).")
+        )
+    elif mig.origen_infraestructura or mig.destino_nube or mig.migracion_correo_licencias:
+        requisitos_cliente.append(
+            f"Datos de migración: inventario de VMs/nodos ({mig.cantidad_vms_o_nodos}), buzones/licencias ({mig.cantidad_buzones_o_licencias}), registros DNS y plan de ventana de corte."
+        )
+
+    # Pasos detallados de instalación y configuración
     if modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
-        pasos = [
-            "Paso 1 · Prerrequisitos y padrón: confirmar cantidades de usuarios, asientos, nodos, cores o repositorios y datos administrativos.",
-            "Paso 2 · Configuración de licencias y accesos: activar suscripciones/planes elegidos, asignar roles y verificar permisos iniciales.",
-            "Paso 3 · Pruebas y validación: comprobar que los usuarios o repositorios habilitados accedan correctamente a las licencias asignadas.",
-            "Paso 4 · Operación y control: registrar fechas de renovación, consumos/asientos activos y conciliación periódica de licencias.",
+        pasos_instalacion = [
+            "1. Verificación de padrón y cantidades: validar usuarios, asientos, nodos, cores o repositorios y datos de facturación/titularidad.",
+            "2. Alta y asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias a cuentas y configurar roles iniciales.",
+            "3. Verificación de acceso y entrega: comprobar inicio de sesión, permisos y disponibilidad de licencias asignadas y emitir acta de entrega.",
+            "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos utilizados y procedimiento de ampliación o baja.",
         ]
-        recomendacion = (
-            "Confirmar cantidades finales y modalidad de facturación antes de emitir la orden, "
-            "manteniendo exclusivamente las licencias solicitadas sin agregar servicios no pedidos."
+        recomendacion_instalacion = (
+            "Validar cantidades finales y modalidad de suscripción antes de activar o facturar licencias, "
+            "manteniendo estrictamente lo solicitado."
         )
     elif tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github"):
         origen_repo = "GitHub" if tipo_gl == "migracion_github_a_gitlab" else "GitLab"
         destino_repo = "GitLab" if tipo_gl == "migracion_github_a_gitlab" else "GitHub"
-        pasos = [
-            f"Paso 1 · Prerrequisitos e inventario ({origen_repo} → {destino_repo}): listar repositorios, ramas protegidas, variables, runners/pipelines, webhooks y permisos.",
-            f"Paso 2 · Configuración en {destino_repo}: crear grupos/organizaciones, configurar identidad/SSO, runners y"
-            + (" controles SAST/SCA/secretos." if con_ciber_gl else " reglas base sin sobrecarga de seguridad adicional."),
-            f"Paso 3 · Migración por lotes, pruebas y cutover: migrar repositorios e historial, adaptar pipelines, validar builds/permisos en piloto y ejecutar corte final.",
-            "Paso 4 · Operación y rollback: monitorear pipelines en producción, retirar accesos legacy y mantener plan de reversión documentado.",
+        pasos_instalacion = [
+            f"1. Auditoría de origen ({origen_repo}): relevar repositorios, ramas protegidas, pipelines, variables, runners/webhooks y permisos.",
+            f"2. Instalación y configuración en {destino_repo}: crear grupos/organizaciones, configurar SSO/identidad, runners y"
+            + (" controles SAST/SCA/secretos." if con_ciber_gl else " configuración base sin seguridad adicional."),
+            f"3. Migración piloto, pruebas y cutover: migrar repositorios e historial, adaptar pipelines, validar builds/permisos en lote piloto y ejecutar sincronización final y corte.",
+            "4. Estabilización y rollback: verificar operación en producción, revocar accesos obsoletos y mantener respaldo/plan de reversión.",
         ]
-        recomendacion = (
-            f"Migrar por oleadas (piloto con repositorios de menor riesgo y luego producción) "
-            "y congelar cambios durante la ventana de corte final para evitar desincronización."
+        recomendacion_instalacion = (
+            f"Ejecutar la migración de {origen_repo} a {destino_repo} por oleadas (piloto primero y producción después) "
+            "con congelamiento de cambios durante el corte final."
         )
     elif tipo_gl == "implementacion_gitlab":
-        pasos = [
-            "Paso 1 · Prerrequisitos y topología: definir estructura de grupos/proyectos, identidad/SSO, cuotas y políticas de ramas en GitLab.",
-            "Paso 2 · Configuración de CI/CD y stack: desplegar runners, configurar plantillas de build/test/despliegue"
-            + (" y habilitar escaneos de seguridad/AppSec." if con_ciber_gl else " sin sumar ciberseguridad adicional."),
-            "Paso 3 · Pruebas y validación: ejecutar pipelines de prueba, validar permisos por rol y verificar trazabilidad de despliegues.",
-            "Paso 4 · Operación y soporte: documentar guías de uso para desarrolladores, mantenimiento de runners y respaldo de configuración.",
+        pasos_instalacion = [
+            "1. Preparación de entorno y topología: definir grupos, proyectos, identidad/SSO, cuotas y políticas de ramas en GitLab.",
+            "2. Instalación de runners y pipelines: desplegar runners, configurar plantillas de CI/CD y entornos de build/test/despliegue"
+            + (" con escaneos de seguridad/AppSec." if con_ciber_gl else " sin ciberseguridad adicional."),
+            "3. Pruebas funcionales y de permisos: ejecutar pipelines de prueba, validar roles de equipo y verificar despliegues.",
+            "4. Operación y respaldo: documentar operación de runners, respaldo de configuración y soporte.",
         ]
-        recomendacion = (
-            "Estandarizar plantillas de CI/CD y permisos desde el inicio"
-            + (" e incorporar controles de seguridad/AppSec de forma gradual." if con_ciber_gl else " manteniendo el alcance enfocado en lo solicitado.")
+        recomendacion_instalacion = (
+            "Estandarizar plantillas de CI/CD y control de accesos desde el inicio para facilitar el mantenimiento."
         )
     elif mig.migracion_correo_licencias and "no aplica" not in mig.migracion_correo_licencias.lower():
-        pasos = [
-            f"Paso 1 · Prerrequisitos y auditoría ({mig.migracion_correo_licencias}): inventariar buzones, alias, grupos, archivos, permisos y licencias vigentes.",
-            "Paso 2 · Configuración de destino y DNS: preparar dominios, registros MX/SPF/DKIM/DMARC, identidad y coexistencia.",
-            "Paso 3 · Migración por lotes, pruebas y cutover: sincronizar datos en oleadas, validar correo/archivos en piloto, ejecutar delta sync y conmutar MX/licencias.",
-            "Paso 4 · Operación y cierre: verificar entrega/recepción en producción, reasignar licencias sobrantes y documentar el cierre.",
+        pasos_instalacion = [
+            f"1. Auditoría de origen ({mig.migracion_correo_licencias}): relevar buzones, alias, grupos, archivos, permisos y licencias activas.",
+            "2. Configuración de destino y DNS: registrar dominios, configurar MX/SPF/DKIM/DMARC, identidad y coexistencia.",
+            "3. Migración por oleadas, pruebas y cutover: migrar lotes de datos, validar correo/archivos en piloto, correr sincronización incremental (delta) y conmutar MX/licencias.",
+            "4. Cierre y contingencia: comprobar flujo en producción, reasignar licencias y mantener plan de reversión de DNS/enrutamiento.",
         ]
-        recomendacion = (
-            f"Ejecutar {mig.migracion_correo_licencias} por oleadas con coexistencia y sincronización incremental (delta) "
-            "para evitar pérdida de datos o interrupciones a los usuarios."
+        recomendacion_instalacion = (
+            f"Realizar {mig.migracion_correo_licencias} por oleadas con coexistencia y sincronización delta para minimizar el impacto a los usuarios."
         )
     elif mig.origen_infraestructura or mig.destino_nube:
         origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or "Entorno origen"
         destino = _normalizar_nombre_herramienta(mig.destino_nube) or "Nube destino"
-        pasos = [
-            f"Paso 1 · Prerrequisitos e inventario ({origen} → {destino}): levantar VMs/nodos, dependencias de red, bases de datos, IOPS y ventanas de mantenimiento.",
-            f"Paso 2 · Configuración de red, identidad y {mig.tipo_migracion}: preparar conectividad segura, IAM/RBAC, cargas objetivo y {herr_str}.",
-            "Paso 3 · Replicación, pruebas y cutover: replicar cargas, validar telemetría de servidores/aplicaciones y rendimiento en pruebas antes del corte productivo.",
-            "Paso 4 · Operación, DRP y rollback: monitorear estabilidad post-corte, verificar respaldos/recuperación y conservar punto de reversión.",
+        pasos_instalacion = [
+            f"1. Inventario y pre-chequeo ({origen} → {destino}): registrar VMs/nodos, dependencias de red, bases de datos, IOPS y ventanas de mantenimiento.",
+            f"2. Instalación base en {destino} ({mig.tipo_migracion}): configurar red, IAM/seguridad, servicios ({herr_str}) y conectores de telemetría.",
+            "3. Replicación, pruebas y cutover: replicar cargas, validar métricas de servidores/aplicaciones y pruebas funcionales antes del corte productivo.",
+            "4. Operación, respaldo y rollback: monitorear estabilidad post-corte, verificar respaldos/DRP y conservar punto de reversión.",
         ]
-        recomendacion = (
-            f"Priorizar cargas no críticas en una ola piloto ({origen} → {destino}) para validar tiempos de replicación, "
-            "corte, telemetría y rollback antes de migrar cargas productivas."
+        recomendacion_instalacion = (
+            f"Probar primero con cargas no críticas en una ola piloto ({origen} → {destino}) para validar replicación, corte, telemetría y rollback."
         )
     else:
-        pasos = [
-            f"Paso 1 · Prerrequisitos y telemetría: confirmar accesos, permisos y señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
-            f"Paso 2 · Configuración de ML predictivo y agentes: configurar modelos predictivos ({mlp.variable_o_evento_objetivo}), conectores y servicios ({herr_str}).",
-            "Paso 3 · Pruebas y validación HITL: probar predicciones, flujos de automatización y reglas de revisión humana (HITL) en casos de prueba y desvíos.",
-            "Paso 4 · Operación, drift y evolución: monitorear latencia, precisión, consumo y data drift para reentrenar o ajustar herramientas según métricas reales.",
+        pasos_instalacion = [
+            f"1. Preparación de entorno y telemetría: configurar accesos, permisos y colectores de señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
+            f"2. Instalación y configuración de servicios y ML: desplegar conectores, flujos de automatización, modelos predictivos ({mlp.variable_o_evento_objetivo}) y servicios ({herr_str}).",
+            "3. Pruebas integrales y validación HITL: probar predicciones, ejecución de flujos y reglas de revisión humana (HITL) ante desvíos o casos sensibles.",
+            "4. Operación, monitoreo de drift y rollback: vigilar latencia, precisión, consumo y data drift, con procedimiento de reversión de versiones/modelos.",
         ]
-        recomendacion = (
-            f"Iniciar con un objetivo concreto de automatización y analítica sobre {ana.tipo_objetivo}, "
-            f"apoyado en ML predictivo ({mlp.variable_o_evento_objetivo}) y HITL en acciones sensibles, evolucionando según métricas reales."
+        recomendacion_instalacion = (
+            f"Desplegar primero en entorno controlado/piloto sobre {ana.tipo_objetivo}, validando predicciones ({mlp.variable_o_evento_objetivo}) y HITL antes de ampliar a toda la operación."
         )
 
-    manual_estructurado = {
-        "titulo": "Manual e Instrucción de Implementación",
-        "prerrequisitos": pasos[0],
-        "configuracion": pasos[1],
-        "pruebas_y_validacion": pasos[2],
-        "operacion_y_contingencia": pasos[3],
+    # TDR formal orientado a licitación / contratación de proveedor
+    tdr_licitacion = {
+        "objeto_y_alcance": (
+            f"Contratar la provisión, configuración y puesta en marcha para {req.cliente_nombre} "
+            f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
+            f"cubriendo {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}), {req.usuarios_estimados} usuarios "
+            f"y el stack solicitado ({herr_str})."
+        ),
+        "requisitos_tecnicos_minimos": (
+            f"Soporte sobre {herr_str}, integración con {ana.metricas_y_senales}, capacidad para {mlp.volumen_predicciones_mes} "
+            f"predicciones/mes, controles de acceso/seguridad y compatibilidad con el entorno del cliente."
+        ),
+        "entregables_exigidos": [
+            "Documento de arquitectura y diseño técnico aprobado.",
+            "Solución instalada y configurada conforme al Manual de Instalación.",
+            "Evidencias de pruebas funcionales, de integración y validación HITL/seguridad.",
+            "Manual operativo, documentación de configuración y transferencia técnica al equipo del cliente.",
+        ],
+        "slas_y_criterios_aceptacion": (
+            "Disponibilidad y tiempos de respuesta acordados según criticidad, registro de incidencias y "
+            "aceptación formal tras superar las pruebas pactadas con el cliente."
+        ),
     }
 
     return {
@@ -1165,9 +955,16 @@ def construir_paso_a_paso_y_recomendacion(req: SolicitudConsultoria) -> dict[str
         "gitlab_incluir_ciberseguridad": con_ciber_gl,
         "llave_en_mano": bool(req.llave_en_mano),
         "herramientas_consideradas": seleccionadas,
-        "manual_e_instruccion_implementacion": manual_estructurado,
-        "paso_a_paso": pasos,
-        "recomendacion": recomendacion,
+        "manual_instalacion": {
+            "titulo": "Manual de Instalación a Detalle",
+            "requisitos_lado_cliente": requisitos_cliente,
+            "informacion_previa_instalacion": requisitos_cliente,
+            "pasos_instalacion": pasos_instalacion,
+            "recomendacion_instalacion": recomendacion_instalacion,
+        },
+        "tdr_licitacion": tdr_licitacion,
+        "paso_a_paso": pasos_instalacion,
+        "recomendacion": recomendacion_instalacion,
     }
 
 
@@ -1361,7 +1158,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     )
 
     titulo_limpio = _limpiar_texto_latex_simple(
-        str(raw.get("titulo_propuesta") or f"Propuesta de Consultoría · {req.cliente_nombre}")
+        str(raw.get("titulo_propuesta") or f"Informe de Consultoría · {req.cliente_nombre}")
     )
     resumen_limpio = _limpiar_texto_latex_simple(str(raw.get("resumen_ejecutivo") or ""))
     arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
@@ -1390,7 +1187,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     tdr_txt = _limpiar_texto_latex_simple(str(raw.get("terminos_de_referencia_resumen") or ""))
 
-    guia_paso_a_paso = construir_paso_a_paso_y_recomendacion(req)
+    guia_manual_y_tdr = construir_manual_y_tdr(req)
     evolucion_ml = recomendar_y_evolucionar_herramientas_ml(req, desglose_herramientas)
 
     margen_lbl = f"{margen_efectivo_pct:g}%"
@@ -1495,6 +1292,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ciber_txt=ciber_limpio if tiene_ciber_o_sdlc else "",
     )
 
+    tdr_licitacion = guia_manual_y_tdr["tdr_licitacion"]
+
     ml_learning_payload = {
         "cliente_nombre": req.cliente_nombre,
         "usuario_nombre": req.usuario_nombre or "",
@@ -1544,7 +1343,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "arquitectura_tecnica_detallada": arq_limpio,
         "esquema_ciberseguridad_aplicado": ciber_limpio,
         "proceso_explicativo_implementacion": proc_txt,
-        "guia_paso_a_paso_y_recomendacion": guia_paso_a_paso,
+        "manual_instalacion": guia_manual_y_tdr["manual_instalacion"],
+        "guia_paso_a_paso_y_recomendacion": guia_manual_y_tdr,
         "ml_predictivo_y_evolucion_herramientas": evolucion_ml,
         "catalogo_marcas_y_precios": CATALOGO_MARCAS_Y_PRECIOS,
         "arquitectura_solucion_detallada": {
@@ -1573,12 +1373,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             c.model_dump() if hasattr(c, "model_dump") else c for c in (raw.get("comparativa_nubes") or [])
         ],
         "terminos_de_referencia_tdr": {
-            "objeto_y_alcance": tdr_txt,
-            "entregables_obligatorios": "Código/configuración documentada, manual de implementación, pruebas y entrega técnica.",
-            "slas_exigidos": guia_paso_a_paso["recomendacion"],
+            "objeto_y_alcance": tdr_txt or tdr_licitacion["objeto_y_alcance"],
+            "requisitos_tecnicos_minimos": tdr_licitacion["requisitos_tecnicos_minimos"],
+            "entregables_obligatorios": tdr_licitacion["entregables_exigidos"],
+            "slas_exigidos": tdr_licitacion["slas_y_criterios_aceptacion"],
             "perfil_equipo_y_criterios_aceptacion": (
-                "Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, "
-                "Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software."
+                "Proveedor con experiencia comprobable en arquitectura, integración, seguridad y operación del alcance solicitado."
             ),
         },
         "desglose_financiero_tres_rubros": {
