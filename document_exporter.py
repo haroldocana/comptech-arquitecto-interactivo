@@ -261,7 +261,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     r_k.font.color.rgb = RGBColor(29, 78, 216)
 
     p_tit = doc.add_paragraph()
-    r_t = p_tit.add_run(_s(prop.get("titulo_propuesta")) or "Arquitectura Empresarial, Cloud, Datos, ML e IA")
+    r_t = p_tit.add_run(_s(prop.get("titulo_propuesta")) or "Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA")
     r_t.bold = True
     r_t.font.size = Pt(21)
     r_t.font.color.rgb = RGBColor(15, 23, 42)
@@ -289,7 +289,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     png_flujo = _obtener_imagen_flujo_bytes(prop)
 
-    doc.add_heading("1. Resumen Ejecutivo y Alcance", level=1)
+    # 1. INFORME DE CONSULTORÍA
+    doc.add_heading("1. Informe de Consultoría · Resumen Ejecutivo y Alcance", level=1)
     resumen_items = _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
         ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
@@ -322,19 +323,9 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
-    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
-    if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
-        doc.add_heading("3. Manual e Instrucción de Implementación", level=1)
-        if guia.get("recomendacion"):
-            p_rec = doc.add_paragraph()
-            p_rec.add_run("Recomendación técnica: ").bold = True
-            p_rec.add_run(_s(guia.get("recomendacion")))
-        for paso in (guia.get("paso_a_paso") or []):
-            doc.add_paragraph(_s(paso), style="List Bullet")
-
     if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
-        doc.add_heading("4. ML Predictivo y Evolución de Herramientas", level=1)
+        doc.add_heading("3. ML Predictivo y Evolución de Herramientas", level=1)
         if evo.get("modelo_predictivo_objetivo"):
             doc.add_paragraph(
                 f"Variable objetivo: {_s(evo.get('modelo_predictivo_objetivo'))} · "
@@ -350,8 +341,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
 
     dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        doc.add_heading("5. Dimensionamiento y Ciberseguridad / Pentesting", level=1)
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
+        doc.add_heading("4. Dimensionamiento y Ciberseguridad / Pentesting", level=1)
         if dim.get("resumen_dimensionamiento"):
             doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
 
@@ -390,7 +381,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        doc.add_heading("6. Comparativa Cloud y Continuidad (DRP)", level=1)
+        doc.add_heading("5. Comparativa Cloud y Continuidad (DRP)", level=1)
         filas_c = [
             [
                 _s(row.get("opcion_o_proveedor")),
@@ -417,27 +408,53 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
-    doc.add_heading("7. Flujo Operativo y Términos de Referencia (TDR)", level=1)
+    # 2. MANUAL DE INSTALACIÓN A DETALLE
+    manual = prop.get("manual_instalacion") or {}
+    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
+    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
+    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
+    rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
+
+    doc.add_heading("6. Manual de Instalación a Detalle", level=1)
+    if req_cli:
+        doc.add_heading("6.1 Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", level=2)
+        for req_item in req_cli:
+            doc.add_paragraph(_s(req_item), style="List Bullet")
+
+    if pasos_inst or rec_inst:
+        doc.add_heading("6.2 Procedimiento de Instalación, Configuración y Operación", level=2)
+        if rec_inst:
+            p_rec = doc.add_paragraph()
+            p_rec.add_run("Recomendación de instalación: ").bold = True
+            p_rec.add_run(_s(rec_inst))
+        for paso in pasos_inst:
+            doc.add_paragraph(_s(paso), style="List Bullet")
+
     if prop.get("proceso_explicativo_implementacion"):
         _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo, png_arq)
-
-    if "{{IMG_FLUJO}}" not in _s(prop.get("proceso_explicativo_implementacion")) and png_flujo:
+    elif png_flujo:
         try:
             doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
         except Exception:
             pass
 
+    # 3. TDR PARA LICITACIÓN
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
-        ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("Entregables", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("Equipo y Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+        ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
+        ("Entregables Exigidos", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("SLAs y Criterios de Aceptación", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("Perfil y Evaluación de Proveedores", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
     ])
-    for label, txt in tdr_items:
-        p = doc.add_paragraph()
-        p.add_run(f"{label}: ").bold = True
-        p.add_run(txt)
+    if tdr_items:
+        doc.add_heading("7. Términos de Referencia (TDR) para Licitación", level=1)
+        for label, txt in tdr_items:
+            p = doc.add_paragraph()
+            p.add_run(f"{label}: ").bold = True
+            p.add_run(txt)
 
+    # 4. DESGLOSE FINANCIERO Y TCO
     doc.add_heading(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", level=1)
     p_r1 = doc.add_paragraph()
     p_r1.add_run("Rubro A · Consumo / Licenciamiento: ").bold = True
@@ -541,6 +558,14 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         spaceAfter=5,
         textColor=colors.HexColor("#0f172a"),
     )
+    h2 = ParagraphStyle(
+        "H2Consultoria",
+        parent=styles["Heading2"],
+        fontSize=10.5,
+        spaceBefore=8,
+        spaceAfter=4,
+        textColor=colors.HexColor("#1e3a8a"),
+    )
     body = ParagraphStyle(
         "BodyConsultoria",
         parent=styles["Normal"],
@@ -568,7 +593,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("<b>INFORME EJECUTIVO DE CONSULTORÍA · COMPTECH</b>", kicker_style))
     story.append(
         Paragraph(
-            f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Arquitectura Empresarial, Cloud, Datos, ML e IA')}</b>",
+            f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA')}</b>",
             styles["Title"],
         )
     )
@@ -587,7 +612,8 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph(" | ".join(meta_parts), body))
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("1. Resumen Ejecutivo", h1))
+    # 1. INFORME DE CONSULTORÍA
+    story.append(Paragraph("1. Informe de Consultoría · Resumen Ejecutivo", h1))
     story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
     story.append(Paragraph("2. Arquitectura de la Solución y Diagrama Técnico", h1))
@@ -604,17 +630,9 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     _agregar_rl_image_seguro(story, png_arq)
 
-    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
-    if isinstance(guia, dict) and (guia.get("recomendacion") or guia.get("paso_a_paso")):
-        story.append(Paragraph("3. Manual e Instrucción de Implementación", h1))
-        if guia.get("recomendacion"):
-            story.append(Paragraph(f"<b>Recomendación técnica:</b> {escape(_s(guia.get('recomendacion')))}", body))
-        for paso in (guia.get("paso_a_paso") or []):
-            story.append(Paragraph(f"• {escape(_s(paso))}", body))
-
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
     if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
-        story.append(Paragraph("4. ML Predictivo y Evolución de Herramientas", h1))
+        story.append(Paragraph("3. ML Predictivo y Evolución de Herramientas", h1))
         if evo.get("modelo_predictivo_objetivo"):
             story.append(
                 Paragraph(
@@ -636,7 +654,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        story.append(Paragraph("5. Dimensionamiento y Ciberseguridad / Pentesting", h1))
+        story.append(Paragraph("4. Dimensionamiento y Ciberseguridad / Pentesting", h1))
         if dim.get("resumen_dimensionamiento"):
             story.append(Paragraph(escape(_s(dim.get("resumen_dimensionamiento"))), body))
         for fd in (dim.get("filas") or []):
@@ -653,7 +671,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        story.append(Paragraph("6. Comparativa Cloud y Continuidad (DRP)", h1))
+        story.append(Paragraph("5. Comparativa Cloud y Continuidad (DRP)", h1))
         filas_c = [[
             Paragraph("<b>Proveedor / Nube</b>", hdr_style),
             Paragraph("<b>Capacidades</b>", hdr_style),
@@ -686,20 +704,44 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     if isinstance(mig, dict) and mig.get("drp_rto_rpo_y_respaldo_inmutable"):
         story.append(Paragraph(f"<b>Continuidad / DRP:</b> {escape(_s(mig.get('drp_rto_rpo_y_respaldo_inmutable')))}", body))
 
-    png_flujo = _obtener_imagen_flujo_bytes(prop)
-    if png_flujo:
-        story.append(Paragraph("7. Flujo Operativo y Términos de Referencia (TDR)", h1))
-        _agregar_rl_image_seguro(story, png_flujo)
+    # 2. MANUAL DE INSTALACIÓN A DETALLE
+    manual = prop.get("manual_instalacion") or {}
+    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
+    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
+    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
+    rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
 
+    story.append(Paragraph("6. Manual de Instalación a Detalle", h1))
+    if req_cli:
+        story.append(Paragraph("Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", h2))
+        for req_item in req_cli:
+            story.append(Paragraph(f"• {escape(_s(req_item))}", body))
+
+    if pasos_inst or rec_inst:
+        story.append(Paragraph("Procedimiento de Instalación, Configuración y Operación", h2))
+        if rec_inst:
+            story.append(Paragraph(f"<b>Recomendación de instalación:</b> {escape(_s(rec_inst))}", body))
+        for paso in pasos_inst:
+            story.append(Paragraph(f"• {escape(_s(paso))}", body))
+
+    png_flujo = _obtener_imagen_flujo_bytes(prop)
+    _agregar_rl_image_seguro(story, png_flujo)
+
+    # 3. TDR PARA LICITACIÓN
     tdr = prop.get("terminos_de_referencia_tdr") or {}
     tdr_items = _deduplicar_textos([
-        ("Objeto y Alcance", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("Entregables", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("Equipo y Aceptación", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
+        ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+        ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
+        ("Entregables Exigidos", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+        ("SLAs y Criterios de Aceptación", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ("Perfil y Evaluación de Proveedores", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
     ])
-    for label, txt in tdr_items:
-        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+    if tdr_items:
+        story.append(Paragraph("7. Términos de Referencia (TDR) para Licitación", h1))
+        for label, txt in tdr_items:
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
+    # 4. DESGLOSE FINANCIERO Y TCO
     story.append(Paragraph(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", h1))
     story.append(
         Paragraph(
