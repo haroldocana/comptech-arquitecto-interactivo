@@ -37,7 +37,8 @@ FALLBACK_TUTOR_MODELS = list(
     ])
 )
 
-NOMBRES_OFICIALES_GOOGLE_EN: dict[str, str] = {
+# Nombres oficiales en inglés (incluyendo servicios de Google Cloud, ciberseguridad, IA, AWS y Azure)
+NOMBRES_OFICIALES_EN: dict[str, str] = {
     "gcp": "Google Cloud",
     "google cloud platform": "Google Cloud",
     "google cloud": "Google Cloud",
@@ -52,50 +53,148 @@ NOMBRES_OFICIALES_GOOGLE_EN: dict[str, str] = {
     "dialogflow": "Dialogflow CX",
     "dialogflow cx": "Dialogflow CX",
     "dialogflow es": "Dialogflow ES",
-    "cloud logging": "Cloud Logging",
-    "cloud monitoring": "Cloud Monitoring",
+    "google secops": "Google Security Operations",
+    "google security operations": "Google Security Operations",
+    "chronicle": "Google Security Operations",
+    "cloud armor": "Cloud Armor",
+    "cloud ngfw": "Cloud NGFW",
+    "apigee": "Apigee",
+    "chrome enterprise premium": "Chrome Enterprise Premium",
+    "security command center": "Security Command Center",
     "workload identity": "Workload Identity",
+    "aws": "AWS",
+    "amazon ec2": "Amazon EC2",
+    "ec2": "Amazon EC2",
+    "amazon eks": "Amazon EKS",
+    "eks": "Amazon EKS",
+    "aws lambda": "AWS Lambda",
+    "lambda": "AWS Lambda",
+    "amazon bedrock": "Amazon Bedrock",
+    "bedrock": "Amazon Bedrock",
+    "aws waf": "AWS WAF",
+    "azure": "Azure",
+    "azure vms": "Azure Virtual Machines",
+    "azure virtual machines": "Azure Virtual Machines",
+    "azure aks": "Azure Kubernetes Service",
+    "aks": "Azure Kubernetes Service",
+    "azure functions": "Azure Functions",
+    "azure ai foundry": "Azure AI Foundry",
+    "microsoft sentinel": "Microsoft Sentinel",
 }
 
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
-    # Google Cloud (nombres oficiales en inglés)
+    # Google Cloud: Compute, AI/ML, Data, Integration & Security (nombres oficiales en inglés)
     "Google Cloud": {
-        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Cloud Run, Vertex AI, BigQuery, Cloud Storage, IAM)",
-        "precio_publico_o_ref": "Public Google Cloud pricing; sized by workload, predictions/month, and storage",
+        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Compute Engine, Cloud Run, IAM, Networking)",
+        "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; internet egress ~$0.08-$0.09/GB after free tier",
     },
     "Vertex AI": {
-        "licenciamiento": "Pay-as-you-go per prediction node/hour, batch job, pipeline step, or token/API call",
-        "precio_publico_o_ref": "Public cloud pricing; ML prediction endpoints, batch jobs, and MLOps pipelines",
+        "licenciamiento": "Pay-as-you-go per prediction hour, batch job hour, pipeline run, or token/API call",
+        "precio_publico_o_ref": "Public pricing: online prediction ref. ~$1.38/hr (1-yr plan ~$1.24/hr); batch prediction ref. ~$2.22/hr; custom/GPU machines billed per hour",
     },
     "Gemini": {
         "licenciamiento": "Pay-as-you-go per 1M input/output tokens or enterprise API/model tier",
-        "precio_publico_o_ref": "Public token pricing via Gemini API or Vertex AI",
+        "precio_publico_o_ref": "Public token pricing per 1M tokens via Gemini API or Vertex AI (varies by model tier and context size)",
     },
     "Gemini Enterprise": {
-        "licenciamiento": "Per-user/month subscription or enterprise AI consumption tier",
-        "precio_publico_o_ref": "Ref. ~$20-$30/user/month depending on plan and agreement",
+        "licenciamiento": "Per-user/month subscription or Flexible Savings Plan (1-year / 3-year)",
+        "precio_publico_o_ref": "Public enterprise AI plans; Flexible Savings Plans offer ~10% (1-yr) to ~20% (3-yr) discount vs. list rate",
     },
     "Cloud Run": {
         "licenciamiento": "Pay-as-you-go per vCPU-second, GiB-second, and requests",
-        "precio_publico_o_ref": "Public serverless container pricing; cost-effective for agents, APIs, and webhooks",
+        "precio_publico_o_ref": "Public serverless container pricing; scales to zero when idle, billed by active compute time and requests",
     },
     "BigQuery": {
-        "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or capacity slots)",
-        "precio_publico_o_ref": "Public analytics warehouse pricing; storage and query volume based",
+        "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or slot capacity)",
+        "precio_publico_o_ref": "Public analytics warehouse pricing; billed by storage GiB/month and TB scanned or reserved slots",
     },
     "Cloud Storage": {
         "licenciamiento": "Object storage per GiB/month by class (Standard, Nearline, Coldline, Archive) + operations",
-        "precio_publico_o_ref": "Public object storage pricing; dataset, artifact, and backup storage",
+        "precio_publico_o_ref": "Public object storage pricing (~$0.018-$0.023/GB/month benchmark range) plus class operations and egress",
+    },
+    "Google Security Operations": {
+        "licenciamiento": "Per-GB/day log ingestion (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
+        "precio_publico_o_ref": "Enterprise quote; market reference ~$1.95-$4.60/GB/year ingested depending on tier and commitment",
+    },
+    "Security Command Center": {
+        "licenciamiento": "Standard (included) / Enterprise tier per asset/workload/log volume",
+        "precio_publico_o_ref": "Standard included; Enterprise tier priced by cloud asset/workload footprint and security modules",
+    },
+    "Cloud Armor": {
+        "licenciamiento": "WAF and DDoS protection per policy, rule, and inspected requests/data",
+        "precio_publico_o_ref": "Public Google Cloud pricing; billed per security policy, rules, and request/GB volume",
+    },
+    "Cloud NGFW": {
+        "licenciamiento": "Managed next-generation firewall per endpoint/throughput/deployment unit",
+        "precio_publico_o_ref": "Public Google Cloud / Marketplace pricing by throughput and firewall endpoint capacity",
+    },
+    "Apigee": {
+        "licenciamiento": "API management by environment/node/analytics unit or API call packs",
+        "precio_publico_o_ref": "Public/enterprise SKU pricing by API calls, analytics units, and regions",
+    },
+    "Chrome Enterprise Premium": {
+        "licenciamiento": "Per-user/month subscription (Zero Trust access, DLP, and browser threat protection)",
+        "precio_publico_o_ref": "Public per-user/month subscription (ref. ~$6/user/month list/partner range depending on edition)",
     },
     "Dialogflow CX": {
         "licenciamiento": "Pay-as-you-go per session, audio minute, or telephony minute",
-        "precio_publico_o_ref": "Public conversational and voice agent pricing",
+        "precio_publico_o_ref": "Public conversational and voice agent pricing by session/minute",
     },
     "Dialogflow ES": {
         "licenciamiento": "Pay-as-you-go per request or audio minute",
-        "precio_publico_o_ref": "Public standard conversational pricing",
+        "precio_publico_o_ref": "Public standard conversational pricing by request/audio minute",
     },
-    # Virtualización / Infraestructura / Migración / SDLC / Datos / Agentes / Seguridad
+    # AWS (nombres oficiales en inglés y tarifas públicas de referencia)
+    "AWS": {
+        "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances (EC2, EKS, Lambda, Bedrock, S3, WAF)",
+        "precio_publico_o_ref": "Public AWS pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (m5.xlarge) or ~$60.74/mo (t3.large); S3 Standard ref. ~$0.023/GB/mo ($230/10TB); Lambda $0.20/1M reqs",
+    },
+    "Amazon EC2": {
+        "licenciamiento": "Pay-as-you-go per hour/second, Savings Plans, or Reserved Instances",
+        "precio_publico_o_ref": "Public EC2 pricing: ref. ~$60.74-$140.16/mo for general-purpose instances; 1-3 yr Savings Plans lower cost",
+    },
+    "Amazon EKS": {
+        "licenciamiento": "Per-cluster/hour control plane + EC2 or AWS Fargate compute",
+        "precio_publico_o_ref": "Public EKS pricing: ~$0.10/hr (~$73/mo) per cluster control plane + worker/Fargate compute",
+    },
+    "AWS Lambda": {
+        "licenciamiento": "Pay-as-you-go per request and GB-second compute duration",
+        "precio_publico_o_ref": "Public Lambda pricing: $0.20 per 1M requests + ~$0.00001667/GB-sec (after free tier)",
+    },
+    "Amazon Bedrock": {
+        "licenciamiento": "Pay-as-you-go per 1M input/output tokens or Provisioned Throughput",
+        "precio_publico_o_ref": "Public Bedrock model pricing: ref. ~$0.06-$0.80/1M tokens depending on model family and tier",
+    },
+    "AWS WAF": {
+        "licenciamiento": "Per web ACL, rule, and 1M requests inspected",
+        "precio_publico_o_ref": "Public AWS WAF pricing: ref. ~$0.60 per 1M requests + rule/ACL fees",
+    },
+    # Microsoft Azure (nombres oficiales en inglés y tarifas públicas de referencia)
+    "Azure": {
+        "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit (VMs, AKS, Functions, AI Foundry, Sentinel)",
+        "precio_publico_o_ref": "Public Azure pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (D4s_v5) or ~$70.08/mo (D2s_v5); Blob Hot ref. ~$0.018/GB/mo ($180/10TB); Functions $0.20/1M reqs",
+    },
+    "Azure Virtual Machines": {
+        "licenciamiento": "Pay-as-you-go per hour/second, Azure Reservations, or Hybrid Benefit",
+        "precio_publico_o_ref": "Public Azure VM pricing: ref. ~$70.08-$140.16/mo for general-purpose VMs; Reservations reduce cost",
+    },
+    "Azure Kubernetes Service": {
+        "licenciamiento": "Standard free control plane (optional Uptime SLA) + node/virtual-node compute",
+        "precio_publico_o_ref": "Public AKS pricing: free standard control plane (~$0.10/hr optional Uptime SLA) + node compute",
+    },
+    "Azure Functions": {
+        "licenciamiento": "Pay-as-you-go per execution and GB-second (Flex Consumption / Premium)",
+        "precio_publico_o_ref": "Public Azure Functions pricing: ref. $0.20 per 1M executions + GB-sec after free allowance",
+    },
+    "Azure AI Foundry": {
+        "licenciamiento": "Pay-as-you-go per 1M tokens or Provisioned Throughput Units (PTU)",
+        "precio_publico_o_ref": "Public Azure AI Foundry pricing: billed by model tokens or PTU reservation",
+    },
+    "Microsoft Sentinel": {
+        "licenciamiento": "Pay-as-you-go per GB of data ingested or commitment tiers",
+        "precio_publico_o_ref": "Public Azure Sentinel pricing: billed per GB ingested with commitment tier discounts",
+    },
+    # Virtualización, Colaboración, SDLC, Bases de Datos, Agentes y Ciberseguridad
     "VMware": {
         "licenciamiento": "Suscripción por core/host (VMware Cloud Foundation / vSphere)",
         "precio_publico_o_ref": "Cotización empresarial según cores/hosts; impl. 24-80 hrs según corte",
@@ -114,19 +213,19 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes; migración de buzones/Drive según volumen",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (ref. ~$7-$22+/usuario/mes según plan); migración según volumen",
     },
     "Microsoft 365": {
-        "licenciamiento": "Suscripción por usuario/mes (Business / E3 / E5 / Copilot)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes; migración de buzones/SharePoint/OneDrive según volumen",
+        "licenciamiento": "Suscripción por usuario/mes (Business Basic/Standard/Premium, E3/E5, Copilot)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (ref. ~$6-$36+/usuario/mes según plan); migración según volumen",
     },
     "GitLab": {
         "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate · DevSecOps / CI-CD / SAST)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes según edición, runners y alcance de migración/impl.",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (Premium ref. ~$29/usuario/mes; Ultimate empresarial según alcance)",
     },
     "GitHub": {
         "licenciamiento": "Suscripción por usuario/mes (Free / Team / Enterprise · Actions / Advanced Security)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes según edición y minutos/addons",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (Team ref. ~$4/usuario/mes; Enterprise ref. ~$21/usuario/mes)",
     },
     "Checkmarx": {
         "licenciamiento": "Suscripción por usuario/contribuidor o aplicación/proyecto (Checkmarx One SAST/SCA)",
@@ -142,11 +241,11 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "PostgreSQL": {
         "licenciamiento": "Motor open-source / gestionado en nube o servidor (cómputo, almacenamiento e IOPS)",
-        "precio_publico_o_ref": "Según vCPU/RAM/almacenamiento/HA y soporte",
+        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes (2 vCPU/100 GB SSD) hasta clústeres HA según carga",
     },
     "MySQL": {
         "licenciamiento": "Ediciones Community / Enterprise o motor gestionado (cómputo, almacenamiento e IOPS)",
-        "precio_publico_o_ref": "Según edición/instancia, almacenamiento y alta disponibilidad",
+        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes (2 vCPU/100 GB SSD) hasta clústeres HA según carga",
     },
     "SQL Server": {
         "licenciamiento": "Por core o Server + CAL (Standard / Enterprise) o servicio gestionado",
@@ -154,7 +253,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Vapi": {
         "licenciamiento": "Consumo por minuto de voz/llamada + costos de LLM/STT/TTS subyacentes",
-        "precio_publico_o_ref": "Tarifa por minuto de agente de voz + consumo de modelos/proveedores conectados",
+        "precio_publico_o_ref": "Tarifa por minuto de agente de voz (~$0.05+/min plataforma + costos de LLM/STT/TTS)",
     },
     "LangGraph": {
         "licenciamiento": "Framework Python/TS (open-source o LangSmith/LangGraph Platform)",
@@ -168,21 +267,13 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Model Context Protocol (estándar abierto de conectores/herramientas)",
         "precio_publico_o_ref": "Estándar abierto; costo asociado a servidores/APIs/cómputo hosteado",
     },
-    "AWS": {
-        "licenciamiento": "Consumo PAYG / Savings Plans / RIs (EC2, EKS, Lambda, Bedrock, SageMaker)",
-        "precio_publico_o_ref": "Calculadora pública AWS; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes",
-    },
-    "Azure": {
-        "licenciamiento": "Consumo PAYG / Reservations / Hybrid Benefit (VMs, AKS, Azure AI Foundry, Azure ML)",
-        "precio_publico_o_ref": "Calculadora pública Azure; VMs ref. ~$120-$160/mes, K8s 3 nodos ~$450-$650/mes",
-    },
     "CrowdStrike": {
         "licenciamiento": "Suscripción por endpoint/host/mes según módulos Falcon",
         "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes según módulos",
     },
     "Wiz": {
         "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
-        "precio_publico_o_ref": "Sin tarifa pública fija; ref. desde ~$25,000/año según escala cloud",
+        "precio_publico_o_ref": "Cotización anual empresarial según volumen de recursos/cargas cloud",
     },
     "Wasabi": {
         "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
@@ -358,17 +449,16 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 SYSTEM_PROMPT_COMPTECH = """
 Eres un equipo consultor multidisciplinario en comptech-arquitecto-interactivo.
-Distinguirás tres propósitos claros en el documento:
-- Informe de Consultoría: asesoría, diagnóstico, arquitectura, ML predictivo, comparativa y estimación de costos/TCO.
-- Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa necesaria para iniciar.
-- TDR para Licitación: objeto, alcance licitable, requisitos técnicos, entregables, SLAs y criterios de aceptación para convocar o evaluar proveedores.
+Separa claramente tres propósitos:
+- Informe de Consultoría: diagnóstico, arquitectura, ML predictivo, comparativa y estimación de costos/TCO.
+- Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa para iniciar.
+- TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
 Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX ni caracteres de escape como \\$.
-3. Cuando se utilicen herramientas de Google, escribe sus nombres oficiales en inglés (Google Cloud, Vertex AI, Gemini, Cloud Run, BigQuery, Cloud Storage, Dialogflow CX, Dialogflow ES).
-4. Cada elemento de herramientas_costos debe incluir: "herramienta_o_servicio", "modulo_y_nube", "costo_implementacion_usd", "costo_consumo_mensual_usd", "costo_soporte_mensual_usd".
-5. Incluye SOLO las marcas o herramientas seleccionadas o explícitamente pedidas; no agregues ciberseguridad extra si no fue solicitada.
+3. Usa siempre los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, BigQuery, Cloud Storage, Google Security Operations, Security Command Center, Cloud Armor, Cloud NGFW, Apigee, Chrome Enterprise Premium, Dialogflow CX, Dialogflow ES), AWS y Azure.
+4. Incluye en herramientas_costos SOLO las marcas, licencias, nubes o servicios seleccionados o pedidos, con su tipo de licenciamiento y precio de referencia alineado a precios públicos/de mercado.
 """
 
 
@@ -384,9 +474,9 @@ def _normalizar_nombre_herramienta(nombre: str) -> str:
     if not limpio:
         return ""
     low = limpio.lower()
-    if low in NOMBRES_OFICIALES_GOOGLE_EN:
-        return NOMBRES_OFICIALES_GOOGLE_EN[low]
-    for alias, oficial in NOMBRES_OFICIALES_GOOGLE_EN.items():
+    if low in NOMBRES_OFICIALES_EN:
+        return NOMBRES_OFICIALES_EN[low]
+    for alias, oficial in NOMBRES_OFICIALES_EN.items():
         if re.search(rf"\b{re.escape(alias)}\b", low):
             if oficial == "Gemini" and "enterprise" in low:
                 return "Gemini Enterprise"
@@ -470,7 +560,7 @@ def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
                 break
 
     str_defaults = {
-        "titulo_propuesta": "Propuesta Ejecutiva de Consultoría",
+        "titulo_propuesta": "Informe de Consultoría",
         "resumen_ejecutivo": "",
         "clasificacion_modulo_y_nivel_ia": "",
         "tarifario_fase0_diagnostico": "",
@@ -740,7 +830,7 @@ def _construir_prompts_desde_informe(
     prompt_arq = (
         f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
         f"con capas horizontales claras en español y un bloque lateral derecho 'ML Predictivo y Evolución'. "
-        f"Usa nombres oficiales en inglés para servicios de Google: {herr_txt}. "
+        f"Usa nombres oficiales en inglés para servicios de Google y cloud: {herr_txt}. "
         f"Plataforma: {nube}. Alcance: {modulo_limpio}. Resumen: {base_resumen}. "
         f"{('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
         f"Todas las etiquetas descriptivas y flechas en español claro, sin texto en inglés innecesario."
@@ -837,7 +927,6 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
     seleccionadas = _herramientas_explicitas_usuario(req)
     herr_str = ", ".join(seleccionadas) if seleccionadas else "Google Cloud"
 
-    # Requisitos del lado del cliente e información previa para iniciar la instalación
     requisitos_cliente: list[str] = [
         f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico del cliente.",
         "Red y conectividad: dominios/DNS, endpoints/APIs o webhooks accesibles, reglas de firewall/puertos y método de conexión o federación de identidad aprobado.",
@@ -855,7 +944,6 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
             f"Datos de migración: inventario de VMs/nodos ({mig.cantidad_vms_o_nodos}), buzones/licencias ({mig.cantidad_buzones_o_licencias}), registros DNS y plan de ventana de corte."
         )
 
-    # Pasos detallados de instalación y configuración
     if modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
         pasos_instalacion = [
             "1. Verificación de padrón y cantidades: validar usuarios, asientos, nodos, cores o repositorios y datos de facturación/titularidad.",
@@ -925,7 +1013,6 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
             f"Desplegar primero en entorno controlado/piloto sobre {ana.tipo_objetivo}, validando predicciones ({mlp.variable_o_evento_objetivo}) y HITL antes de ampliar a toda la operación."
         )
 
-    # TDR formal orientado a licitación / contratación de proveedor
     tdr_licitacion = {
         "objeto_y_alcance": (
             f"Contratar la provisión, configuración y puesta en marcha para {req.cliente_nombre} "
@@ -1107,7 +1194,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
         if sin_consumo_cloud and any(
             token in f"{nombre_h.lower()} {modulo_h.lower()}"
-            for token in ("google cloud", "gcp", "vertex ai", "cloud run", "bigquery", "cloud storage", "aws", "azure")
+            for token in (
+                "google cloud", "gcp", "vertex ai", "cloud run", "bigquery", "cloud storage",
+                "google security operations", "cloud armor", "cloud ngfw", "apigee",
+                "aws", "amazon ec2", "amazon eks", "aws lambda", "amazon bedrock", "aws waf",
+                "azure", "azure virtual machines", "azure kubernetes service", "azure functions",
+                "azure ai foundry", "microsoft sentinel",
+            )
         ):
             cons_m = 0.0
 
@@ -1153,7 +1246,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         )
         or any(
             m in [x.lower() for x in _herramientas_explicitas_usuario(req)]
-            for m in ("checkmarx", "snyk", "sonarqube")
+            for m in (
+                "checkmarx", "snyk", "sonarqube", "crowdstrike", "wiz",
+                "google security operations", "cloud armor", "cloud ngfw", "microsoft sentinel", "aws waf",
+            )
         )
     )
 
@@ -1400,7 +1496,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "bitacora_imagenes": [],
         "ml_learning_payload": ml_learning_payload,
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Prompts en español con nombres oficiales de Google en inglés para Nano Banana.",
+            "validacion_autocritica": "Prompts en español con nombres oficiales en inglés para Nano Banana.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
@@ -1500,7 +1596,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
 
-    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (como GitLab, GitHub o Checkmarx), bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues herramientas adicionales no solicitadas. Usa nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Cloud Run, BigQuery, Cloud Storage, Dialogflow CX).
+    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (como GitLab, GitHub o Checkmarx), bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues herramientas adicionales no solicitadas. Usa nombres oficiales en inglés para servicios de Google, AWS y Azure.
 
     Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
     {catalogo_txt}
@@ -1566,7 +1662,7 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 SYSTEM_PROMPT_TUTOR = """
 Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de comptech-arquitecto-interactivo.
-Usa los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Cloud Run, BigQuery, Cloud Storage, Dialogflow CX).
+Usa los nombres oficiales en inglés para servicios de Google, AWS y Azure (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, BigQuery, Cloud Storage, Google Security Operations, Cloud Armor, Cloud NGFW, Dialogflow CX, Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel).
 Responde ÚNICAMENTE con un objeto JSON válido.
 """
 
