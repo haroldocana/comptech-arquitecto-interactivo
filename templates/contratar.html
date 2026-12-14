@@ -19,7 +19,7 @@
       --err-text: #b42318;
       --box-bg: #f8f9fe;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -86,6 +86,7 @@
     .plan-desc {
       font-size: 0.9rem;
       color: var(--muted);
+      line-height: 1.45;
     }
     .badge {
       background: var(--primary);
@@ -217,8 +218,11 @@
 
       <div class="plan-box">
         <div>
-          <div class="plan-title">Plan Corporativo Anual · Estudio Interactivo de Consultoría</div>
-          <div class="plan-desc">Vigencia de 365 días al validar · Acceso federado con Google / Microsoft</div>
+          <div class="plan-title">Plan Corporativo Anual · {{APP_NAME}}</div>
+          <div class="plan-desc">
+            Vigencia de 365 días al validar · Incluye hasta 3 colaboradores y 60 informes base · Acceso SSO (Google / Microsoft).<br />
+            Más de 3 colaboradores o más informes tienen <strong>costo adicional</strong> activado por administración.
+          </div>
         </div>
         <div class="badge">365 días</div>
       </div>
@@ -311,7 +315,7 @@
 
         <div class="field">
           <label for="notas">Notas adicionales (opcional)</label>
-          <textarea id="notas" name="notas" placeholder="Datos de facturación, equipo o comentarios para verificación..."></textarea>
+          <textarea id="notas" name="notas" placeholder="Datos de facturación, adicionales solicitados o comentarios para verificación..."></textarea>
         </div>
 
         <button class="btn" id="submitBtn" type="submit">Registrar pago y solicitud (365 días)</button>
