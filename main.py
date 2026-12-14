@@ -542,12 +542,10 @@ def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
 
 
 def _limite_usuarios_efectivo(empresa: Empresa, actor_rol: str) -> int:
-    # El cupo base es MAX_USUARIOS_ADMIN_CLIENTE (3). Cualquier aumento requiere activación desde Master Admin.
     return empresa.max_usuarios if empresa.max_usuarios is not None else MAX_USUARIOS_ADMIN_CLIENTE
 
 
 def _limite_informes_efectivo(empresa: Empresa, actor_rol: str) -> int:
-    # El cupo base es MAX_INFORMES_POR_ORGANIZACION (60). Cualquier aumento requiere activación desde Master Admin.
     base = getattr(empresa, "max_informes", None)
     return base if base is not None else MAX_INFORMES_POR_ORGANIZACION
 
@@ -636,30 +634,14 @@ def _construir_prompt_imagen_desde_consulta(
     if prompt_custom and prompt_custom.strip():
         return prompt_custom.strip()
 
-    arte = prop_dict.get("arte_y_diagramas_specs") or {}
-    if tipo == "flujo" and isinstance(arte, dict) and arte.get("prompt_flujo_espanol"):
-        return str(arte["prompt_flujo_espanol"]).strip()
-    if tipo == "arquitectura" and isinstance(arte, dict) and arte.get("prompt_arquitectura_espanol"):
-        return str(arte["prompt_arquitectura_espanol"]).strip()
-
     try:
         sol = json.loads(consulta.solicitud_json or "{}")
     except Exception:
         sol = {}
 
-    mig = sol.get("parametros_migracion") or {}
-    nube_raw = str(mig.get("destino_nube") or "").strip()
-    nube = _normalizar_nombre_cloud_en(nube_raw) if nube_raw else ""
-    if not nube:
-        ctx_low = str(sol.get("contexto_cliente") or "").lower()
-        if "aws" in ctx_low:
-            nube = "AWS"
-        elif "azure" in ctx_low:
-            nube = "Azure"
-        elif "google cloud" in ctx_low or "gcp" in ctx_low or "vertex" in ctx_low or "gemini" in ctx_low:
-            nube = "Google Cloud"
-        else:
-            nube = "Alcance configurado"
+    titulo_inf = str(prop_dict.get("titulo_propuesta") or consulta.titulo_propuesta or consulta.cliente_nombre).strip()
+    resumen_inf = str(prop_dict.get("resumen_ejecutivo") or "").strip()
+    arq_inf = str(prop_dict.get("arquitectura_tecnica_detallada") or "").strip()
 
     componentes: list[str] = []
     for item in (sol.get("herramientas_seleccionadas") or []):
@@ -672,34 +654,62 @@ def _construir_prompt_imagen_desde_consulta(
             componentes.append(n)
     if sol.get("tipo_proyecto_gitlab"):
         componentes.append("GitLab")
-    if mig.get("origen_infraestructura"):
-        n = _normalizar_nombre_cloud_en(str(mig["origen_infraestructura"]))
-        if n:
-            componentes.append(n)
-    if mig.get("migracion_correo_licencias"):
-        componentes.append(str(mig["migracion_correo_licencias"]).strip())
-    if sol.get("acoplamientos_voz_y_canales"):
-        for parte in re.split(r"[,;/+|]+", str(sol["acoplamientos_voz_y_canales"])):
-            n = _normalizar_nombre_cloud_en(parte)
-            if n:
-                componentes.append(n)
 
     herr_txt = ", ".join(dict.fromkeys(componentes)) or consulta.modulo_principal
+    texto_ref = f"{titulo_inf} {resumen_inf} {arq_inf} {herr_txt} {sol.get('contexto_cliente') or ''}"
+    pide_agentes = any(
+        k in texto_ref.lower()
+        for k in ("langgraph", "crewai", "mcp", "model context protocol", "agente", "agéntico", "agentico")
+    )
+
+    if ("crowdstrike" in texto_ref.lower() or "falcon" in texto_ref.lower()) and not pide_agentes:
+        cs_p = sol.get("parametros_ciberseguridad") or {}
+        ep = cs_p.get("endpoints_y_servidores", 150)
+        cargas = cs_p.get("cargas_cloud_y_contenedores", 25)
+        logs = cs_p.get("ingesta_logs_gb_dia", 60.0)
+        alcance_cs = f"{ep} endpoints y servidores, {cargas} cargas cloud, {logs} GB/día de telemetría"
+
+        if tipo == "flujo":
+            return (
+                f"Diagrama de flujo operativo de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+                f"basado en el informe de CrowdStrike Falcon ({alcance_cs}). "
+                f"Muestra pasos numerados en español: 1) Captura de eventos y telemetría desde endpoints, servidores y cargas cloud, "
+                f"2) Análisis conductual y detección en CrowdStrike Falcon, 3) Contención y respuesta ante amenazas, "
+                f"4) Auditoría, alertas y mejora continua de políticas. Todo el texto en español claro."
+            )
+
+        return (
+            f"Diagrama de arquitectura de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+            f"centrado estrictamente en CrowdStrike Falcon para el informe '{titulo_inf}'. "
+            f"Muestra en español: 1) Activos protegidos ({alcance_cs}), 2) Sensor y agente CrowdStrike Falcon "
+            f"(EDR/XDR, prevención de ransomware y protección de cargas cloud), 3) Telemetría segura y motor de detección/respuesta "
+            f"en la nube Falcon, 4) Consola de gestión, políticas y respuesta. "
+            f"No incluyas bloques de LangGraph, CrewAI, MCP ni bases de datos no solicitadas. "
+            f"Resumen del informe: {resumen_inf[:200]}"
+        )
+
+    arte = prop_dict.get("arte_y_diagramas_specs") or {}
+    if tipo == "flujo" and isinstance(arte, dict) and arte.get("prompt_flujo_espanol"):
+        return str(arte["prompt_flujo_espanol"]).strip()
+    if tipo == "arquitectura" and isinstance(arte, dict) and arte.get("prompt_arquitectura_espanol"):
+        return str(arte["prompt_arquitectura_espanol"]).strip()
+
+    mig = sol.get("parametros_migracion") or {}
+    nube_raw = str(mig.get("destino_nube") or "").strip()
+    nube = _normalizar_nombre_cloud_en(nube_raw) if nube_raw else "Google Cloud"
 
     if tipo == "flujo":
         return (
-            f"Diagrama de flujo operativo y motor ML predictivo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-            f"con pasos numerados en español, íconos vectoriales y bloque 'ML Predictivo y Evolución'. "
-            f"Usa nombres oficiales en inglés para servicios de Google, AWS y Azure: {herr_txt}. "
-            f"Muestra paso a paso telemetría, predicción ML, automatización en {consulta.modulo_principal}, "
-            f"validación humana y retroalimentación continua en español."
+            f"Diagrama de flujo operativo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+            f"basado en el informe '{titulo_inf}' y los componentes: {herr_txt}. "
+            f"Muestra en español el flujo real de entrada de datos/eventos, procesamiento, controles de seguridad "
+            f"y operación del alcance '{consulta.modulo_principal}'."
         )
 
     return (
         f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-        f"con capas horizontales claras en español y un bloque lateral derecho 'ML Predictivo y Evolución'. "
-        f"Usa nombres oficiales en inglés para servicios de Google, AWS y Azure: {herr_txt}. "
-        f"Plataforma: {nube}. Alcance: {consulta.modulo_principal}."
+        f"alineado estrictamente al informe '{titulo_inf}' y al alcance '{consulta.modulo_principal}'. "
+        f"Componentes: {herr_txt}. Plataforma: {nube}. Resumen: {resumen_inf[:200]}"
     )
 
 
