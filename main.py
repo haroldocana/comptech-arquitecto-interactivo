@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -34,6 +35,7 @@ ALLOWED_ORIGINS = [
 ]
 
 from ai_engine import (
+    NOMBRES_OFICIALES_EN,
     SolicitudConsultoria,
     asesorar_dimensionamiento_ia,
     generar_imagen_nano_banana,
@@ -93,6 +95,19 @@ def _rol_normalizado(rol: str | None) -> str:
     if rol == "admin_cliente":
         return "admin_cliente"
     return "tenant_user"
+
+
+def _normalizar_nombre_cloud_en(texto: str) -> str:
+    limpio = (texto or "").strip()
+    if not limpio:
+        return ""
+    low = limpio.lower()
+    if low in NOMBRES_OFICIALES_EN:
+        return NOMBRES_OFICIALES_EN[low]
+    for alias, oficial in NOMBRES_OFICIALES_EN.items():
+        if re.search(rf"\b{re.escape(alias)}\b", low):
+            return oficial
+    return limpio
 
 
 @app.on_event("startup")
@@ -282,7 +297,7 @@ def _encolar_notificacion_consultoria(
     tco_base = float(propuesta_dict.get("tco_total_usd") or 0.0)
     tco_blind = float(propuesta_dict.get("tco_blindado_total_usd") or 0.0)
     cons_mes = float(propuesta_dict.get("consumo_base_mensual_usd") or 0.0)
-    titulo = str(propuesta_dict.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()
+    titulo = str(propuesta_dict.get("titulo_propuesta") or f"Informe · {cliente_nombre}").strip()
     modo = str(propuesta_dict.get("modo_generacion") or "guiado_por_modulo").strip()
 
     asunto = f"[{APP_NAME}] Consultoría #{consulta_id} · {cliente_nombre}"
@@ -510,12 +525,18 @@ class GenerarImagenConsultaReq(BaseModel):
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
     if not fecha_str or not fecha_str.strip():
         return None
+    dt: Optional[datetime] = None
     for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"):
         try:
-            return datetime.strptime(fecha_str.strip(), fmt).replace(tzinfo=timezone.utc)
+            dt = datetime.strptime(fecha_str.strip(), fmt)
+            break
         except ValueError:
             continue
-    return datetime.fromisoformat(fecha_str.strip())
+    if dt is None:
+        dt = datetime.fromisoformat(fecha_str.strip())
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def _limite_usuarios_efectivo(empresa: Empresa, actor_rol: str) -> int:
@@ -582,7 +603,7 @@ def _guardar_consulta_en_bd(
         k: v for k, v in (propuesta_dict or {}).items()
         if k not in ("_png_flujo_bytes", "_png_arquitectura_bytes")
     }
-    titulo = str(propuesta_limpia.get("titulo_propuesta") or f"Propuesta · {cliente_nombre}").strip()[:255]
+    titulo = str(propuesta_limpia.get("titulo_propuesta") or f"Informe · {cliente_nombre}").strip()[:255]
     tco_base = f"{float(propuesta_limpia.get('tco_total_usd') or 0.0):,.2f}"
     tco_blind = f"{float(propuesta_limpia.get('tco_blindado_total_usd') or 0.0):,.2f}"
 
@@ -627,50 +648,58 @@ def _construir_prompt_imagen_desde_consulta(
         sol = {}
 
     mig = sol.get("parametros_migracion") or {}
-    nube = str(mig.get("destino_nube") or "").strip()
+    nube_raw = str(mig.get("destino_nube") or "").strip()
+    nube = _normalizar_nombre_cloud_en(nube_raw) if nube_raw else ""
     if not nube:
         ctx_low = str(sol.get("contexto_cliente") or "").lower()
         if "aws" in ctx_low:
             nube = "AWS"
         elif "azure" in ctx_low:
             nube = "Azure"
-        elif "google cloud" in ctx_low or "gcp" in ctx_low:
+        elif "google cloud" in ctx_low or "gcp" in ctx_low or "vertex" in ctx_low or "gemini" in ctx_low:
             nube = "Google Cloud"
         else:
             nube = "Alcance configurado"
 
     componentes: list[str] = []
     for item in (sol.get("herramientas_seleccionadas") or []):
-        if str(item).strip():
-            componentes.append(str(item).strip())
+        n = _normalizar_nombre_cloud_en(str(item))
+        if n:
+            componentes.append(n)
     for item in (sol.get("soluciones_ciberseguridad_evaluar") or []):
-        if str(item).strip():
-            componentes.append(str(item).strip())
+        n = _normalizar_nombre_cloud_en(str(item))
+        if n:
+            componentes.append(n)
+    if sol.get("tipo_proyecto_gitlab"):
+        componentes.append("GitLab")
     if mig.get("origen_infraestructura"):
-        componentes.append(str(mig["origen_infraestructura"]).strip())
+        n = _normalizar_nombre_cloud_en(str(mig["origen_infraestructura"]))
+        if n:
+            componentes.append(n)
     if mig.get("migracion_correo_licencias"):
         componentes.append(str(mig["migracion_correo_licencias"]).strip())
     if sol.get("acoplamientos_voz_y_canales"):
-        componentes.append(str(sol["acoplamientos_voz_y_canales"]).strip())
+        for parte in re.split(r"[,;/+|]+", str(sol["acoplamientos_voz_y_canales"])):
+            n = _normalizar_nombre_cloud_en(parte)
+            if n:
+                componentes.append(n)
 
     herr_txt = ", ".join(dict.fromkeys(componentes)) or consulta.modulo_principal
 
     if tipo == "flujo":
         return (
-            f"Flujo de Trabajo Operativo y ML Predictivo en alta resolución en español para Google Nano Banana, "
-            f"estilo consultoría ejecutiva limpia sobre fondo blanco (#FFFFFF) con acentos azul corporativo "
-            f"y verde azulado, íconos vectoriales modernos y flechas direccionales claras. "
-            f"Muestra paso a paso ingesta, predicción ML, ejecución de {consulta.modulo_principal} "
-            f"con {herr_txt}, validación y retroalimentación continua en 'ML Predictivo y Evolución'."
+            f"Diagrama de flujo operativo y motor ML predictivo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+            f"con pasos numerados en español, íconos vectoriales y bloque 'ML Predictivo y Evolución'. "
+            f"Usa nombres oficiales en inglés para servicios de Google, AWS y Azure: {herr_txt}. "
+            f"Muestra paso a paso telemetría, predicción ML, automatización en {consulta.modulo_principal}, "
+            f"validación humana y retroalimentación continua en español."
         )
 
     return (
-        f"Diagrama de arquitectura técnica en alta resolución en español para Google Nano Banana, "
-        f"estilo plano de ingeniería de soluciones limpio sobre fondo blanco corporativo (#FFFFFF), "
-        f"organizado en capas horizontales etiquetadas de arriba a abajo y un bloque lateral "
-        f"derecho llamado 'ML Predictivo y Evolución'. "
-        f"Muestra el alcance de {consulta.modulo_principal} en {nube} con {herr_txt}, "
-        f"conectividad y flujo de datos con etiquetas cortas y claras."
+        f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+        f"con capas horizontales claras en español y un bloque lateral derecho 'ML Predictivo y Evolución'. "
+        f"Usa nombres oficiales en inglés para servicios de Google, AWS y Azure: {herr_txt}. "
+        f"Plataforma: {nube}. Alcance: {consulta.modulo_principal}."
     )
 
 
@@ -767,7 +796,8 @@ async def api_registrar_pago_publico(
     correo_limpio = payload.correo_sso.strip().lower()
     empresa_limpia = payload.empresa_nombre.strip()[:160]
     contacto_limpio = payload.contacto_nombre.strip()[:160]
-    ref_limpia = payload.referencia_pago.strip()[:160]
+    pais_limpio = payload.pais_moneda.strip()[:100]
+    ref_limpia = payload.referencia_pago.strip()[:200]
 
     usuario_existente = db.query(Usuario).filter(Usuario.email == correo_limpio).first()
     empresa_existente = None
@@ -800,7 +830,7 @@ async def api_registrar_pago_publico(
     resumen_notas = [
         f"Referencia: {ref_limpia}",
         f"Método: {payload.metodo_pago.strip()}",
-        f"País/Moneda: {payload.pais_moneda.strip()}",
+        f"País/Moneda: {pais_limpio}",
     ]
     if payload.monto_reportado and payload.monto_reportado.strip():
         resumen_notas.append(f"Monto: {payload.monto_reportado.strip()}")
@@ -816,8 +846,10 @@ async def api_registrar_pago_publico(
         usuario_email=correo_limpio,
         nombre_empresa=empresa_limpia,
         admin_nombre=contacto_limpio,
+        pais_moneda=pais_limpio,
+        referencia_pago=ref_limpia,
         proveedor=payload.metodo_pago.strip()[:60] or "publico_web",
-        subscription_id=ref_limpia,
+        subscription_id=ref_limpia[:160],
         plan_id="ANUAL-365D",
         estado="pendiente_verificacion",
     )
@@ -853,6 +885,7 @@ async def api_registrar_pago_publico(
         "empresa_id": empresa_existente.id,
         "nombre_empresa": empresa_limpia,
         "correo_sso": correo_limpio,
+        "pais_moneda": pais_limpio,
         "referencia_pago": ref_limpia,
         "duracion_dias": 365,
         "estado": "pendiente_verificacion",
@@ -1195,6 +1228,8 @@ async def api_master_admin_resumen(_admin: dict = Depends(requerir_master_admin)
                 "empresa_id": p.empresa_id,
                 "nombre_empresa": p.nombre_empresa,
                 "admin_nombre": p.admin_nombre,
+                "pais_moneda": p.pais_moneda,
+                "referencia_pago": p.referencia_pago,
                 "usuario_email": p.usuario_email,
                 "proveedor": p.proveedor,
                 "subscription_id": p.subscription_id,
@@ -2012,6 +2047,15 @@ async def api_actualizar_consulta(
     db.commit()
     db.refresh(c)
 
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="editar_consulta",
+        detalle=f"Consulta #{c.id} ('{c.cliente_nombre}') actualizada. TCO Base: ${c.tco_total_usd} / Con margen: ${c.tco_blindado_total_usd}.",
+        empresa_id=c.empresa_id,
+        usuario_objetivo_id=usuario.get("id"),
+    )
+
     calibracion_actualizada = _actualizar_aprendizaje_desde_edicion(
         db=db,
         usuario=usuario,
@@ -2093,8 +2137,19 @@ async def api_eliminar_consulta(
         raise HTTPException(status_code=404, detail="Consulta no encontrada.")
     if not _es_master_admin(usuario) and c.empresa_id != usuario.get("empresa_id"):
         raise HTTPException(status_code=403, detail="No tienes permiso para eliminar esta consulta.")
+    emp_id = c.empresa_id
+    nombre_cli = c.cliente_nombre
     db.delete(c)
     db.commit()
+
+    _registrar_bitacora(
+        db=db,
+        actor=usuario,
+        accion="eliminar_consulta",
+        detalle=f"Consulta #{consulta_id} ('{nombre_cli}') eliminada.",
+        empresa_id=emp_id,
+        usuario_objetivo_id=usuario.get("id"),
+    )
     return {"eliminada": True, "id": consulta_id}
 
 
