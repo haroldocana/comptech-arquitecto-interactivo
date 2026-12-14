@@ -341,7 +341,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
 
     dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
         doc.add_heading("4. Dimensionamiento y Ciberseguridad / Pentesting", level=1)
         if dim.get("resumen_dimensionamiento"):
             doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
@@ -474,7 +474,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     herramientas = [
         [
             _s(item.get("herramienta_o_servicio")),
-            _s(item.get("modulo_y_nube")),
+            _s(item.get("formato_licenciamiento") or item.get("modulo_y_nube")),
             _s(item.get("tarifa_publica_o_ref") or "Ref. USD"),
             f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
             f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
@@ -486,7 +486,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     ]
     _add_styled_table(
         doc,
-        ["Herramienta / Servicio", "Módulo / Rol", "Referencia", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        ["Herramienta / Servicio", "Licenciamiento / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
         herramientas,
     )
 
@@ -758,6 +758,8 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     if herramientas:
         filas_h = [[
             Paragraph("<b>Herramienta / Servicio</b>", hdr_style),
+            Paragraph("<b>Licenciamiento</b>", hdr_style),
+            Paragraph("<b>Tarifa / Ref.</b>", hdr_style),
             Paragraph("<b>Impl. USD</b>", hdr_style),
             Paragraph("<b>Cons./Mes</b>", hdr_style),
             Paragraph("<b>Sop./Mes</b>", hdr_style),
@@ -767,12 +769,14 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             if isinstance(item, dict):
                 filas_h.append([
                     Paragraph(escape(_s(item.get("herramienta_o_servicio"))), cell_style),
+                    Paragraph(escape(_s(item.get("formato_licenciamiento") or item.get("modulo_y_nube"))), cell_style),
+                    Paragraph(escape(_s(item.get("tarifa_publica_o_ref") or "Ref. USD")), cell_style),
                     Paragraph(f"${float(item.get('costo_implementacion_usd') or 0):,.2f}", cell_style),
                     Paragraph(f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}", cell_style),
                     Paragraph(f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}", cell_style),
                     Paragraph(f"${float(item.get('subtotal_horizonte_usd') or 0):,.2f}", cell_style),
                 ])
-        tbl_h = Table(filas_h, colWidths=[2.6 * inch, 1.05 * inch, 1.05 * inch, 1.0 * inch, 1.1 * inch])
+        tbl_h = Table(filas_h, colWidths=[1.45 * inch, 1.45 * inch, 1.25 * inch, 0.65 * inch, 0.65 * inch, 0.6 * inch, 0.75 * inch])
         tbl_h.setStyle(
             TableStyle(
                 [
