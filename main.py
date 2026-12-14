@@ -17,9 +17,9 @@ from sqlalchemy.orm import Session
 
 load_dotenv()
 
-logger = logging.getLogger("comptech.app")
+logger = logging.getLogger("arquitecloud.app")
 
-APP_NAME = os.getenv("APP_NAME", "comptech-arquitecto-interactivo")
+APP_NAME = (os.getenv("APP_NAME") or "ArquiteCloud").strip()
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 NOTIFY_EMAIL = (os.getenv("NOTIFY_EMAIL") or "haroldocana@comptech.lat").strip()
 MAX_USUARIOS_ADMIN_CLIENTE = 3
@@ -440,6 +440,8 @@ class EmpresaActualizarIn(BaseModel):
     max_usuarios: Optional[int] = Field(default=None, ge=1, le=5000)
     max_informes: Optional[int] = Field(default=None, ge=1, le=100000)
     fecha_vencimiento: Optional[str] = None
+    costo_adicional_usd: Optional[float] = Field(default=None, ge=0.0, le=1000000.0)
+    nota_adicional: Optional[str] = Field(default=None, max_length=500)
 
 
 class UsuarioClienteCrearIn(BaseModel):
@@ -540,19 +542,14 @@ def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
 
 
 def _limite_usuarios_efectivo(empresa: Empresa, actor_rol: str) -> int:
-    base = empresa.max_usuarios if empresa.max_usuarios is not None else MAX_USUARIOS_ADMIN_CLIENTE
-    if actor_rol == "admin_cliente":
-        return min(base, MAX_USUARIOS_ADMIN_CLIENTE)
-    return base
+    # El cupo base es MAX_USUARIOS_ADMIN_CLIENTE (3). Cualquier aumento requiere activación desde Master Admin.
+    return empresa.max_usuarios if empresa.max_usuarios is not None else MAX_USUARIOS_ADMIN_CLIENTE
 
 
 def _limite_informes_efectivo(empresa: Empresa, actor_rol: str) -> int:
+    # El cupo base es MAX_INFORMES_POR_ORGANIZACION (60). Cualquier aumento requiere activación desde Master Admin.
     base = getattr(empresa, "max_informes", None)
-    if base is None:
-        base = MAX_INFORMES_POR_ORGANIZACION
-    if actor_rol == "admin_cliente":
-        return min(base, MAX_INFORMES_POR_ORGANIZACION)
-    return base
+    return base if base is not None else MAX_INFORMES_POR_ORGANIZACION
 
 
 def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
@@ -571,7 +568,10 @@ def _validar_cuota_informes_o_error(db: Session, usuario: dict) -> None:
     if usados >= limite_informes:
         raise HTTPException(
             status_code=400,
-            detail=f"Se alcanzó el límite total de informes de la organización ({usados} de {limite_informes}).",
+            detail=(
+                f"Se alcanzó el límite de informes ({usados} de {limite_informes}). "
+                "Solicita o activa un adicional con costo desde Master Admin."
+            ),
         )
 
 
@@ -1327,7 +1327,10 @@ async def crear_empresa(
         db=db,
         actor=admin,
         accion="crear_empresa",
-        detalle=f"Organización '{empresa.nombre_empresa}' creada con admin_cliente {admin_email}.",
+        detalle=(
+            f"Organización '{empresa.nombre_empresa}' creada con admin_cliente {admin_email} "
+            f"(cupo base/activo: {empresa.max_usuarios} usuarios, {empresa.max_informes} informes)."
+        ),
         empresa_id=empresa.id,
         usuario_objetivo_id=nuevo_admin.id,
     )
@@ -1352,6 +1355,9 @@ async def actualizar_empresa(
     if not empresa:
         raise HTTPException(status_code=404, detail="Empresa no encontrada.")
     pago_anterior = empresa.estado_pago
+    usr_anterior = empresa.max_usuarios
+    inf_anterior = getattr(empresa, "max_informes", MAX_INFORMES_POR_ORGANIZACION)
+
     if payload.nombre_empresa is not None:
         empresa.nombre_empresa = payload.nombre_empresa.strip()
     if payload.dominio_corporativo is not None:
@@ -1367,6 +1373,15 @@ async def actualizar_empresa(
     db.commit()
     db.refresh(empresa)
 
+    ampliacion_cupo = (empresa.max_usuarios > usr_anterior) or (empresa.max_informes > inf_anterior)
+    extra_txt = ""
+    if payload.costo_adicional_usd is not None or (payload.nota_adicional and payload.nota_adicional.strip()):
+        costo_str = f"${float(payload.costo_adicional_usd):,.2f} USD" if payload.costo_adicional_usd is not None else "No especificado"
+        nota_str = (payload.nota_adicional or "").strip()
+        extra_txt = f" · Adicional activado (costo adicional: {costo_str}{'; ' + nota_str if nota_str else ''})"
+    elif ampliacion_cupo:
+        extra_txt = " · Ampliación de cupo activada por Master Admin (con costo adicional)"
+
     if payload.estado_pago is not None and payload.estado_pago != pago_anterior:
         _registrar_bitacora(
             db=db,
@@ -1380,7 +1395,10 @@ async def actualizar_empresa(
             db=db,
             actor=admin,
             accion="actualizar_empresa",
-            detalle=f"Configuración actualizada para '{empresa.nombre_empresa}' (cupo usuarios={empresa.max_usuarios}, informes={empresa.max_informes}).",
+            detalle=(
+                f"Configuración actualizada para '{empresa.nombre_empresa}' "
+                f"(usuarios={empresa.max_usuarios}, informes={empresa.max_informes}){extra_txt}."
+            ),
             empresa_id=empresa.id,
         )
     return {
@@ -1605,7 +1623,10 @@ async def crear_usuario_cliente(
     if not _es_master_admin(usuario) and totales >= limite_usuarios:
         raise HTTPException(
             status_code=400,
-            detail=f"Solo se permiten hasta {limite_usuarios} usuarios en la organización ({totales} de {limite_usuarios}).",
+            detail=(
+                f"Se alcanzó el límite de colaboradores ({totales} de {limite_usuarios}). "
+                "Más de 3 colaboradores requieren costo adicional activado por Master Admin."
+            ),
         )
     nuevo = Usuario(
         email=email_limpio,
@@ -1653,7 +1674,13 @@ async def actualizar_usuario_cliente(
         limite_usuarios = _limite_usuarios_efectivo(empresa, usuario["rol"])
         activos = db.query(Usuario).filter(Usuario.empresa_id == empresa.id, Usuario.is_active == True).count()
         if activos >= limite_usuarios:
-            raise HTTPException(status_code=400, detail=f"No hay cupos activos disponibles ({activos} de {limite_usuarios}).")
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"No hay cupos activos disponibles ({activos} de {limite_usuarios}). "
+                    "Más de 3 colaboradores requieren costo adicional activado por Master Admin."
+                ),
+            )
     if payload.is_active is not None:
         objetivo.is_active = payload.is_active
     if payload.rol is not None and payload.rol in ("tenant_user", "consultor", "admin_cliente"):
@@ -2166,7 +2193,7 @@ async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requeri
         return Response(
             content=generar_docx_bytes(prop_lista, meta),
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.docx"'},
+            headers={"Content-Disposition": 'attachment; filename="informe-arquitecloud.docx"'},
         )
     except Exception as exc:
         logger.exception("Error al exportar .DOCX: %s", exc)
@@ -2186,7 +2213,7 @@ async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir
         return Response(
             content=generar_pdf_bytes(prop_lista, meta),
             media_type="application/pdf",
-            headers={"Content-Disposition": 'attachment; filename="propuesta-comptech.pdf"'},
+            headers={"Content-Disposition": 'attachment; filename="informe-arquitecloud.pdf"'},
         )
     except Exception as exc:
         logger.exception("Error al exportar .PDF: %s", exc)
