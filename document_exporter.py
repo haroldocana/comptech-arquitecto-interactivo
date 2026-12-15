@@ -270,6 +270,18 @@ def _tiene_ml_activo(prop: dict) -> bool:
     return False
 
 
+def _obtener_texto_rubro_a(prop: dict) -> str:
+    meses = prop["horizonte_meses"]
+    margen_lbl = f"{prop['margen_efectivo_pct']:g}%"
+    rubros_txt = prop.get("desglose_financiero_tres_rubros") or {}
+    if isinstance(rubros_txt, dict) and rubros_txt.get("rubro_1_licenciamiento_herramientas"):
+        return _s(rubros_txt.get("rubro_1_licenciamiento_herramientas"))
+    return (
+        f"Base {meses}m: ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · "
+        f"Con margen {margen_lbl} ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD (${prop['consumo_blindado_mensual_usd']:,.2f}/mes)."
+    )
+
+
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     prop = _normalizar_propuesta(dict(data or {}))
     meses = prop["horizonte_meses"]
@@ -283,9 +295,9 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     normal_style.font.color.rgb = RGBColor(30, 41, 59)
 
     p_kicker = doc.add_paragraph()
-    r_k = p_kicker.add_run(f"INFORME EJECUTIVO DE CONSULTORÍA · {marca_header}")
+    r_k = p_kicker.add_run(f"INFORME EJECUTIVO DE CONSULTORÍA · {marca_header} · ISO/IEC 27001 · ISO 41001 · TOGAF")
     r_k.bold = True
-    r_k.font.size = Pt(10)
+    r_k.font.size = Pt(9.5)
     r_k.font.color.rgb = RGBColor(29, 78, 216)
 
     p_tit = doc.add_paragraph()
@@ -481,11 +493,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     doc.add_heading(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", level=1)
     p_r1 = doc.add_paragraph()
-    p_r1.add_run("Rubro A · Consumo / Licenciamiento: ").bold = True
-    p_r1.add_run(
-        f"Base {meses}m: ${prop['total_consumo_horizonte_usd']:,.2f} USD (${prop['consumo_base_mensual_usd']:,.2f}/mes) · "
-        f"Con margen {margen_lbl} ({meses}m): ${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD (${prop['consumo_blindado_mensual_usd']:,.2f}/mes)."
-    )
+    p_r1.add_run("Rubro A · Licencias / Pool y Consumo: ").bold = True
+    p_r1.add_run(_obtener_texto_rubro_a(prop))
 
     p_r2 = doc.add_paragraph()
     p_r2.add_run("Rubro B · Implementación: ").bold = True
@@ -510,7 +519,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     ]
     _add_styled_table(
         doc,
-        ["Herramienta / Servicio", "Licenciamiento / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        ["Herramienta / Servicio", "Licenciamiento / Pool / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
         herramientas,
     )
 
@@ -615,7 +624,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     )
 
     story = []
-    story.append(Paragraph(f"<b>INFORME EJECUTIVO DE CONSULTORÍA · {escape(marca_header)}</b>", kicker_style))
+    story.append(Paragraph(f"<b>INFORME EJECUTIVO DE CONSULTORÍA · {escape(marca_header)} · ISO/IEC 27001 · ISO 41001 · TOGAF</b>", kicker_style))
     story.append(
         Paragraph(
             f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA')}</b>",
@@ -764,11 +773,10 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
     story.append(Paragraph(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", h1))
+    r1_line = escape(_obtener_texto_rubro_a(prop))
     story.append(
         Paragraph(
-            f"<b>Rubro A · Consumo / Licenciamiento:</b> Base {meses}m: ${prop['total_consumo_horizonte_usd']:,.2f} USD "
-            f"(${prop['consumo_base_mensual_usd']:,.2f}/mes) · Con margen {margen_lbl} ({meses}m): "
-            f"${prop['total_consumo_blindado_horizonte_usd']:,.2f} USD (${prop['consumo_blindado_mensual_usd']:,.2f}/mes).<br/>"
+            f"<b>Rubro A · Licencias / Pool y Consumo:</b> {r1_line}<br/>"
             f"<b>Rubro B · Implementación:</b> ${prop['total_implementacion_usd']:,.2f} USD · "
             f"<b>Rubro C · Soporte ({meses}m):</b> ${prop['total_soporte_horizonte_usd']:,.2f} USD.",
             body,
@@ -779,7 +787,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     if herramientas:
         filas_h = [[
             Paragraph("<b>Herramienta / Servicio</b>", hdr_style),
-            Paragraph("<b>Licenciamiento</b>", hdr_style),
+            Paragraph("<b>Licenciamiento / Pool</b>", hdr_style),
             Paragraph("<b>Tarifa / Ref.</b>", hdr_style),
             Paragraph("<b>Impl. USD</b>", hdr_style),
             Paragraph("<b>Cons./Mes</b>", hdr_style),
