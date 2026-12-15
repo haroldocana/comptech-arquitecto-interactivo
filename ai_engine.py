@@ -89,7 +89,7 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
 
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Google Cloud": {
-        "licenciamiento": "Pay-as-you-go / Committed Use Discounts (Compute Engine, Cloud Run, Cloud IAM, Virtual Private Cloud)",
+        "licenciamiento": "Pay-as-you-go / Committed Use Discounts / Pool o consumo GCP (Compute Engine, Cloud Run, Cloud IAM, Virtual Private Cloud)",
         "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; internet egress ~$0.08-$0.09/GB after free tier",
     },
     "Vertex AI": {
@@ -97,11 +97,11 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "precio_publico_o_ref": "Public pricing: online prediction ref. ~$1.38/hr (1-yr plan ~$1.24/hr); batch prediction ref. ~$2.22/hr; custom/GPU machines billed per hour",
     },
     "Gemini": {
-        "licenciamiento": "Pay-as-you-go per 1M input/output tokens or enterprise API/model tier",
-        "precio_publico_o_ref": "Public token pricing per 1M tokens via Gemini API or Vertex AI (varies by model tier and context size)",
+        "licenciamiento": "Por asiento/pool de licencias o pay-as-you-go por 1M tokens / API",
+        "precio_publico_o_ref": "Public token pricing per 1M tokens via Gemini API or Vertex AI (varies by model tier and context size); también aplicable a pool/asientos según alcance",
     },
     "Gemini Enterprise": {
-        "licenciamiento": "Per-user/month subscription or Flexible Savings Plan (1-year / 3-year)",
+        "licenciamiento": "Per-user/month subscription, pool de licencias, or Flexible Savings Plan (1-year / 3-year)",
         "precio_publico_o_ref": "Public enterprise AI plans; Flexible Savings Plans offer ~10% (1-yr) to ~20% (3-yr) discount vs. list rate",
     },
     "Cloud Run": {
@@ -230,7 +230,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (ref. ~$7-$22+/usuario/mes según plan); migración según volumen",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (Business Starter ref. ~$7/usuario/mes; Business Standard ref. ~$14/usuario/mes; migración según volumen)",
     },
     "Microsoft 365": {
         "licenciamiento": "Suscripción por usuario/mes (Business Basic/Standard/Premium, E3/E5, Copilot)",
@@ -467,7 +467,7 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 SYSTEM_PROMPT_COMPTECH = """
 Eres un equipo consultor multidisciplinario en ArquiteCloud.
 Separa claramente tres propósitos:
-- Informe de Consultoría: diagnóstico, arquitectura, ML predictivo, comparativa y estimación de costos/TCO.
+- Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, ML predictivo, comparativa y estimación de costos/TCO.
 - Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa para iniciar.
 - TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
@@ -475,7 +475,7 @@ Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
 3. Usa siempre los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, Cloud Functions, Dataflow, BigQuery, Cloud Storage, Cloud SQL, Cloud Spanner, Cloud IAM, Virtual Private Cloud, Google Security Operations, Cloud Armor, Cloud NGFW, Apigee, Chrome Enterprise Premium, Dialogflow CX, Dialogflow ES), AWS y Azure.
-4. Incluye en herramientas_costos SOLO las marcas, licencias, nubes o servicios seleccionados o pedidos, con su tipo de licenciamiento y precio de referencia alineado a precios públicos/de mercado. No agregues agentes, IA, ML predictivo, MCP ni migración/DRP si no forman parte del alcance solicitado.
+4. Distingue entre Licencias / Pool (asientos, planes o pool de licencias) y Consumo GCP (consumo variable pay-as-you-go en GCP). Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos, respetando si el consumo cloud está excluido o acotado.
 5. Usa estándares y marcos reconocidos con su nombre exacto: "ISO/IEC 27001" para gestión de seguridad de la información, "ISO 41001" para gestión de instalaciones y soporte (Facility Management) cuando aplique, y "TOGAF" para arquitectura empresarial. No inventes normas inexistentes como "ISO 4700" ni escribas "TOAF".
 """
 
@@ -1021,7 +1021,7 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
         if k.lower() in low or low in k.lower():
             return v
     return {
-        "licenciamiento": "Licenciamiento o consumo según marca/plan seleccionado",
+        "licenciamiento": "Licenciamiento / Pool o consumo según marca/plan seleccionado",
         "precio_publico_o_ref": "Estimación referencial en USD sujeta a validación de volumen/contrato",
     }
 
@@ -1086,7 +1086,7 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
         requisitos_cliente = [
             f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico del cliente.",
             "Red y conectividad: dominios/DNS, endpoints/APIs o webhooks accesibles, reglas de firewall/puertos y método de conexión o federación de identidad aprobado.",
-            f"Información del entorno y volumen: inventario de {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo.lower()}, {req.usuarios_estimados} usuarios estimados{vol_txt} y ventanas de prueba o mantenimiento.",
+            f"Licencias/pool y consumo GCP: confirmación de asientos, planes o pool de licencias, detalle de {req.usuarios_estimados} usuarios estimados{vol_txt} y límites o topes de consumo GCP.",
             "Credenciales y entrega segura: canal cifrado/gestor de secretos para credenciales o tokens (sin enviar secretos por texto plano) y definición de usuarios de prueba y criterios de aceptación.",
         ]
 
@@ -1102,13 +1102,13 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
 
         if modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
             pasos_instalacion = [
-                "1. Verificación de padrón y cantidades: validar usuarios, asientos, nodos, cores o repositorios y datos de facturación/titularidad.",
-                "2. Alta y asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias a cuentas y configurar roles iniciales.",
+                "1. Verificación de padrón, planes y pool: validar usuarios, asientos, planes/tiers (ej. Business Starter / Business Standard), pool de licencias y datos de facturación/titularidad.",
+                "2. Alta, renovación o asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias o pool a cuentas y configurar roles iniciales.",
                 "3. Verificación de acceso y entrega: comprobar inicio de sesión, permisos y disponibilidad de licencias asignadas y emitir acta de entrega.",
-                "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos utilizados y procedimiento de ampliación o baja.",
+                "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos/pool utilizados y procedimiento de ampliación o baja.",
             ]
             recomendacion_instalacion = (
-                "Validar cantidades finales y modalidad de suscripción antes de activar o facturar licencias, "
+                "Validar cantidades finales, planes/pool y modalidad de suscripción antes de activar o renovar licencias, "
                 "manteniendo estrictamente lo solicitado."
             )
         elif tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github"):
@@ -1160,31 +1160,31 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
             )
         else:
             pasos_instalacion = [
-                f"1. Preparación de entorno y telemetría: configurar accesos, permisos y colectores de señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
+                f"1. Preparación de entorno, licencias/pool y telemetría: configurar accesos, permisos, licencias/pool y señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
                 f"2. Instalación y configuración de servicios: desplegar conectores, flujos y componentes ({herr_str}).",
                 "3. Pruebas integrales y validación: probar flujos, controles de acceso/seguridad y reglas de validación ante desvíos o casos sensibles.",
-                "4. Operación, monitoreo y rollback: vigilar latencia, disponibilidad, consumo y estabilidad, con procedimiento de reversión de versiones.",
+                "4. Operación, monitoreo y rollback: vigilar latencia, disponibilidad, consumo GCP/licencias y estabilidad, con procedimiento de reversión de versiones.",
             ]
             recomendacion_instalacion = (
-                f"Desplegar primero en entorno controlado/piloto sobre {ana.tipo_objetivo}, validando funcionamiento y controles antes de ampliar a toda la operación."
+                f"Desplegar primero en entorno controlado/piloto sobre {ana.tipo_objetivo}, validando funcionamiento, consumo y controles antes de ampliar a toda la operación."
             )
 
         tdr_licitacion = {
             "objeto_y_alcance": (
-                f"Contratar la provisión, configuración y puesta en marcha para {req.cliente_nombre} "
+                f"Contratar la provisión, renovación y/o puesta en marcha para {req.cliente_nombre} "
                 f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
-                f"cubriendo {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}), {req.usuarios_estimados} usuarios "
+                f"cubriendo {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}), {req.usuarios_estimados} usuarios/asientos "
                 f"y el stack solicitado ({herr_str})."
             ),
             "requisitos_tecnicos_minimos": (
-                f"Soporte sobre {herr_str}, integración con {ana.metricas_y_senales}"
+                f"Soporte sobre {herr_str}, separación clara entre licencias/pool y consumo GCP, integración con {ana.metricas_y_senales}"
                 + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes" if incluye_ml else "")
                 + ", controles de acceso/seguridad alineados con ISO/IEC 27001 y compatibilidad con el entorno del cliente."
             ),
             "entregables_exigidos": [
-                "Documento de arquitectura y diseño técnico aprobado.",
-                "Solución instalada y configurada conforme al Manual de Instalación.",
-                "Evidencias de pruebas funcionales, de integración y validación de seguridad.",
+                "Documento de arquitectura, licenciamiento/pool y diseño técnico aprobado.",
+                "Solución/licencias configuradas y operativas conforme al Manual de Instalación.",
+                "Evidencias de pruebas funcionales, de integración, control de consumo y validación de seguridad.",
                 "Manual operativo, documentación de configuración y transferencia técnica al equipo del cliente.",
             ],
             "slas_y_criterios_aceptacion": (
@@ -1307,11 +1307,17 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     factor_margen = 1.0 + (margen_efectivo_pct / 100.0)
 
     paso2 = req.parametros_paso2 or {}
-    sin_consumo_cloud = any(
-        "no aplica" in str(v).lower()
-        and ("gcp" in str(k).lower() or "cloud" in str(k).lower() or "consumo" in str(k).lower())
-        for k, v in paso2.items()
-    ) or ("sin consumo de gcp" in (req.contexto_cliente or "").lower()) or ("sin consumo nube" in (req.contexto_cliente or "").lower())
+    ctx_low = (req.contexto_cliente or "").lower()
+    sin_consumo_cloud = (
+        any(
+            "no aplica" in str(v).lower()
+            and ("gcp" in str(k).lower() or "cloud" in str(k).lower() or "consumo" in str(k).lower())
+            for k, v in paso2.items()
+        )
+        or ("sin consumo gcp variable" in ctx_low)
+        or ("sin consumo de gcp" in ctx_low)
+        or ("sin consumo nube" in ctx_low)
+    )
 
     sin_dr = any(
         "no aplica" in str(v).lower()
@@ -1449,15 +1455,15 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     evolucion_ml = recomendar_y_evolucionar_herramientas_ml(req, desglose_herramientas)
 
     margen_lbl = f"{margen_efectivo_pct:g}%"
-    nota_cloud = "$0.00 (Sin consumo cloud)" if sin_consumo_cloud else f"${total_cons_h:,.2f} USD ({meses}m)"
+    nota_cloud = "$0.00 (Sin consumo GCP variable)" if sin_consumo_cloud else f"${total_cons_h:,.2f} USD ({meses}m)"
 
     rubro_1_limpio = (
-        f"Consumo / Licenciamiento Base: {nota_cloud} (${total_cons_m:,.2f} USD/mes) · "
-        f"Consumo con margen {margen_lbl} ({meses}m): ${cons_blindado_h:,.2f} USD."
+        f"Licencias / Pool y Consumo Base: {nota_cloud} (${total_cons_m:,.2f} USD/mes) · "
+        f"Con margen {margen_lbl} ({meses}m): ${cons_blindado_h:,.2f} USD."
     )
     rubro_2_limpio = (
-        f"Consumo mensual base: ${total_cons_m:,.2f} USD/mes · "
-        f"Consumo mensual con margen {margen_lbl}: ${cons_blindado_m:,.2f} USD/mes · "
+        f"Consumo / suscripción mensual base: ${total_cons_m:,.2f} USD/mes · "
+        f"Con margen {margen_lbl}: ${cons_blindado_m:,.2f} USD/mes · "
         f"Acumulado horizonte ({meses}m) con margen: ${cons_blindado_h:,.2f} USD."
     )
     rubro_3_limpio = (
@@ -1538,7 +1544,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     if mig_p.origen_infraestructura or mig_p.destino_nube or mig_p.migracion_correo_licencias:
         filas_limpias.append({
-            "parametro_o_variable": "Migración / Licenciamiento configurado",
+            "parametro_o_variable": "Migración / Licenciamiento / Pool configurado",
             "valor_solicitado_o_base": (
                 f"Origen: {_normalizar_nombre_herramienta(mig_p.origen_infraestructura) or 'N/A'} | "
                 f"Destino: {_normalizar_nombre_herramienta(mig_p.destino_nube) or 'N/A'} | "
@@ -1628,7 +1634,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
                 f"Modo: {modo} | Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
-                f"Usuarios: {req.usuarios_estimados} | Horizonte: {meses}m | "
+                f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m | "
                 f"Endpoints/Servidores: {cs_p.endpoints_y_servidores} | Cargas Cloud: {cs_p.cargas_cloud_y_contenedores}"
             ),
             "filas": filas_limpias,
@@ -1645,7 +1651,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "entregables_obligatorios": tdr_licitacion["entregables_exigidos"],
             "slas_exigidos": tdr_licitacion["slas_y_criterios_aceptacion"],
             "perfil_equipo_y_criterios_aceptacion": (
-                "Proveedor con experiencia comprobable en arquitectura, integración, seguridad y operación del alcance solicitado."
+                "Proveedor con experiencia comprobable en arquitectura, integración, licenciamiento/consumo, seguridad y operación del alcance solicitado."
             ),
         },
         "desglose_financiero_tres_rubros": {
@@ -1671,7 +1677,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
-            "regla_mejora_sugerida": "Ajusta selección de herramientas, escenario GitLab, llave en mano o margen para recalcular.",
+            "regla_mejora_sugerida": "Ajusta selección de herramientas, licencias/pool, consumo GCP, escenario GitLab, llave en mano o margen para recalcular.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
