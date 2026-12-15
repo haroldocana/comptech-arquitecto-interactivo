@@ -1191,6 +1191,25 @@
             <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
 
+          <div id="bloqueRepartoLicenciasCaso" class="white-box hidden">
+            <div class="font-bold" style="margin-bottom:6px;">Reparto Automático de Licencias y Complementos por Caso</div>
+            <div id="resumenRepartoLicenciasTxt" style="font-size:11.5px;color:#334155;margin-bottom:8px;"></div>
+            <div class="table-wrap" style="margin-bottom:0;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Caso / Equipo</th>
+                    <th class="text-right">Licencias</th>
+                    <th>Starter / Standard</th>
+                    <th class="text-right">Gemini</th>
+                    <th>Flujo / Automatización</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyRepartoLicenciasCaso"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="white-box">
             <div class="font-bold" style="margin-bottom:4px;">ML Predictivo, Motor y Evolución de Herramientas</div>
             <div id="prop_ml_evolucion_resumen_txt" style="font-size:12px;color:#334155;margin-bottom:6px;"></div>
@@ -2850,7 +2869,7 @@
           return id + '{"' + _limpiarTextoMermaidSimple(lbl, 44) + '"}';
         });
         s = s.replace(/([A-Za-z0-9_]+)\s*\(([^)]*)\)/g, function (_, id, lbl) {
-          return id + '("' + _limpiarTextoMermaidSimple(lbl, 44) + '")';
+          return id + '("' + _limpiar_textoMermaidSimple(lbl, 44) + '")';
         });
         s = s.replace(/-->\s*\|([^|]*)\|/g, function (_, edgeLbl) {
           return '-->|"' + _limpiarTextoMermaidSimple(edgeLbl, 24) + '"|';
@@ -3081,6 +3100,39 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
+    function pintarRepartoLicenciasPorCaso() {
+      var box = document.getElementById("bloqueRepartoLicenciasCaso");
+      var txtEl = document.getElementById("resumenRepartoLicenciasTxt");
+      var tbodyEl = document.getElementById("tbodyRepartoLicenciasCaso");
+      if (!box || !txtEl || !tbodyEl) return;
+
+      var reparto = (propuestaActual && propuestaActual.distribucion_licencias_por_caso) || null;
+      var items = (reparto && Array.isArray(reparto.desglose_por_caso)) ? reparto.desglose_por_caso : [];
+      if (!items.length) {
+        box.classList.add("hidden");
+        txtEl.textContent = "";
+        tbodyEl.innerHTML = "";
+        return;
+      }
+
+      box.classList.remove("hidden");
+      txtEl.textContent = reparto.resumen_reparto || "";
+      tbodyEl.innerHTML = items.map(function (it) {
+        var st = Number(it.licencias_business_starter || 0);
+        var sd = Number(it.licencias_business_standard || 0);
+        var tierStr = (st || sd) ? (st + " Starter / " + sd + " Standard") : "Según plan";
+        return (
+          "<tr>" +
+            '<td class="font-bold">' + escaparHtml(it.caso_o_area || "") + "</td>" +
+            '<td class="text-right font-semibold">' + escaparHtml(String(it.licencias_workspace_total || 0)) + "</td>" +
+            "<td>" + escaparHtml(tierStr) + "</td>" +
+            '<td class="text-right font-bold">' + escaparHtml(String(it.licencias_gemini || 0)) + "</td>" +
+            "<td>" + escaparHtml(it.proceso_y_automatizacion || "") + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
     function pintarPropuestaEnPantalla() {
       if (!propuestaActual) return;
       if (propuestaActual.margen_efectivo_pct != null && document.getElementById("margen_aplicado_pct")) {
@@ -3099,6 +3151,8 @@
       document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
       document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
       document.getElementById("edit_arquitectura").value = arqTexto;
+
+      pintarRepartoLicenciasPorCaso();
 
       var gob = propuestaActual.gobernanza_y_recomendaciones || {};
       var segParts = [
