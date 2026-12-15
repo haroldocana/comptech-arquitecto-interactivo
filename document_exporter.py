@@ -26,6 +26,7 @@ from reportlab.platypus import (
 
 BASE_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = BASE_DIR / "generated_images"
+TARIFA_HORA_SERVICIO_USD = 150.0
 
 
 def _limpiar_texto_exportacion(texto: str) -> str:
@@ -84,6 +85,11 @@ def _data_url_a_bytes(data_url: str) -> bytes | None:
     return None
 
 
+def _sanear_etiqueta_export(texto: str) -> str:
+    limpio = re.sub(r'["\(\)\[\]\{\}|]', " ", texto or "")
+    return " ".join(limpio.split()).strip() or "Nodo"
+
+
 def _sanear_mermaid_export(codigo: str, tipo: str = "arquitectura") -> str:
     txt = (codigo or "").strip()
     if txt.startswith("```"):
@@ -96,9 +102,9 @@ def _sanear_mermaid_export(codigo: str, tipo: str = "arquitectura") -> str:
         if tipo == "flujo":
             return (
                 "flowchart LR\n"
-                '  A["1. Diagnostico y Alcance"] --> B["2. Configuracion y Licencias"]\n'
-                '  B --> C["3. Pruebas y Revision HITL"]\n'
-                '  C --> D["4. Capacitacion y Entrega"]'
+                '  A["1. Empezar: Diagnostico y Base"] --> B["2. Aprobar: Alcance, TCO y HITL"]\n'
+                '  B --> C["3. Ejecutar: Flujos, Capas y Pruebas"]\n'
+                '  C --> D["4. Terminar: Capacitacion y Cierre"]'
             )
         return (
             "flowchart TD\n"
@@ -117,14 +123,14 @@ def _sanear_mermaid_export(codigo: str, tipo: str = "arquitectura") -> str:
             m_sub = re.match(r"^subgraph\s+([^\[\s]+)(?:\s*\[([^\]]*)\])?$", s)
             if m_sub:
                 sid = re.sub(r"[^A-Za-z0-9_]", "_", m_sub.group(1)) or "Bloque"
-                slbl = re.sub(r'["\(\)\[\]\{\}|]', " ", m_sub.group(2) or m_sub.group(1)).strip()
+                slbl = _sanear_etiqueta_export(m_sub.group(2) or m_sub.group(1))
                 out.append(f'  subgraph {sid}["{slbl}"]')
             else:
                 out.append(f"  {s}")
             continue
         s = re.sub(
             r"([A-Za-z0-9_]+)\s*\[([^\]]*)\]",
-            lambda m: f'{m.group(1)}["{re.sub(r'["\(\)\[\]\{\}|]', " ", m.group(2)).strip()}"]',
+            lambda m: f'{m.group(1)}["{_sanear_etiqueta_export(m.group(2))}"]',
             s,
         )
         out.append(f"  {s}")
@@ -216,21 +222,21 @@ def _obtener_cronograma_implementacion(prop: dict) -> list[dict[str, str]]:
             return out
     return [
         {
-            "fase": "Fase 1 · Validación y Preparación",
-            "duracion": "Días 1–3",
-            "actividades": "Confirmación de licencias/pool, roles, políticas base y requisitos previos.",
+            "fase": "1. Empezar · Diagnóstico y Preparación",
+            "duracion": "Días 1–2",
+            "actividades": "Confirmación de licencias/pool, alcance, permisos y requisitos previos.",
             "entregable": "Alcance y accesos validados.",
         },
         {
-            "fase": "Fase 2 · Implementación y Pruebas",
-            "duracion": "Días 4–7",
-            "actividades": "Configuración de solución, flujos/controles y pruebas con revisión humana.",
-            "entregable": "Entorno configurado y probado.",
+            "fase": "2. Aprobar y Configurar · Flujos y Piloto HITL",
+            "duracion": "Días 3–5",
+            "actividades": "Aprobación de alcance/costos, configuración de flujos/controles y pruebas con revisión humana.",
+            "entregable": "Entorno configurado y pruebas aprobadas.",
         },
         {
-            "fase": "Fase 3 · Capacitación y Entrega",
-            "duracion": "Días 8–10",
-            "actividades": "Capacitación por módulos, puesta en marcha y transferencia operativa.",
+            "fase": "3. Terminar · Capacitación (4 Horas) y Cierre",
+            "duracion": "Días 6–8",
+            "actividades": "Impartir módulos de capacitación, puesta en marcha y transferencia operativa.",
             "entregable": "Acta de entrega y soporte activo.",
         },
     ]
@@ -251,20 +257,38 @@ def _obtener_capacitacion_modulos(prop: dict) -> list[dict[str, str]]:
             return out
     return [
         {
-            "modulo": "Módulo 1 · Operación Diaria",
-            "duracion": "1.5 horas",
-            "contenido": "Uso práctico por equipo, flujos aprobados y revisión humana.",
+            "modulo": "Módulo 1 · Operación Diaria y Flujos por Caso/Área (con HITL)",
+            "duracion": "1.5 horas (práctica)",
+            "contenido": "Uso práctico por equipo/caso, flujos aprobados y revisión humana.",
         },
         {
-            "modulo": "Módulo 2 · Seguridad y Cumplimiento",
+            "modulo": "Módulo 2 · Seguridad y Cumplimiento (ISO/IEC 27001)",
             "duracion": "1 hora",
-            "contenido": "Controles ISO/IEC 27001, permisos, privacidad y manejo seguro de datos.",
+            "contenido": "Controles de acceso, privacidad, seguridad y gobernanza ISO/IEC 27001, ISO 41001 y TOGAF.",
         },
         {
-            "modulo": "Módulo 3 · Administración y Contingencia",
-            "duracion": "1.5 horas",
+            "modulo": "Módulo 3 · Administración, Costos y Contingencia",
+            "duracion": "1.5 horas (taller)",
             "contenido": "Gestión de licencias/pool, control de costos y atención de incidencias.",
         },
+    ]
+
+
+def _obtener_departamentos(prop: dict) -> list[dict[str, Any]]:
+    deps = prop.get("desglose_costos_por_departamento")
+    if isinstance(deps, list) and deps:
+        return [d for d in deps if isinstance(d, dict)]
+    tco_base = float(prop.get("tco_total_usd") or 0.0)
+    tco_marg = float(prop.get("tco_blindado_todo_margen_usd") or prop.get("tco_blindado_total_usd") or tco_base)
+    return [
+        {
+            "departamento": "Alcance General del Proyecto",
+            "usuarios_estimados": int(prop.get("usuarios_estimados") or 18),
+            "proceso_y_automatizacion": "Operación, automatizaciones/flujos y revisión humana (HITL) según alcance configurado.",
+            "horas_servicio_equivalentes": round(tco_base / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD else 0.0,
+            "costo_estimado_base_usd": round(tco_base, 2),
+            "costo_estimado_con_margen_usd": round(tco_marg, 2),
+        }
     ]
 
 
@@ -354,6 +378,7 @@ def _normalizar_propuesta(data: dict) -> dict:
 
     data["cronograma_implementacion"] = _obtener_cronograma_implementacion(data)
     data["capacitacion_modulos"] = _obtener_capacitacion_modulos(data)
+    data["desglose_costos_por_departamento"] = _obtener_departamentos(data)
     return data
 
 
@@ -467,8 +492,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         meta_parts.append(f"Preparado para: {f'{solicitante} — {cargo}'.strip(' —')}")
     if prop.get("modalidad_proyecto"):
         meta_parts.append(f"Modalidad: {_s(prop.get('modalidad_proyecto'))}")
-    if meta_cliente and meta_cliente.get("usuario_email"):
-        meta_parts.append(f"Elaborado por: {_s(meta_cliente['usuario_email'])}")
+    meta_parts.append(f"Hora servicio: ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr")
     meta_parts.append(f"Horizonte: {meses} meses")
     p_m = doc.add_paragraph(" | ".join(meta_parts))
     if p_m.runs:
@@ -483,19 +507,20 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     for label, txt in _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
         ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
-        ("Diagnóstico Inicial", prop.get("tarifario_fase0_diagnostico")),
+        ("Diagnóstico Inicial (Empezar)", prop.get("tarifario_fase0_diagnostico")),
     ]):
         p = doc.add_paragraph()
         if label != "Resumen Ejecutivo":
             p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
-    doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
+    doc.add_heading("2. Arquitectura, Procesos del Caso, Implementación y Soporte", level=1)
     _agregar_imagen_docx_segura(doc, "Diagrama Técnico de Arquitectura", png_arq)
 
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
     for label, txt in _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Procesos del Proyecto (Capas de Migración / SDLC / Ciberseguridad / ML)", prop.get("procesos_dinamicos_proyecto")),
         ("Implementación según Solución", prop.get("detalle_implementacion_consultoria")),
         ("Soporte según Solución", prop.get("detalle_soporte_consultoria")),
         ("ML Predictivo / Motor", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
@@ -505,33 +530,31 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
+    doc.add_heading("3. Casos de Uso, Automatización y Costos por Área / Departamento", level=1)
+    _add_styled_table(
+        doc,
+        ["Área / Caso de Uso", "Usuarios", "Proceso y Automatización (con HITL)", "Costo Base USD", f"Con Margen ({margen_lbl})"],
+        [
+            [
+                _s(d.get("departamento")),
+                _s(d.get("usuarios_estimados")),
+                _s(d.get("proceso_y_automatizacion")),
+                f"${float(d.get('costo_estimado_base_usd') or 0):,.2f}",
+                f"${float(d.get('costo_estimado_con_margen_usd') or 0):,.2f}",
+            ]
+            for d in prop["desglose_costos_por_departamento"]
+        ],
+    )
+
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
     if _tiene_ml_activo(prop) and isinstance(evo, dict) and evo.get("herramientas_evolucion"):
-        doc.add_heading("3. Machine Learning Predictivo y Motor", level=1)
+        doc.add_heading("4. Machine Learning Predictivo y Motor", level=1)
         for it in (evo.get("herramientas_evolucion") or []):
             if isinstance(it, dict):
                 doc.add_paragraph(
                     f"{_s(it.get('herramienta'))} — {_s(it.get('accion_evolucion'))}: {_s(it.get('justificacion_predictiva'))}",
                     style="List Bullet",
                 )
-
-    dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and dim.get("filas"):
-        doc.add_heading("4. Dimensionamiento y Licenciamiento / Pool vs. Consumo", level=1)
-        _add_styled_table(
-            doc,
-            ["Parámetro / Variable", "Valor Solicitado / Base", "Dimensionamiento", "Supuesto / Validación"],
-            [
-                [
-                    _s(fd.get("parametro_o_variable")),
-                    _s(fd.get("valor_solicitado_o_base")),
-                    _s(fd.get("dimensionamiento_aplicado")),
-                    _s(fd.get("supuesto_o_validacion")),
-                ]
-                for fd in (dim.get("filas") or [])
-                if isinstance(fd, dict)
-            ],
-        )
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
@@ -562,7 +585,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p.add_run(f"{label}: ").bold = True
             p.add_run(txt)
 
-    doc.add_heading(f"6. Costos, Margen Configurable ({margen_lbl}) y TCO", level=1)
+    doc.add_heading(f"6. Aprobación Financiera · Costos, Margen ({margen_lbl}) y TCO", level=1)
     p_r1 = doc.add_paragraph()
     p_r1.add_run("Rubro A · Licencias / Pool y Consumo: ").bold = True
     p_r1.add_run(_obtener_texto_rubro_a(prop))
@@ -601,7 +624,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     )
     r_tco.bold = True
 
-    doc.add_heading("7. Cumplimiento Normativo (ISO/IEC 27001, ISO 41001, TOGAF) y Recomendaciones", level=1)
+    doc.add_heading("7. Cumplimiento Normativo (ISO/IEC 27001, ISO 41001, TOGAF) y Recomendaciones Finales", level=1)
     gob = prop.get("gobernanza_y_recomendaciones") or {}
     for label, txt in _deduplicar_textos([
         ("ISO/IEC 27001", gob.get("iso_27001") if isinstance(gob, dict) else ""),
@@ -616,7 +639,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     # PARTE 2: MANUAL DE IMPLEMENTACIÓN (APARTE Y COMPLETO)
     doc.add_page_break()
-    doc.add_heading("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · ALINEADO A ARQUITECTURA Y FLUJO)", level=1)
+    doc.add_heading("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · EMPEZAR · APROBAR · TERMINAR)", level=1)
 
     manual = prop.get("manual_instalacion") or {}
     req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
@@ -626,7 +649,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or ""
 
     if req_cli:
-        doc.add_heading("A. Requisitos Previos del Lado del Cliente", level=2)
+        doc.add_heading("A. Requisitos Previos para Empezar y Aprobar", level=2)
         for r_item in req_cli:
             doc.add_paragraph(_s(r_item), style="List Bullet")
 
@@ -639,7 +662,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         doc.add_heading("C. Procedimiento y Configuración Granular (Especialistas)", level=2)
         if rec_inst:
             doc.add_paragraph(f"Recomendación: {_s(rec_inst)}")
-        for p_item in (pasos_esp + pasos_inst):
+        for p_item in (pasos_esp if pasos_esp else pasos_inst):
             doc.add_paragraph(_s(p_item), style="List Bullet")
 
     doc.add_heading("D. Diagrama Funcional de Flujo Operativo y Ejecución", level=2)
@@ -658,7 +681,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ],
     )
 
-    doc.add_heading("F. Cronograma de Implementación Sugerido", level=2)
+    doc.add_heading("F. Cronograma de Implementación Sugerido (Empezar · Aprobar · Terminar)", level=2)
     _add_styled_table(
         doc,
         ["Fase", "Tiempo Estimado", "Actividades", "Entregable"],
@@ -774,6 +797,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         meta_parts.append(f"<b>Preparado para:</b> {escape(f'{solicitante} — {cargo}'.strip(' —'))}")
     if prop.get("modalidad_proyecto"):
         meta_parts.append(f"<b>Modalidad:</b> {escape(_s(prop.get('modalidad_proyecto')))}")
+    meta_parts.append(f"<b>Hora servicio:</b> ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr")
     meta_parts.append(f"<b>Horizonte:</b> {meses} meses")
     story.append(Paragraph(" | ".join(meta_parts), body))
     story.append(Spacer(1, 8))
@@ -781,10 +805,11 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("1. Informe de Consultoría · Resumen Ejecutivo", h1))
     story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
-    story.append(Paragraph("2. Arquitectura, Implementación, Soporte y Diagrama Técnico", h1))
+    story.append(Paragraph("2. Arquitectura, Procesos del Caso, Implementación, Soporte y Diagrama Técnico", h1))
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
     for label, txt in _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
+        ("Procesos del Proyecto (Capas de Migración / SDLC / Ciberseguridad / ML)", prop.get("procesos_dinamicos_proyecto")),
         ("Implementación según Solución", prop.get("detalle_implementacion_consultoria")),
         ("Soporte según Solución", prop.get("detalle_soporte_consultoria")),
         ("ML Predictivo / Motor", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
@@ -794,9 +819,37 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     _agregar_rl_image_seguro(story, "Diagrama Técnico de Arquitectura", _obtener_imagen_arquitectura_bytes(prop), styles)
 
+    story.append(Paragraph("3. Casos de Uso, Automatización y Costos por Área / Departamento", h1))
+    filas_dep = [[
+        Paragraph("<b>Área / Caso de Uso</b>", hdr_style),
+        Paragraph("<b>Proceso y Automatización (HITL)</b>", hdr_style),
+        Paragraph("<b>Costo Base</b>", hdr_style),
+        Paragraph(f"<b>Con Margen ({margen_lbl})</b>", hdr_style),
+    ]]
+    for d in prop["desglose_costos_por_departamento"]:
+        filas_dep.append([
+            Paragraph(escape(_s(d.get("departamento"))), cell_style),
+            Paragraph(escape(_s(d.get("proceso_y_automatizacion"))), cell_style),
+            Paragraph(f"${float(d.get('costo_estimado_base_usd') or 0):,.2f}", cell_style),
+            Paragraph(f"${float(d.get('costo_estimado_con_margen_usd') or 0):,.2f}", cell_style),
+        ])
+    tbl_dep = Table(filas_dep, colWidths=[1.55 * inch, 3.35 * inch, 0.9 * inch, 1.0 * inch])
+    tbl_dep.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ]
+        )
+    )
+    story.append(tbl_dep)
+    story.append(Spacer(1, 6))
+
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        story.append(Paragraph("3. Cuadro Comparativo y TDR para Licitación", h1))
+        story.append(Paragraph("4. Cuadro Comparativo y TDR para Licitación", h1))
         filas_c = [[
             Paragraph("<b>Proveedor / Opción</b>", hdr_style),
             Paragraph("<b>Capacidades</b>", hdr_style),
@@ -832,7 +885,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ]):
             story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    story.append(Paragraph(f"4. Costos, Margen Configurable ({margen_lbl}) y TCO", h1))
+    story.append(Paragraph(f"5. Aprobación Financiera · Costos, Margen ({margen_lbl}) y TCO", h1))
     r1_line = escape(_obtener_texto_rubro_a(prop))
     story.append(
         Paragraph(
@@ -888,7 +941,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         )
     )
 
-    story.append(Paragraph("5. Cumplimiento Normativo y Recomendaciones Finales", h1))
+    story.append(Paragraph("6. Cumplimiento Normativo y Recomendaciones Finales", h1))
     gob = prop.get("gobernanza_y_recomendaciones") or {}
     for label, txt in _deduplicar_textos([
         ("ISO/IEC 27001", gob.get("iso_27001") if isinstance(gob, dict) else ""),
@@ -900,7 +953,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     # MANUAL DE IMPLEMENTACIÓN APARTE EN PDF
     story.append(PageBreak())
-    story.append(Paragraph("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · ALINEADO A ARQUITECTURA Y FLUJO)", h1))
+    story.append(Paragraph("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · EMPEZAR · APROBAR · TERMINAR)", h1))
 
     manual = prop.get("manual_instalacion") or {}
     req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
@@ -909,7 +962,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or []
 
     if req_cli:
-        story.append(Paragraph("A. Requisitos Previos del Lado del Cliente", h2))
+        story.append(Paragraph("A. Requisitos Previos para Empezar y Aprobar", h2))
         for r_item in req_cli:
             story.append(Paragraph(f"• {escape(_s(r_item))}", body))
 
@@ -920,7 +973,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     if pasos_esp or pasos_inst:
         story.append(Paragraph("C. Procedimiento y Configuración Granular (Especialistas)", h2))
-        for p_item in (pasos_esp + pasos_inst):
+        for p_item in (pasos_esp if pasos_esp else pasos_inst):
             story.append(Paragraph(f"• {escape(_s(p_item))}", body))
 
     _agregar_rl_image_seguro(story, "Diagrama Funcional de Flujo Operativo", _obtener_imagen_flujo_bytes(prop), styles)
@@ -951,7 +1004,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(tbl_cap)
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("E. Cronograma de Implementación Sugerido", h2))
+    story.append(Paragraph("E. Cronograma de Implementación Sugerido (Empezar · Aprobar · Terminar)", h2))
     filas_cron = [[
         Paragraph("<b>Fase</b>", hdr_style),
         Paragraph("<b>Tiempo</b>", hdr_style),
