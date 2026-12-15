@@ -2299,6 +2299,51 @@ def extraer_texto_archivo_licitacion(filename: str, raw_bytes: bytes) -> str:
     return raw_bytes.decode("utf-8", errors="ignore")
 
 
+def _detectar_mime_imagen(filename: str, raw_bytes: bytes) -> str:
+    nombre = (filename or "").lower().strip()
+    if nombre.endswith(".png") or raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if nombre.endswith((".jpg", ".jpeg")) or raw_bytes.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if nombre.endswith(".webp") or raw_bytes[:4] == b"RIFF":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def extraer_texto_imagen_licitacion(filename: str, raw_bytes: bytes) -> str:
+    """Extrae texto, tablas, requisitos y TDR desde una imagen (.jpg, .jpeg, .png, .webp) usando Gemini."""
+    if not raw_bytes:
+        return ""
+    mime = _detectar_mime_imagen(filename, raw_bytes)
+    try:
+        client = _get_genai_client()
+        prompt_ocr = (
+            "Transcribe y extrae de forma fiel y completa todo el texto visible, tablas, "
+            "requerimientos técnicos, legales, financieros, términos de referencia (TDR) y marcas "
+            "mencionadas en esta imagen de licitación. Conserva códigos, números, viñetas y "
+            "columnas tal como aparecen, sin inventar datos."
+        )
+        for modelo in FALLBACK_PROPOSAL_MODELS:
+            try:
+                resp = client.models.generate_content(
+                    model=modelo,
+                    contents=[
+                        types.Part.from_bytes(data=raw_bytes, mime_type=mime),
+                        prompt_ocr,
+                    ],
+                    config=types.GenerateContentConfig(temperature=0.1),
+                )
+                txt = (getattr(resp, "text", None) or "").strip()
+                if txt:
+                    return txt
+            except Exception as exc:
+                logger.warning("Fallo OCR de imagen de licitación con modelo %s: %s", modelo, exc)
+                continue
+    except Exception as exc:
+        logger.warning("No se pudo inicializar cliente para OCR de imagen: %s", exc)
+    return ""
+
+
 def detectar_marcas_nube_y_onprem(
     texto_licitacion: str,
     marcas_extra: Optional[List[str]] = None,
