@@ -408,7 +408,7 @@
     <section class="panel theme-indigo">
       <div class="form-group">
         <div class="kicker">
-          <i data-lucide="layers" class="ico"></i> Estudio Guiado · ISO 27001 / 27035 / 20000 / 42001 / NIST CSF / PTES
+          <i data-lucide="layers" class="ico"></i> Estudio Guiado · ISO/IEC 27001 · ISO 41001 · TOGAF
         </div>
         <h2 id="tituloConfiguracionPanel">Configuración de ArquiteCloud</h2>
       </div>
@@ -617,7 +617,10 @@
           </div>
 
           <div class="sub-box sub-blue">
-            <div class="font-bold" style="margin-bottom:8px;">Migración Virtualización → Nube y Correo / Licencias (Workspace ↔ M365)</div>
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span class="font-bold">Migración Virtualización → Nube y Correo / Licencias</span>
+              <button type="button" class="btn-na" onclick="marcarBloqueNoAplica('migracion')">No aplica en este proyecto</button>
+            </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
                 <label class="field-label" for="mig_origen">Origen Virtualización / On-Premise</label>
@@ -748,7 +751,7 @@
 
           <div class="form-group">
             <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
-            <textarea id="contexto_cliente" rows="4" required>Implementar agentes de IA y modelos de Machine Learning para optimizar inventario, demanda y operación, integrando APIs/MCP con gobernanza de datos, ciberseguridad, pentesting, equipos Red/Blue/Purple y continuidad.</textarea>
+            <textarea id="contexto_cliente" rows="4" required>Despliegue de CrowdStrike Falcon para protección de endpoints, servidores y cargas cloud con políticas de contención, manual de instalación con requisitos del cliente y TDR de licitación.</textarea>
           </div>
         </div>
 
@@ -769,7 +772,7 @@
             </div>
             <div>
               <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
-              <input id="modelos_ml_base" type="text" value="Forecasting, clasificación, anomalías y embeddings" />
+              <input id="modelos_ml_base" type="text" value="" placeholder="Opcional si no aplica IA/ML" />
             </div>
           </div>
 
@@ -780,12 +783,15 @@
             </div>
             <div>
               <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
-              <input id="lenguajes_frameworks_base" type="text" value="Python, TypeScript, LangGraph / CrewAI / MCP" />
+              <input id="lenguajes_frameworks_base" type="text" value="" placeholder="Opcional si no aplica" />
             </div>
           </div>
 
           <div class="sub-box sub-blue">
-            <div class="font-bold" style="margin-bottom:8px;">Analítica de Servidores / Aplicaciones y ML Predictivo</div>
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span class="font-bold">Analítica de Servidores / Aplicaciones y ML Predictivo</span>
+              <button type="button" class="btn-na" onclick="marcarBloqueNoAplica('analitica_ml')">No aplica en este proyecto</button>
+            </div>
             <div class="row-3" style="margin-bottom:8px;">
               <div>
                 <label class="field-label" for="ana_tipo_objetivo">Analítica Enfocada en</label>
@@ -797,21 +803,21 @@
               </div>
               <div>
                 <label class="field-label" for="ana_cantidad">Cant. Servidores / Apps</label>
-                <input id="ana_cantidad" type="number" min="0" value="10" />
+                <input id="ana_cantidad" type="number" min="0" value="0" />
               </div>
               <div>
                 <label class="field-label" for="mlp_volumen">Predicciones ML / Mes</label>
-                <input id="mlp_volumen" type="number" min="0" value="50000" />
+                <input id="mlp_volumen" type="number" min="0" value="0" />
               </div>
             </div>
             <div class="row-2" style="margin-bottom:0;">
               <div>
                 <label class="field-label" for="mlp_objetivo">Variable / Evento Objetivo ML</label>
-                <input id="mlp_objetivo" type="text" value="Demanda, anomalías, saturación o riesgo operativo" />
+                <input id="mlp_objetivo" type="text" value="No aplica" />
               </div>
               <div>
                 <label class="field-label" for="mlp_horizonte">Horizonte de Predicción</label>
-                <input id="mlp_horizonte" type="text" value="7 a 30 días / ventana operativa" />
+                <input id="mlp_horizonte" type="text" value="No aplica" />
               </div>
             </div>
           </div>
@@ -824,11 +830,11 @@
                 <span>Nube, Fundación y Migración</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 3: Almacenamiento, Analítica y Bases de Datos" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <input type="checkbox" value="Módulo 3: Almacenamiento, Analítica y Bases de Datos" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
                 <span>Datos e IA / Analítica</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)" checked class="mod-extra" onchange="renderizarParametrosPorModulo()" />
+                <input type="checkbox" value="Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
                 <span>SDLC / DevSecOps y Automatización</span>
               </label>
               <label class="check-card">
@@ -853,21 +859,21 @@
             <div class="row-2" style="margin-bottom:8px;">
               <div>
                 <label class="field-label" for="ml_casos">Casos de Uso ML</label>
-                <input id="ml_casos" type="text" value="Predicción de demanda/inventario, detección de anomalías y RAG" />
+                <input id="ml_casos" type="text" value="No aplica" />
               </div>
               <div>
                 <label class="field-label" for="ml_drift">Ciclo MLOps y Data Drift</label>
-                <input id="ml_drift" type="text" value="Ingestión, entrenamiento, validación, despliegue, drift y reentrenamiento" />
+                <input id="ml_drift" type="text" value="No aplica" />
               </div>
             </div>
             <div class="row-2" style="margin-bottom:0;">
               <div>
                 <label class="field-label" for="ml_freq">Frecuencia Entrenamiento / Drift</label>
-                <input id="ml_freq" type="text" value="Reentrenamiento mensual o ante alerta de data drift" />
+                <input id="ml_freq" type="text" value="No aplica" />
               </div>
               <div>
                 <label class="field-label" for="ml_inferencias">Inferencias Estimadas / Mes</label>
-                <input id="ml_inferencias" type="number" min="0" value="50000" />
+                <input id="ml_inferencias" type="number" min="0" value="0" />
               </div>
             </div>
           </div>
@@ -926,9 +932,12 @@
           <div class="sub-box sub-rose">
             <div class="flex-between" style="margin-bottom:8px;">
               <span class="font-bold">Ciberseguridad, Pentesting y Red / Blue / Purple Teams</span>
-              <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">
-                <i data-lucide="sparkles" class="ico"></i> Tutor Ciber
-              </button>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn-na" onclick="marcarBloqueNoAplica('pentesting_teams')">Pentesting / Teams No aplica</button>
+                <button type="button" class="btn-add" onclick="abrirTutorArea('Ciberseguridad, Pentesting y Teams')">
+                  <i data-lucide="sparkles" class="ico"></i> Tutor Ciber
+                </button>
+              </div>
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
@@ -952,16 +961,16 @@
             </div>
             <div class="form-group">
               <label class="field-label" for="cs_pentest">Alcance de Pentesting (Web, API, Cloud, Red, Intrusión)</label>
-              <input id="cs_pentest" type="text" value="Web/APIs, cloud/red y pruebas de intrusión (OWASP / PTES)" />
+              <input id="cs_pentest" type="text" value="No aplica" />
             </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
                 <label class="field-label" for="cs_teams">Red / Blue / Purple Team</label>
-                <input id="cs_teams" type="text" value="Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)" />
+                <input id="cs_teams" type="text" value="No aplica" />
               </div>
               <div>
                 <label class="field-label" for="cs_freq_pentest">Frecuencia Pentesting / Ejercicios</label>
-                <input id="cs_freq_pentest" type="text" value="Pentesting semestral · Purple/Red trimestral" />
+                <input id="cs_freq_pentest" type="text" value="No aplica" />
               </div>
             </div>
             <div class="form-group" style="margin-bottom:0;">
@@ -971,20 +980,23 @@
           </div>
 
           <div class="sub-box">
-            <div class="font-bold" style="margin-bottom:8px;">Datos de Fundación Cloud, Migración y Permisos</div>
+            <div class="flex-between" style="margin-bottom:8px;">
+              <span class="font-bold">Datos de Fundación Cloud, Migración y Permisos</span>
+              <button type="button" class="btn-na" onclick="marcarBloqueNoAplica('fundacion_cloud')">No aplica en este proyecto</button>
+            </div>
             <div class="row-2" style="margin-bottom:8px;">
               <div>
                 <label class="field-label" for="fund_org">Org y Entornos</label>
-                <input id="fund_org" type="text" value="Organización · Carpetas dev/qa/prod" />
+                <input id="fund_org" type="text" value="No aplica" />
               </div>
               <div>
                 <label class="field-label" for="fund_datos">Datos / Migración / DRP</label>
-                <input id="fund_datos" type="text" value="2.5 TB DB/Archivos" />
+                <input id="fund_datos" type="text" value="No aplica" />
               </div>
             </div>
             <div>
               <label class="field-label" for="fund_iam">Identidad, RBAC y Políticas</label>
-              <input id="fund_iam" type="text" value="SSO federado, mínimo privilegio, KMS" />
+              <input id="fund_iam" type="text" value="No aplica" />
             </div>
           </div>
 
@@ -1084,7 +1096,7 @@
           <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
           <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Consultoría & Visuales</button>
           <button type="button" class="pill-nav pill-violet" onclick="filtrarSeccion('sec-dim', this)">Dimensionamiento & ML</button>
-          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & CSIRT</button>
+          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & Cumplimiento</button>
           <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Manual & TDR</button>
           <button type="button" class="pill-nav pill-emerald" onclick="filtrarSeccion('sec-fin', this)">Finanzas & TCO</button>
         </div>
@@ -1210,8 +1222,8 @@
 
         <div id="sec-ciber" class="panel theme-rose seccion-bloque">
           <div class="flex-between">
-            <h3><i data-lucide="shield-alert" class="ico"></i> Ciberseguridad Zero-Trust, Pentesting / CSIRT y Red / Blue / Purple Teams</h3>
-            <span class="badge badge-rose">ISO 27001 · 27035 · PTES</span>
+            <h3><i data-lucide="shield-alert" class="ico"></i> Ciberseguridad, Cumplimiento y Control Operativo</h3>
+            <span class="badge badge-rose">ISO/IEC 27001 · ISO 41001 · TOGAF</span>
           </div>
           <div class="form-group">
             <label class="field-label" for="edit_seguridad">Detalle de Ciberseguridad y Cumplimiento</label>
@@ -1476,6 +1488,33 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function marcarBloqueNoAplica(bloque) {
+      if (bloque === "migracion") {
+        if (document.getElementById("mig_origen")) document.getElementById("mig_origen").value = "";
+        if (document.getElementById("mig_destino")) document.getElementById("mig_destino").value = "";
+        if (document.getElementById("mig_correo_licencias")) document.getElementById("mig_correo_licencias").value = "";
+        if (document.getElementById("mig_vms_nodos")) document.getElementById("mig_vms_nodos").value = "0";
+        if (document.getElementById("mig_buzones_licencias")) document.getElementById("mig_buzones_licencias").value = "0";
+      } else if (bloque === "analitica_ml") {
+        if (document.getElementById("ana_cantidad")) document.getElementById("ana_cantidad").value = "0";
+        if (document.getElementById("mlp_volumen")) document.getElementById("mlp_volumen").value = "0";
+        if (document.getElementById("mlp_objetivo")) document.getElementById("mlp_objetivo").value = "No aplica";
+        if (document.getElementById("mlp_horizonte")) document.getElementById("mlp_horizonte").value = "No aplica";
+        if (document.getElementById("ml_casos")) document.getElementById("ml_casos").value = "No aplica";
+        if (document.getElementById("ml_drift")) document.getElementById("ml_drift").value = "No aplica";
+        if (document.getElementById("ml_freq")) document.getElementById("ml_freq").value = "No aplica";
+        if (document.getElementById("ml_inferencias")) document.getElementById("ml_inferencias").value = "0";
+      } else if (bloque === "pentesting_teams") {
+        if (document.getElementById("cs_pentest")) document.getElementById("cs_pentest").value = "No aplica";
+        if (document.getElementById("cs_teams")) document.getElementById("cs_teams").value = "No aplica";
+        if (document.getElementById("cs_freq_pentest")) document.getElementById("cs_freq_pentest").value = "No aplica";
+      } else if (bloque === "fundacion_cloud") {
+        if (document.getElementById("fund_org")) document.getElementById("fund_org").value = "No aplica";
+        if (document.getElementById("fund_datos")) document.getElementById("fund_datos").value = "No aplica";
+        if (document.getElementById("fund_iam")) document.getElementById("fund_iam").value = "No aplica";
+      }
     }
 
     function _claveMarcaTenant() {
@@ -2115,7 +2154,7 @@
         if (flujoUrl) {
           elMarcador.innerHTML = 'Imagen incrustada en <b>{{IMG_FLUJO}}</b> · <a href="' + escaparHtml(flujoUrl) + '" download>Descargar PNG para informe</a>';
         } else {
-          elMarcador.textContent = procTxt || "Pendiente de generar imagen (Gemini 3 Pro Image) para incrustar en {{IMG_FLUJO}}.";
+          elMarcador.textContent = procTxt || "Pendiente de generar imagen para incrustar en {{IMG_FLUJO}}.";
         }
       }
 
@@ -2462,21 +2501,35 @@
       }
     }
 
+    function prepararMermaidParaRender(codigo) {
+      var txt = String(codigo || "").trim();
+      if (!txt) return "";
+      txt = txt.replace(/\s+(subgraph\s+)/g, "\n  $1");
+      txt = txt.replace(/\s+(end)\b/g, "\n  $1");
+      txt = txt.replace(/\s+(classDef\s+)/g, "\n  $1");
+      txt = txt.replace(/([A-Za-z0-9_]+)\s*\[([^\]]*)\]/g, function (_, id, lbl) {
+        var limpio = String(lbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
+        return id + '["' + limpio + '"]';
+      });
+      return txt;
+    }
+
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
       var cont = document.getElementById(contenedorId);
       if (!cont) return;
       cont.innerHTML = "";
-      if (typeof mermaid === "undefined" || !codigo) {
+      var limpio = prepararMermaidParaRender(codigo);
+      if (typeof mermaid === "undefined" || !limpio) {
         var pre = document.createElement("pre");
-        pre.style.whiteSpace = "pre-wrap"; pre.textContent = codigo || "";
+        pre.style.whiteSpace = "pre-wrap"; pre.textContent = limpio || "";
         cont.appendChild(pre); return;
       }
       try {
-        var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), codigo);
+        var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), limpio);
         cont.innerHTML = res.svg || "";
       } catch (e) {
         var preErr = document.createElement("pre");
-        preErr.style.color = "#991b1b"; preErr.style.whiteSpace = "pre-wrap"; preErr.textContent = codigo;
+        preErr.style.color = "#991b1b"; preErr.style.whiteSpace = "pre-wrap"; preErr.textContent = limpio;
         cont.appendChild(preErr);
       }
     }
@@ -2651,6 +2704,18 @@
         if (Array.isArray(sol.herramientas_seleccionadas) && document.getElementById("herramientas_seleccionadas_input")) {
           document.getElementById("herramientas_seleccionadas_input").value = sol.herramientas_seleccionadas.join(", ");
         }
+        if (Array.isArray(sol.soluciones_ciberseguridad_evaluar) && document.getElementById("cs_soluciones_evaluar")) {
+          document.getElementById("cs_soluciones_evaluar").value = sol.soluciones_ciberseguridad_evaluar.join(", ");
+        }
+        if (sol.usuarios_estimados && document.getElementById("usuarios_estimados")) {
+          document.getElementById("usuarios_estimados").value = sol.usuarios_estimados;
+        }
+        var cs = sol.parametros_ciberseguridad || {};
+        if (cs.endpoints_y_servidores != null && document.getElementById("cs_endpoints")) document.getElementById("cs_endpoints").value = cs.endpoints_y_servidores;
+        if (cs.cargas_cloud_y_contenedores != null && document.getElementById("cs_cloud")) document.getElementById("cs_cloud").value = cs.cargas_cloud_y_contenedores;
+        if (cs.ingesta_logs_gb_dia != null && document.getElementById("cs_logs_gb")) document.getElementById("cs_logs_gb").value = cs.ingesta_logs_gb_dia;
+        if (cs.retencion_logs_dias != null && document.getElementById("cs_retencion")) document.getElementById("cs_retencion").value = cs.retencion_logs_dias;
+
         if (document.getElementById("es_preset_orientativo")) document.getElementById("es_preset_orientativo").checked = Boolean(sol.es_preset_orientativo);
         if (document.getElementById("llave_en_mano")) document.getElementById("llave_en_mano").checked = Boolean(sol.llave_en_mano);
         if (document.getElementById("tipo_proyecto_gitlab")) document.getElementById("tipo_proyecto_gitlab").value = sol.tipo_proyecto_gitlab || "";
@@ -2774,10 +2839,10 @@
           cantidad_servidores_o_apps: parseInt(document.getElementById("ana_cantidad").value, 10) || 0
         },
         parametros_ml_predictivo: {
-          variable_o_evento_objetivo: document.getElementById("mlp_objetivo").value.trim() || "Predicción operativa",
-          horizonte_prediccion: document.getElementById("mlp_horizonte").value.trim() || "7 a 30 días",
-          granularidad_y_frecuencia: document.getElementById("ml_freq").value.trim() || "Horaria / diaria",
-          estrategia_drift_y_reentrenamiento: document.getElementById("ml_drift").value.trim() || "Detección de drift + reentrenamiento controlado",
+          variable_o_evento_objetivo: document.getElementById("mlp_objetivo").value.trim() || "No aplica",
+          horizonte_prediccion: document.getElementById("mlp_horizonte").value.trim() || "No aplica",
+          granularidad_y_frecuencia: document.getElementById("ml_freq").value.trim() || "No aplica",
+          estrategia_drift_y_reentrenamiento: document.getElementById("ml_drift").value.trim() || "No aplica",
           volumen_predicciones_mes: parseInt(document.getElementById("mlp_volumen").value, 10) || 0
         },
         parametros_migracion: {
@@ -2894,7 +2959,6 @@
     pintarMlStateEnFormulario();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
     renderizarParametrosPorModulo();
-    agregarAgente({ nombre_arquetipo: "Agente Operativo y ML", objetivo_automatizacion: "Automatización objetiva y medible de flujo operativo", disparador: "Evento / Webhook", sistemas_conectores: "APIs / MCP", modelo_ia_ml_agente: "", stack_agente: "", nivel_hitl: "HITL en desvíos", ejecuciones_mes: 500 });
     cargarSesion();
     cargarPoliticaCalibracionDashboard();
     cargarConsultasGuardadas();
