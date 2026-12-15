@@ -442,8 +442,8 @@
           <span style="font-size:11px;color:#475569;">Técnico · Legal · Financiero</span>
         </div>
         <div class="form-group" style="margin-bottom:8px;">
-          <label class="field-label" for="archivo_licitacion_input">Ingestar Documento de Licitación (Solo Licitaciones)</label>
-          <input id="archivo_licitacion_input" type="file" accept=".txt,.md,.csv,.json,.docx,.pdf" onchange="ingestarArchivoLicitacion(event)" style="font-size:11px;padding:4px;" />
+          <label class="field-label" for="archivo_licitacion_input">Ingestar Imagen o Documento de Licitación (Solo Licitaciones)</label>
+          <input id="archivo_licitacion_input" type="file" accept=".jpg,.jpeg,.png,.webp,.txt,.md,.csv,.json,.docx,.pdf" onchange="ingestarArchivoLicitacion(event)" style="font-size:11px;padding:4px;" />
         </div>
         <div class="form-group" style="margin-bottom:8px;">
           <label class="field-label" for="texto_licitacion_tdr">Pliego / Requerimientos / Columna TDR</label>
@@ -2935,14 +2935,14 @@
 
       try {
         var r = await fetch("/api/licitaciones/ingestar-archivo", { method: "POST", credentials: "include", body: fd });
-        var data = await leerRespuestaJsonSegura(r, "No se pudo ingestar el archivo de licitación.");
+        var data = await leerRespuestaJsonSegura(r, "No se pudo ingestar el archivo o imagen de licitación.");
         if (data && data.evaluacion) pintarResultadoLicitacion(data.evaluacion);
       } catch (err) { alert(err.message); }
     }
 
     async function evaluarLicitacionDesdeUi() {
       var txt = (document.getElementById("texto_licitacion_tdr") && document.getElementById("texto_licitacion_tdr").value.trim()) || "";
-      if (!txt) { alert("Ingresa o adjunta el documento de licitación / TDR."); return; }
+      if (!txt) { alert("Ingresa o adjunta la imagen o documento de licitación / TDR."); return; }
       var cli = (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value.trim()) || "Cliente Licitación";
       var marcasRaw = (document.getElementById("herramientas_seleccionadas_input") && document.getElementById("herramientas_seleccionadas_input").value) || "";
       var marcasArr = marcasRaw.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
