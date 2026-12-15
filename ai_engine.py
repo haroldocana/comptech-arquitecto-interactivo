@@ -445,7 +445,7 @@ SYSTEM_PROMPT_COMPTECH = f"""
 Eres un equipo consultor multidisciplinario en ArquiteCloud.
 La tarifa de referencia para horas de servicio profesional (implementación, configuración, asesoría y soporte) es de ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora.
 Actúa como un consultor completo de inicio a cierre (empezar, aprobar y terminar el proyecto en orden):
-1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detección de casos de uso y áreas reales del proyecto, procesos de capas de migración (si aplica), ciclo de desarrollo/SDLC con GitLab u otras herramientas (si aplica) y ciberseguridad (si aplica), detalle de implementación y soporte a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
+1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detección de casos de uso y áreas reales del proyecto, reparto de licencias/asientos/Gemini por caso, procesos de capas de migración (si aplica), ciclo de desarrollo/SDLC con GitLab u otras herramientas (si aplica) y ciberseguridad (si aplica), detalle de implementación y soporte a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
 2. Manual de Implementación (aparte y completo): requisitos previos para empezar, pasos para usuarios sin experiencia y configuraciones granulares para especialistas, flujos con revisión humana (HITL), plan de capacitación (módulos, contenido y duración) y cronograma sugerido con tiempos, alineado con el diagrama técnico y el diagrama de flujo.
 3. TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
@@ -453,7 +453,7 @@ Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
 3. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares "ISO/IEC 27001", "ISO 41001" y "TOGAF".
-4. Adapta los casos de uso y áreas al proyecto real: no impongas los departamentos de HESTIA a otros proyectos si no aplican, y no omitas capas de migración, ciclo SDLC/GitLab o ciberseguridad cuando el proyecto las involucre.
+4. Adapta los casos de uso y áreas al proyecto real: no impongas departamentos de otros casos si no aplican, y dimensiona automáticamente las licencias y complementos solicitados (por ejemplo, licencias de Gemini distribuidas entre los casos/equipos detectados).
 """
 
 
@@ -880,6 +880,124 @@ def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
     )
 
 
+def _extraer_licencias_gemini_solicitadas(req: SolicitudConsultoria) -> int:
+    """Detecta automáticamente cuántas licencias de Gemini se solicitan en el caso."""
+    blob = " ".join([
+        req.contexto_cliente or "",
+        req.documento_levantamiento_o_rfp or "",
+        req.modelos_ia_base or "",
+        ", ".join(req.herramientas_seleccionadas or []),
+        json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
+    ]).lower()
+
+    if "gemini" not in blob:
+        return 0
+
+    patrones = [
+        r"(\d+)\s*(?:licencias?|asientos?|cupos?|usuarios?)?\s*(?:de\s+)?gemini",
+        r"gemini\s*(?:para|de|en)?\s*(\d+)\s*(?:personas?|usuarios?|licencias?|asientos?)?",
+    ]
+    for pat in patrones:
+        m = re.search(pat, blob)
+        if m:
+            try:
+                val = int(m.group(1))
+                if val > 0:
+                    return val
+            except Exception:
+                pass
+    return 0
+
+
+def _distribuir_enteros_proporcional(total: int, pesos: list[float]) -> list[int]:
+    """Reparte un entero proporcionalmente según pesos conservando el total exacto."""
+    if total <= 0 or not pesos:
+        return [0 for _ in pesos]
+    suma_pesos = sum(max(0.0, float(p)) for p in pesos) or 1.0
+    norm = [max(0.0, float(p)) / suma_pesos for p in pesos]
+
+    exactos = [total * w for w in norm]
+    base = [int(x) for x in exactos]
+    resto = total - sum(base)
+
+    indices_orden = sorted(
+        range(len(exactos)),
+        key=lambda i: (exactos[i] - base[i], norm[i]),
+        reverse=True,
+    )
+    for idx in indices_orden[:resto]:
+        base[idx] += 1
+    return base
+
+
+def construir_distribucion_licencias_por_caso(
+    req: SolicitudConsultoria,
+    areas_detectadas: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Distribuye automáticamente licencias de Google Workspace y Gemini entre los casos/áreas solicitados."""
+    areas = areas_detectadas or [
+        {"departamento": "Alcance General del Proyecto", "peso": 1.0, "proceso_y_automatizacion": ""}
+    ]
+    pesos = [float(a.get("peso") or 0.0) for a in areas]
+    total_usuarios = max(1, int(req.usuarios_estimados or 18))
+
+    blob = " ".join([
+        req.contexto_cliente or "",
+        req.documento_levantamiento_o_rfp or "",
+        json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
+    ]).lower()
+
+    tiene_9_starter_9_standard = (
+        ("9" in blob and "starter" in blob and "standard" in blob)
+        or (total_usuarios == 18 and "workspace" in blob and ("renovacion" in blob or "renovación" in blob))
+    )
+
+    if tiene_9_starter_9_standard:
+        starter_por_area = _distribuir_enteros_proporcional(9, pesos)
+        standard_por_area = _distribuir_enteros_proporcional(9, pesos)
+        workspace_por_area = [starter_por_area[i] + standard_por_area[i] for i in range(len(areas))]
+    else:
+        starter_por_area = [0 for _ in areas]
+        standard_por_area = [0 for _ in areas]
+        workspace_por_area = _distribuir_enteros_proporcional(total_usuarios, pesos)
+
+    gemini_total = _extraer_licencias_gemini_solicitadas(req)
+    if gemini_total > total_usuarios:
+        gemini_total = total_usuarios
+    gemini_por_area = _distribuir_enteros_proporcional(gemini_total, pesos) if gemini_total > 0 else [0 for _ in areas]
+
+    items_por_caso: list[dict[str, Any]] = []
+    for i, ar in enumerate(areas):
+        items_por_caso.append({
+            "caso_o_area": ar.get("departamento") or f"Caso {i + 1}",
+            "licencias_workspace_total": workspace_por_area[i],
+            "licencias_business_starter": starter_por_area[i],
+            "licencias_business_standard": standard_por_area[i],
+            "licencias_gemini": gemini_por_area[i],
+            "proceso_y_automatizacion": ar.get("proceso_y_automatizacion") or "",
+        })
+
+    resumen_partes = []
+    for it in items_por_caso:
+        detalle_lic = []
+        if it["licencias_business_starter"] or it["licencias_business_standard"]:
+            detalle_lic.append(
+                f"{it['licencias_workspace_total']} Workspace ({it['licencias_business_starter']} Starter, {it['licencias_business_standard']} Standard)"
+            )
+        elif it["licencias_workspace_total"] > 0:
+            detalle_lic.append(f"{it['licencias_workspace_total']} licencias")
+        if it["licencias_gemini"] > 0:
+            detalle_lic.append(f"{it['licencias_gemini']} Gemini")
+        resumen_partes.append(f"{it['caso_o_area']}: {', '.join(detalle_lic)}")
+
+    return {
+        "total_usuarios_o_licencias": sum(workspace_por_area),
+        "total_licencias_gemini": gemini_total,
+        "desglose_por_caso": items_por_caso,
+        "resumen_reparto": " | ".join(resumen_partes),
+    }
+
+
 def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]:
     mig = req.parametros_migracion or ParametrosMigracionInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
@@ -1066,15 +1184,17 @@ def _construir_mermaid_por_caso(
     nube_lbl = _sanear_etiqueta_mermaid(nube)
     herr_lbl = _sanear_etiqueta_mermaid(herr_txt)[:45]
     cli_lbl = _sanear_etiqueta_mermaid(req.cliente_nombre)[:30]
+    reparto = construir_distribucion_licencias_por_caso(req, det.get("areas_detectadas") or [])
 
     arq_limpio = _limpiar_mermaid(raw_arq, "arquitectura")
     flujo_limpio = _limpiar_mermaid(raw_flujo, "flujo")
 
     if "subgraph " not in arq_limpio and not raw_arq.strip():
+        reparto_lbl = _sanear_etiqueta_mermaid(reparto.get("resumen_reparto") or f"{req.usuarios_estimados} Usuarios")[:48]
         arq_limpio = (
             "flowchart TD\n"
             f'  subgraph Cliente["{cli_lbl} Alcance"]\n'
-            f'    USR["{req.usuarios_estimados} Usuarios y Equipos"]:::azul\n'
+            f'    USR["{reparto_lbl}"]:::azul\n'
             '  end\n'
             f'  subgraph Solucion["{nube_lbl} y Solucion"]\n'
             f'    SOL["{herr_lbl}"]:::ambar\n'
@@ -1146,25 +1266,48 @@ def _construir_prompts_desde_informe(
     nube, herr_txt = _resumir_herramientas_y_nube(req)
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
     det = detectar_casos_y_areas_proyecto(req)
+    reparto = construir_distribucion_licencias_por_caso(req, det.get("areas_detectadas") or [])
+
+    ramas_casos = []
+    for item in (reparto.get("desglose_por_caso") or []):
+        nombre_c = _sanear_etiqueta_mermaid(item.get("caso_o_area") or "Caso")
+        proc_c = _sanear_etiqueta_mermaid(item.get("proceso_y_automatizacion") or "Flujo con HITL")
+        lic_gem = int(item.get("licencias_gemini") or 0)
+        lic_ws = int(item.get("licencias_workspace_total") or 0)
+        tag_lic = []
+        if lic_ws > 0:
+            tag_lic.append(f"{lic_ws} licencias")
+        if lic_gem > 0:
+            tag_lic.append(f"{lic_gem} Gemini")
+        lic_str = f" ({', '.join(tag_lic)})" if tag_lic else ""
+        ramas_casos.append(f"{nombre_c}{lic_str}: {proc_c}")
+
+    ramas_txt = " ; ".join(ramas_casos) if ramas_casos else "Flujos por caso con HITL y control de costos"
 
     if det.get("tiene_migracion"):
-        enfoque_flujo = "1) Descubrimiento e inventario, 2) Preparación y seguridad, 3) Piloto y pruebas HITL, 4) Corte (cutover) y estabilización"
+        enfoque_flujo = f"1) Descubrimiento y capas, 2) Aprobación y seguridad, 3) Ejecución por caso ({ramas_txt}) con HITL, 4) Cutover, capacitación y cierre"
     elif det.get("tiene_desarrollo_sdlc"):
-        enfoque_flujo = "1) Planificación y ramas, 2) CI y validaciones, 3) Despliegue controlado y revisión HITL, 4) Operación y mejora continua"
+        enfoque_flujo = f"1) Planificación y ramas, 2) Aprobación y CI, 3) Ejecución por caso ({ramas_txt}) con HITL, 4) Despliegue, capacitación y cierre"
     elif det.get("tiene_ciberseguridad"):
-        enfoque_flujo = "1) Activos y riesgos, 2) Políticas y controles ISO/IEC 27001, 3) Detección, respuesta y validación HITL, 4) Auditoría y mejora"
+        enfoque_flujo = f"1) Activos y riesgos, 2) Aprobación y controles ISO/IEC 27001, 3) Ejecución por caso ({ramas_txt}) con HITL, 4) Auditoría, capacitación y cierre"
     else:
-        enfoque_flujo = "1) Empezar (diagnóstico y requisitos), 2) Aprobar (alcance, costos y HITL), 3) Ejecutar (flujos por caso), 4) Terminar (capacitación y cierre)"
+        enfoque_flujo = (
+            f"1) Empezar (diagnóstico, requisitos y reparto: {_sanear_etiqueta_mermaid(reparto.get('resumen_reparto') or '')}), "
+            f"2) Aprobar (alcance, costos y HITL), "
+            f"3) Ejecutar flujos por caso ({ramas_txt}) con revisión humana (HITL) y monitoreo de costos, "
+            f"4) Terminar (capacitación y cierre)"
+        )
 
     prompt_arq = (
         f"Diagrama de arquitectura en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
         f"de {req.cliente_nombre}. Muestra los componentes reales del proyecto ({herr_txt}, {nube}), "
+        f"el reparto de licencias ({_sanear_etiqueta_mermaid(reparto.get('resumen_reparto') or '')}), "
         f"controles de seguridad y gobierno (ISO/IEC 27001, ISO 41001, TOGAF) y relación con los casos de uso. "
         f"Resumen: {base_resumen}."
     )
     prompt_flujo = (
         f"Diagrama de flujo operativo funcional en español sobre fondo blanco (#FFFFFF) para {req.cliente_nombre} ({herr_txt}). "
-        f"Muestra en orden: {enfoque_flujo}, con puntos de revisión humana (HITL) y control de costos."
+        f"Muestra en orden: {enfoque_flujo}."
     )
     return prompt_arq, prompt_flujo
 
@@ -1246,6 +1389,8 @@ def construir_flujos_y_costos_por_departamento(
 ) -> list[dict[str, Any]]:
     det = detectar_casos_y_areas_proyecto(req)
     areas_base = det.get("areas_detectadas") or []
+    reparto = construir_distribucion_licencias_por_caso(req, areas_base)
+    items_reparto = reparto.get("desglose_por_caso") or []
     usuarios_tot = max(1, int(req.usuarios_estimados or 18))
 
     resultado: list[dict[str, Any]] = []
@@ -1264,12 +1409,18 @@ def construir_flujos_y_costos_por_departamento(
             c_marg = round(max(0.0, tco_blindado - acum_margen), 2)
 
         horas_eq = round(c_base / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
-        usuarios_eq = max(1, round(usuarios_tot * peso)) if len(areas_base) > 1 else usuarios_tot
+        item_r = items_reparto[idx] if idx < len(items_reparto) else {}
+        usuarios_eq = int(item_r.get("licencias_workspace_total") or 0) or (
+            max(1, round(usuarios_tot * peso)) if len(areas_base) > 1 else usuarios_tot
+        )
+        lic_gem = int(item_r.get("licencias_gemini") or 0)
+        nota_gem = f" · Licencias Gemini asignadas: {lic_gem}" if lic_gem > 0 else ""
 
         resultado.append({
             "departamento": ar["departamento"],
             "usuarios_estimados": usuarios_eq,
-            "proceso_y_automatizacion": ar["proceso_y_automatizacion"],
+            "licencias_gemini": lic_gem,
+            "proceso_y_automatizacion": f"{ar['proceso_y_automatizacion']}{nota_gem}",
             "horas_servicio_equivalentes": horas_eq,
             "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
             "costo_estimado_base_usd": c_base,
@@ -1548,6 +1699,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
     )
     det = detectar_casos_y_areas_proyecto(req)
+    reparto_licencias = construir_distribucion_licencias_por_caso(req, det.get("areas_detectadas") or [])
     es_renov = bool(det.get("es_renovacion_sin_migracion"))
     tiene_mig = bool(det.get("tiene_migracion"))
     tiene_sdlc = bool(det.get("tiene_desarrollo_sdlc"))
@@ -1699,6 +1851,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
 
     partes_procesos = []
+    if reparto_licencias.get("resumen_reparto"):
+        partes_procesos.append(f"Reparto de Licencias: {reparto_licencias['resumen_reparto']}")
     if det.get("capas_migracion_txt"):
         partes_procesos.append(str(det["capas_migracion_txt"]))
     if det.get("ciclo_sdlc_txt"):
@@ -1886,6 +2040,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "horizonte_meses": meses,
         "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
         "casos_detectados": det,
+        "distribucion_licencias_por_caso": reparto_licencias,
         "ml_predictivo": ml_predictivo_detalle[0] if ml_predictivo_detalle else {},
         "evolucion_herramientas": evolucion_ml,
         "desglose_costos_por_departamento": departamentos_detalle,
@@ -1924,6 +2079,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ),
         "arquitectura_tecnica_detallada": arq_limpio,
         "procesos_dinamicos_proyecto": procesos_dinamicos_txt,
+        "distribucion_licencias_por_caso": reparto_licencias,
         "esquema_ciberseguridad_aplicado": ciber_limpio,
         "detalle_implementacion_consultoria": detalle_implementacion_consultoria,
         "detalle_soporte_consultoria": detalle_soporte_consultoria,
@@ -2092,7 +2248,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
 
-    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. Adapta los casos de uso y áreas al proyecto real (sin repetir áreas de otros proyectos si no aplican), e incluye capas de migración, ciclo SDLC/GitLab o ciberseguridad cuando correspondan. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
+    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. Adapta los casos de uso y áreas al proyecto real y dimensiona automáticamente las licencias y complementos solicitados. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
 
     Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
     {catalogo_txt}
