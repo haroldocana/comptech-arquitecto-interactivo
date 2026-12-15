@@ -128,6 +128,72 @@ def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return resultado
 
 
+def _obtener_cronograma_implementacion(prop: dict) -> list[dict[str, str]]:
+    cron = prop.get("cronograma_implementacion")
+    if isinstance(cron, list) and cron:
+        out: list[dict[str, str]] = []
+        for f in cron:
+            if isinstance(f, dict):
+                out.append({
+                    "fase": _s(f.get("fase") or "Fase"),
+                    "duracion": _s(f.get("duracion") or "Por definir"),
+                    "actividades": _s(f.get("actividades") or ""),
+                    "entregable": _s(f.get("entregable") or ""),
+                })
+        if out:
+            return out
+
+    es_mig = "migr" in _s(prop.get("modalidad_proyecto")).lower()
+    if es_mig:
+        return [
+            {
+                "fase": "Fase 1 · Levantamiento y Diseño",
+                "duracion": "Semana 1",
+                "actividades": "Inventario, validación de licencias/pool, conectividad y diseño técnico.",
+                "entregable": "Documento de alcance y plan de corte.",
+            },
+            {
+                "fase": "Fase 2 · Preparación y Piloto",
+                "duracion": "Semanas 2–3",
+                "actividades": "Configuración base, asignación de licencias/pool y pruebas piloto controladas.",
+                "entregable": "Entorno piloto validado y checklist de seguridad.",
+            },
+            {
+                "fase": "Fase 3 · Corte y Estabilización",
+                "duracion": "Semana 4",
+                "actividades": "Ejecución por oleadas, validación operativa/HITL y plan de reversión.",
+                "entregable": "Operación activa y acta de puesta en marcha.",
+            },
+            {
+                "fase": "Fase 4 · Transferencia y Soporte",
+                "duracion": "Mes 2 en adelante",
+                "actividades": "Capacitación, control de consumo/licencias y seguimiento continuo.",
+                "entregable": "Manual operativo y cierre de fase inicial.",
+            },
+        ]
+
+    return [
+        {
+            "fase": "Fase 1 · Validación y Preparación",
+            "duracion": "Días 1–3",
+            "actividades": "Confirmación de licencias/pool, roles, políticas base y requisitos del cliente.",
+            "entregable": "Matriz de licencias/accesos aprobada.",
+        },
+        {
+            "fase": "Fase 2 · Configuración y Piloto",
+            "duracion": "Días 4–7",
+            "actividades": "Aprovisionamiento/renovación, configuración de flujos y pruebas con revisión humana.",
+            "entregable": "Configuración operativa y validación piloto.",
+        },
+        {
+            "fase": "Fase 3 · Despliegue y Entrega",
+            "duracion": "Días 8–10",
+            "actividades": "Habilitación completa por equipo, verificación de costos/consumo y transferencia.",
+            "entregable": "Entrega formal y guía de uso.",
+        },
+    ]
+
+
 def _normalizar_propuesta(data: dict) -> dict:
     if not isinstance(data, dict):
         data = {}
@@ -209,6 +275,7 @@ def _normalizar_propuesta(data: dict) -> dict:
         data["tco_total_usd"] = tco_base
         data["tco_blindado_total_usd"] = tco_base
 
+    data["cronograma_implementacion"] = _obtener_cronograma_implementacion(data)
     return data
 
 
@@ -239,20 +306,14 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
 
 def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: bytes | None, png_arq: bytes | None) -> None:
     raw = _s(texto)
+    raw = raw.replace("{{IMG_ARQUITECTURA}}", "")
     if not raw:
         return
     segmentos = raw.split("{{IMG_FLUJO}}")
     for i, seg in enumerate(segmentos):
-        sub_segs = seg.split("{{IMG_ARQUITECTURA}}")
-        for j, s_part in enumerate(sub_segs):
-            limpio = re.sub(r"\s+—\s*$", "", s_part.strip()).strip()
-            if limpio:
-                doc.add_paragraph(limpio)
-            if j < len(sub_segs) - 1 and png_arq:
-                try:
-                    doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
-                except Exception:
-                    pass
+        limpio = re.sub(r"\s+—\s*$", "", seg.strip()).strip()
+        if limpio:
+            doc.add_paragraph(limpio)
         if i < len(segmentos) - 1 and png_flujo:
             try:
                 p_lbl = doc.add_paragraph()
@@ -301,7 +362,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     r_k.font.color.rgb = RGBColor(29, 78, 216)
 
     p_tit = doc.add_paragraph()
-    r_t = p_tit.add_run(_s(prop.get("titulo_propuesta")) or "Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA")
+    r_t = p_tit.add_run(_s(prop.get("titulo_propuesta")) or "Informe de Consultoría")
     r_t.bold = True
     r_t.font.size = Pt(21)
     r_t.font.color.rgb = RGBColor(15, 23, 42)
@@ -453,7 +514,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
     rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
 
-    doc.add_heading("6. Manual de Instalación a Detalle", level=1)
+    doc.add_heading("6. Manual de Instalación a Detalle y Cronograma Sugerido", level=1)
     if req_cli:
         doc.add_heading("6.1 Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", level=2)
         for req_item in req_cli:
@@ -467,6 +528,17 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             p_rec.add_run(_s(rec_inst))
         for paso in pasos_inst:
             doc.add_paragraph(_s(paso), style="List Bullet")
+
+    doc.add_heading("6.3 Cronograma de Implementación Sugerido (Fases y Tiempos)", level=2)
+    cron_rows = [
+        [f["fase"], f["duracion"], f["actividades"], f["entregable"]]
+        for f in prop["cronograma_implementacion"]
+    ]
+    _add_styled_table(
+        doc,
+        ["Fase", "Tiempo Estimado", "Actividades Clave", "Entregable"],
+        cron_rows,
+    )
 
     if prop.get("proceso_explicativo_implementacion"):
         _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo, png_arq)
@@ -627,7 +699,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph(f"<b>INFORME EJECUTIVO DE CONSULTORÍA · {escape(marca_header)} · ISO/IEC 27001 · ISO 41001 · TOGAF</b>", kicker_style))
     story.append(
         Paragraph(
-            f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Informe de Consultoría · Arquitectura, Cloud, Datos, ML e IA')}</b>",
+            f"<b>{escape(_s(prop.get('titulo_propuesta')) or 'Informe de Consultoría')}</b>",
             styles["Title"],
         )
     )
@@ -743,7 +815,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
     rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
 
-    story.append(Paragraph("6. Manual de Instalación a Detalle", h1))
+    story.append(Paragraph("6. Manual de Instalación a Detalle y Cronograma Sugerido", h1))
     if req_cli:
         story.append(Paragraph("Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", h2))
         for req_item in req_cli:
@@ -755,6 +827,34 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             story.append(Paragraph(f"<b>Recomendación de instalación:</b> {escape(_s(rec_inst))}", body))
         for paso in pasos_inst:
             story.append(Paragraph(f"• {escape(_s(paso))}", body))
+
+    story.append(Paragraph("Cronograma de Implementación Sugerido (Fases y Tiempos)", h2))
+    filas_cron = [[
+        Paragraph("<b>Fase</b>", hdr_style),
+        Paragraph("<b>Tiempo</b>", hdr_style),
+        Paragraph("<b>Actividades</b>", hdr_style),
+        Paragraph("<b>Entregable</b>", hdr_style),
+    ]]
+    for f in prop["cronograma_implementacion"]:
+        filas_cron.append([
+            Paragraph(escape(f["fase"]), cell_style),
+            Paragraph(escape(f["duracion"]), cell_style),
+            Paragraph(escape(f["actividades"]), cell_style),
+            Paragraph(escape(f["entregable"]), cell_style),
+        ])
+    tbl_cron = Table(filas_cron, colWidths=[1.55 * inch, 1.05 * inch, 2.55 * inch, 1.65 * inch])
+    tbl_cron.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ]
+        )
+    )
+    story.append(tbl_cron)
+    story.append(Spacer(1, 8))
 
     png_flujo = _obtener_imagen_flujo_bytes(prop)
     _agregar_rl_image_seguro(story, png_flujo)
