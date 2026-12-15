@@ -504,7 +504,7 @@ def _normalizar_nombre_herramienta(nombre: str) -> str:
 
 
 def _sanear_etiqueta_mermaid(texto: str) -> str:
-    limpio = re.sub(r'["\(\)\[\]\{\}]', " ", texto or "")
+    limpio = re.sub(r'["\(\)\[\]\{\}|]', " ", texto or "")
     return " ".join(limpio.split()).strip() or "Nodo"
 
 
@@ -706,36 +706,67 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
     if txt.startswith("```"):
         lines = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
         txt = "\n".join(lines).strip()
+
+    txt = re.sub(r"\s+(subgraph\s+)", r"\n  \1", txt)
+    txt = re.sub(r"\s+(end)\b", r"\n  \1", txt)
+    txt = re.sub(r"\s+(classDef\s+)", r"\n  \1", txt)
+
     if not txt.startswith(("flowchart ", "graph ")):
         if fallback_type == "flujo":
             txt = (
                 "flowchart LR\n"
-                '  SRV["Servidores y Apps"]:::azul --> ML["Vertex AI ML Predictivo"]:::indigos\n'
-                '  ML --> AG["Agente y Conectores MCP"]:::ambar\n'
-                '  AG --> HITL{"Validacion HITL"}:::coral\n'
-                '  HITL --> EVOL["Evolucion y Drift"]:::verde'
+                '  EP["Endpoints y Servidores"]:::azul --> CS["CrowdStrike Falcon Sensor"]:::ambar\n'
+                '  CS --> DET["Deteccion y Telemetria"]:::indigos\n'
+                '  DET --> RESP["Contencion y Respuesta"]:::coral\n'
+                '  RESP --> AUD["Auditoria y Politicas"]:::verde'
             )
         else:
             txt = (
                 "flowchart TD\n"
-                '  SRC["Usuarios y Sistemas"]:::ambar --> CORE["Cloud Run y MCP"]:::azul\n'
-                '  CORE --> ML["Vertex AI y Gemini"]:::indigos\n'
-                '  CORE --> DATA["BigQuery y Cloud Storage"]:::verde'
+                '  subgraph Entorno_Cliente["Entorno del Cliente"]\n'
+                '    EP["Endpoints y Servidores"]:::azul\n'
+                '    CLD["Cargas Cloud"]:::azul\n'
+                '  end\n'
+                '  subgraph Seguridad["Capa de Ciberseguridad"]\n'
+                '    CS["CrowdStrike Falcon"]:::ambar\n'
+                '    CON["Consola y Politicas"]:::verde\n'
+                '  end\n'
+                '  EP -->|"Telemetria"| CS\n'
+                '  CLD -->|"Proteccion"| CS\n'
+                '  CS -->|"Alertas y Respuesta"| CON'
             )
     else:
-        lineas_saneadas = []
+        lineas_out: list[str] = []
         for ln in txt.splitlines():
             s_ln = ln.strip()
-            if not s_ln or s_ln.startswith(("flowchart ", "graph ", "classDef ", "class ", "style ", "subgraph ", "end")):
-                lineas_saneadas.append(ln)
+            if not s_ln:
                 continue
+            if s_ln.startswith(("flowchart ", "graph ", "classDef ", "class ", "style ", "end")):
+                lineas_out.append(f"  {s_ln}" if not s_ln.startswith(("flowchart ", "graph ")) else s_ln)
+                continue
+            if s_ln.startswith("subgraph "):
+                m_sub = re.match(r'^subgraph\s+([A-Za-z0-9_]+)(?:\s*\[([^\]]*)\])?$', s_ln)
+                if m_sub:
+                    sub_id = m_sub.group(1)
+                    sub_lbl = _sanear_etiqueta_mermaid(m_sub.group(2) or sub_id)
+                    lineas_out.append(f'  subgraph {sub_id}["{sub_lbl}"]')
+                else:
+                    lineas_out.append(f"  {_sanear_etiqueta_mermaid(s_ln)}")
+                continue
+
             s_ln = re.sub(
-                r'\["([^"]*)"\]',
-                lambda m: f'["{_sanear_etiqueta_mermaid(m.group(1))}"]',
+                r'([A-Za-z0-9_]+)\s*\[([^\]]*)\]',
+                lambda m: f'{m.group(1)}["{_sanear_etiqueta_mermaid(m.group(2))}"]',
                 s_ln,
             )
-            lineas_saneadas.append(s_ln)
-        txt = "\n".join(lineas_saneadas)
+            s_ln = re.sub(
+                r'-->\s*\|([^|]*)\|',
+                lambda m: f'-->|"{_sanear_etiqueta_mermaid(m.group(1))}"|',
+                s_ln,
+            )
+            lineas_out.append(f"  {s_ln}")
+
+        txt = "\n".join(lineas_out)
 
     if "classDef azul" not in txt:
         txt += (
