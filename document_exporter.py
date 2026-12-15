@@ -3,10 +3,12 @@ from io import BytesIO
 from pathlib import Path
 import re
 from typing import Any
+from urllib import request as urllib_request
 from xml.sax.saxutils import escape
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt, RGBColor
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -14,6 +16,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import (
     Image as RLImage,
+    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -81,8 +84,73 @@ def _data_url_a_bytes(data_url: str) -> bytes | None:
     return None
 
 
+def _sanear_mermaid_export(codigo: str, tipo: str = "arquitectura") -> str:
+    txt = (codigo or "").strip()
+    if txt.startswith("```"):
+        lineas = [ln for ln in txt.splitlines() if not ln.strip().startswith("```")]
+        txt = "\n".join(lineas).strip()
+    txt = re.sub(r"\s+(subgraph\s+)", r"\n  \1", txt)
+    txt = re.sub(r"\s+(end)\b", r"\n  \1", txt)
+    txt = re.sub(r"\s+(classDef\s+)", r"\n  \1", txt)
+    if not txt.startswith(("flowchart ", "graph ")):
+        if tipo == "flujo":
+            return (
+                "flowchart LR\n"
+                '  A["1. Diagnostico y Alcance"] --> B["2. Configuracion y Licencias"]\n'
+                '  B --> C["3. Pruebas y Revision HITL"]\n'
+                '  C --> D["4. Capacitacion y Entrega"]'
+            )
+        return (
+            "flowchart TD\n"
+            '  A["Entorno del Cliente"] --> B["Solucion Configurada"]\n'
+            '  B --> C["Seguridad ISO 27001 y TOGAF"]'
+        )
+    out: list[str] = []
+    for ln in txt.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if s.startswith(("flowchart ", "graph ", "classDef ", "class ", "style ", "end")):
+            out.append(s if s.startswith(("flowchart ", "graph ")) else f"  {s}")
+            continue
+        if s.startswith("subgraph "):
+            m_sub = re.match(r"^subgraph\s+([^\[\s]+)(?:\s*\[([^\]]*)\])?$", s)
+            if m_sub:
+                sid = re.sub(r"[^A-Za-z0-9_]", "_", m_sub.group(1)) or "Bloque"
+                slbl = re.sub(r'["\(\)\[\]\{\}|]', " ", m_sub.group(2) or m_sub.group(1)).strip()
+                out.append(f'  subgraph {sid}["{slbl}"]')
+            else:
+                out.append(f"  {s}")
+            continue
+        s = re.sub(
+            r"([A-Za-z0-9_]+)\s*\[([^\]]*)\]",
+            lambda m: f'{m.group(1)}["{re.sub(r'["\(\)\[\]\{\}|]', " ", m.group(2)).strip()}"]',
+            s,
+        )
+        out.append(f"  {s}")
+    return "\n".join(out)
+
+
+def _mermaid_a_png_seguro(codigo: str, tipo: str = "arquitectura") -> bytes | None:
+    limpio = _sanear_mermaid_export(codigo, tipo)
+    if not limpio:
+        return None
+    try:
+        encoded = base64.urlsafe_b64encode(limpio.encode("utf-8")).decode("ascii")
+        url = f"https://mermaid.ink/img/{encoded}"
+        req = urllib_request.Request(url, headers={"User-Agent": "ArquiteCloud-Exporter/1.0"})
+        with urllib_request.urlopen(req, timeout=8) as resp:
+            if getattr(resp, "status", 200) == 200:
+                data = resp.read()
+                if data and len(data) > 100:
+                    return data
+    except Exception:
+        return None
+    return None
+
+
 def _obtener_imagen_arquitectura_bytes(prop: dict) -> bytes | None:
-    if isinstance(prop.get("_png_arquitectura_bytes"), (bytes, bytearray)):
+    if isinstance(prop.get("_png_arquitectura_bytes"), (bytes, bytearray)) and prop["_png_arquitectura_bytes"]:
         return bytes(prop["_png_arquitectura_bytes"])
     visuales = prop.get("activos_visuales_patch_v21") or {}
     if isinstance(visuales, dict):
@@ -94,11 +162,13 @@ def _obtener_imagen_arquitectura_bytes(prop: dict) -> bytes | None:
             img_bytes = _data_url_a_bytes(ev.get("url_descarga") or "")
             if img_bytes:
                 return img_bytes
+    if prop.get("diagrama_mermaid"):
+        return _mermaid_a_png_seguro(str(prop.get("diagrama_mermaid")), "arquitectura")
     return None
 
 
 def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
-    if isinstance(prop.get("_png_flujo_bytes"), (bytes, bytearray)):
+    if isinstance(prop.get("_png_flujo_bytes"), (bytes, bytearray)) and prop["_png_flujo_bytes"]:
         return bytes(prop["_png_flujo_bytes"])
     visuales = prop.get("activos_visuales_patch_v21") or {}
     if isinstance(visuales, dict):
@@ -110,6 +180,8 @@ def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
             img_bytes = _data_url_a_bytes(ev.get("url_descarga") or "")
             if img_bytes:
                 return img_bytes
+    if prop.get("diagrama_flujo_mermaid"):
+        return _mermaid_a_png_seguro(str(prop.get("diagrama_flujo_mermaid")), "flujo")
     return None
 
 
@@ -142,54 +214,56 @@ def _obtener_cronograma_implementacion(prop: dict) -> list[dict[str, str]]:
                 })
         if out:
             return out
-
-    es_mig = "migr" in _s(prop.get("modalidad_proyecto")).lower()
-    if es_mig:
-        return [
-            {
-                "fase": "Fase 1 · Levantamiento y Diseño",
-                "duracion": "Semana 1",
-                "actividades": "Inventario, validación de licencias/pool, conectividad y diseño técnico.",
-                "entregable": "Documento de alcance y plan de corte.",
-            },
-            {
-                "fase": "Fase 2 · Preparación y Piloto",
-                "duracion": "Semanas 2–3",
-                "actividades": "Configuración base, asignación de licencias/pool y pruebas piloto controladas.",
-                "entregable": "Entorno piloto validado y checklist de seguridad.",
-            },
-            {
-                "fase": "Fase 3 · Corte y Estabilización",
-                "duracion": "Semana 4",
-                "actividades": "Ejecución por oleadas, validación operativa/HITL y plan de reversión.",
-                "entregable": "Operación activa y acta de puesta en marcha.",
-            },
-            {
-                "fase": "Fase 4 · Transferencia y Soporte",
-                "duracion": "Mes 2 en adelante",
-                "actividades": "Capacitación, control de consumo/licencias y seguimiento continuo.",
-                "entregable": "Manual operativo y cierre de fase inicial.",
-            },
-        ]
-
     return [
         {
             "fase": "Fase 1 · Validación y Preparación",
             "duracion": "Días 1–3",
-            "actividades": "Confirmación de licencias/pool, roles, políticas base y requisitos del cliente.",
-            "entregable": "Matriz de licencias/accesos aprobada.",
+            "actividades": "Confirmación de licencias/pool, roles, políticas base y requisitos previos.",
+            "entregable": "Alcance y accesos validados.",
         },
         {
-            "fase": "Fase 2 · Configuración y Piloto",
+            "fase": "Fase 2 · Implementación y Pruebas",
             "duracion": "Días 4–7",
-            "actividades": "Aprovisionamiento/renovación, configuración de flujos y pruebas con revisión humana.",
-            "entregable": "Configuración operativa y validación piloto.",
+            "actividades": "Configuración de solución, flujos/controles y pruebas con revisión humana.",
+            "entregable": "Entorno configurado y probado.",
         },
         {
-            "fase": "Fase 3 · Despliegue y Entrega",
+            "fase": "Fase 3 · Capacitación y Entrega",
             "duracion": "Días 8–10",
-            "actividades": "Habilitación completa por equipo, verificación de costos/consumo y transferencia.",
-            "entregable": "Entrega formal y guía de uso.",
+            "actividades": "Capacitación por módulos, puesta en marcha y transferencia operativa.",
+            "entregable": "Acta de entrega y soporte activo.",
+        },
+    ]
+
+
+def _obtener_capacitacion_modulos(prop: dict) -> list[dict[str, str]]:
+    cap = prop.get("capacitacion_modulos")
+    if isinstance(cap, list) and cap:
+        out: list[dict[str, str]] = []
+        for c in cap:
+            if isinstance(c, dict):
+                out.append({
+                    "modulo": _s(c.get("modulo") or "Módulo"),
+                    "duracion": _s(c.get("duracion") or "1 hora"),
+                    "contenido": _s(c.get("contenido") or ""),
+                })
+        if out:
+            return out
+    return [
+        {
+            "modulo": "Módulo 1 · Operación Diaria",
+            "duracion": "1.5 horas",
+            "contenido": "Uso práctico por equipo, flujos aprobados y revisión humana.",
+        },
+        {
+            "modulo": "Módulo 2 · Seguridad y Cumplimiento",
+            "duracion": "1 hora",
+            "contenido": "Controles ISO/IEC 27001, permisos, privacidad y manejo seguro de datos.",
+        },
+        {
+            "modulo": "Módulo 3 · Administración y Contingencia",
+            "duracion": "1.5 horas",
+            "contenido": "Gestión de licencias/pool, control de costos y atención de incidencias.",
         },
     ]
 
@@ -255,6 +329,7 @@ def _normalizar_propuesta(data: dict) -> dict:
         cons_blindado_m = round(total_cons_m * factor_margen, 2)
         cons_blindado_h = round(total_cons_h * factor_margen, 2)
         tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
+        tco_blindado_todo_margen = round((total_impl + total_cons_h + total_sop_h) * factor_margen, 2)
 
         data["total_implementacion_usd"] = round(total_impl, 2)
         data["consumo_base_mensual_usd"] = round(total_cons_m, 2)
@@ -264,6 +339,7 @@ def _normalizar_propuesta(data: dict) -> dict:
         data["total_soporte_horizonte_usd"] = round(total_sop_h, 2)
         data["tco_total_usd"] = tco_base
         data["tco_blindado_total_usd"] = tco_blindado
+        data["tco_blindado_todo_margen_usd"] = tco_blindado_todo_margen
     else:
         tco_base = round(total_rubros, 2)
         data["total_implementacion_usd"] = tco_base
@@ -274,8 +350,10 @@ def _normalizar_propuesta(data: dict) -> dict:
         data["total_soporte_horizonte_usd"] = 0.0
         data["tco_total_usd"] = tco_base
         data["tco_blindado_total_usd"] = tco_base
+        data["tco_blindado_todo_margen_usd"] = round(tco_base * factor_margen, 2)
 
     data["cronograma_implementacion"] = _obtener_cronograma_implementacion(data)
+    data["capacitacion_modulos"] = _obtener_capacitacion_modulos(data)
     return data
 
 
@@ -304,9 +382,25 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
     doc.add_paragraph()
 
 
-def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: bytes | None, png_arq: bytes | None) -> None:
-    raw = _s(texto)
-    raw = raw.replace("{{IMG_ARQUITECTURA}}", "")
+def _agregar_imagen_docx_segura(doc: Document, titulo_img: str, img_bytes: bytes | None) -> None:
+    if not img_bytes:
+        return
+    try:
+        p_lbl = doc.add_paragraph()
+        p_lbl.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p_lbl.add_run(titulo_img)
+        run.bold = True
+        run.font.size = Pt(9.5)
+        run.font.color.rgb = RGBColor(15, 23, 42)
+        p_img = doc.add_paragraph()
+        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img.add_run().add_picture(BytesIO(img_bytes), width=Inches(6.2))
+    except Exception:
+        pass
+
+
+def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: bytes | None) -> None:
+    raw = _s(texto).replace("{{IMG_ARQUITECTURA}}", "")
     if not raw:
         return
     segmentos = raw.split("{{IMG_FLUJO}}")
@@ -315,12 +409,7 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
         if limpio:
             doc.add_paragraph(limpio)
         if i < len(segmentos) - 1 and png_flujo:
-            try:
-                p_lbl = doc.add_paragraph()
-                p_lbl.add_run("Flujo de Trabajo Operativo:").bold = True
-                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
-            except Exception:
-                pass
+            _agregar_imagen_docx_segura(doc, "Diagrama Funcional de Flujo Operativo", png_flujo)
 
 
 def _tiene_ml_activo(prop: dict) -> bool:
@@ -375,8 +464,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     solicitante = _s(prop.get("usuario_nombre"))
     cargo = _s(prop.get("usuario_cargo"))
     if solicitante or cargo:
-        txt_sol = f"{solicitante} — {cargo}".strip(" —")
-        meta_parts.append(f"Preparado para: {txt_sol}")
+        meta_parts.append(f"Preparado para: {f'{solicitante} — {cargo}'.strip(' —')}")
     if prop.get("modalidad_proyecto"):
         meta_parts.append(f"Modalidad: {_s(prop.get('modalidad_proyecto'))}")
     if meta_cliente and meta_cliente.get("usuario_email"):
@@ -390,49 +478,36 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     png_arq = _obtener_imagen_arquitectura_bytes(prop)
     png_flujo = _obtener_imagen_flujo_bytes(prop)
 
-    doc.add_heading("1. Informe de Consultoría · Resumen Ejecutivo y Alcance", level=1)
-    resumen_items = _deduplicar_textos([
+    # PARTE 1: INFORME DE CONSULTORÍA
+    doc.add_heading("1. Informe de Consultoría · Resumen Ejecutivo", level=1)
+    for label, txt in _deduplicar_textos([
         ("Resumen Ejecutivo", prop.get("resumen_ejecutivo")),
         ("Clasificación del Alcance", prop.get("clasificacion_modulo_y_nivel_ia")),
-        ("Diagnóstico Inicial / Fase 0", prop.get("tarifario_fase0_diagnostico")),
-    ])
-    for label, txt in resumen_items:
+        ("Diagnóstico Inicial", prop.get("tarifario_fase0_diagnostico")),
+    ]):
         p = doc.add_paragraph()
         if label != "Resumen Ejecutivo":
             p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
     doc.add_heading("2. Arquitectura de la Solución y Diagrama Técnico", level=1)
-    if png_arq:
-        try:
-            p_img = doc.add_paragraph()
-            p_img.add_run("Diagrama Técnico de Arquitectura:").bold = True
-            doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
-        except Exception:
-            pass
+    _agregar_imagen_docx_segura(doc, "Diagrama Técnico de Arquitectura", png_arq)
 
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
-    arq_items = _deduplicar_textos([
+    for label, txt in _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
-        ("Ciberseguridad y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
-        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
-        ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
-    ])
-    for label, txt in arq_items:
+        ("Implementación según Solución", prop.get("detalle_implementacion_consultoria")),
+        ("Soporte según Solución", prop.get("detalle_soporte_consultoria")),
+        ("ML Predictivo / Motor", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Continuidad / DRP", (prop.get("migracion_y_continuidad_drp") or {}).get("drp_rto_rpo_y_respaldo_inmutable")),
+    ]):
         p = doc.add_paragraph()
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
     if _tiene_ml_activo(prop) and isinstance(evo, dict) and evo.get("herramientas_evolucion"):
-        doc.add_heading("3. ML Predictivo y Evolución de Herramientas", level=1)
-        if evo.get("modelo_predictivo_objetivo"):
-            doc.add_paragraph(
-                f"Variable objetivo: {_s(evo.get('modelo_predictivo_objetivo'))} · "
-                f"Analítica: {_s(evo.get('analitica_objetivo'))} · "
-                f"Horizonte: {_s(evo.get('horizonte_prediccion'))} · "
-                f"Factor ML: {_s(evo.get('factor_evolucion_ml') or 1.0)}x"
-            )
+        doc.add_heading("3. Machine Learning Predictivo y Motor", level=1)
         for it in (evo.get("herramientas_evolucion") or []):
             if isinstance(it, dict):
                 doc.add_paragraph(
@@ -441,129 +516,53 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
 
     dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        doc.add_heading("4. Dimensionamiento y Ciberseguridad / Cumplimiento", level=1)
-        if dim.get("resumen_dimensionamiento"):
-            doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
-
-        filas_d = [
-            [
-                _s(fd.get("parametro_o_variable")),
-                _s(fd.get("valor_solicitado_o_base")),
-                _s(fd.get("dimensionamiento_aplicado")),
-                _s(fd.get("supuesto_o_validacion")),
-            ]
-            for fd in (dim.get("filas") or [])
-            if isinstance(fd, dict)
-        ]
+    if isinstance(dim, dict) and dim.get("filas"):
+        doc.add_heading("4. Dimensionamiento y Licenciamiento / Pool vs. Consumo", level=1)
         _add_styled_table(
             doc,
             ["Parámetro / Variable", "Valor Solicitado / Base", "Dimensionamiento", "Supuesto / Validación"],
-            filas_d,
-        )
-
-        cs_rows = [
             [
-                _s(cs.get("linea_ciberseguridad")),
-                _s(cs.get("parametros_caso_negocio")),
-                _s(cs.get("estandar_y_metodologia")),
-                f"${float(cs.get('costo_implementacion_o_consultoria_usd') or 0):,.2f}",
-                f"${float(cs.get('costo_consumo_u_operacion_mensual_usd') or 0):,.2f}",
-            ]
-            for cs in (dim.get("ciberseguridad_y_pentesting_detalle") or [])
-            if isinstance(cs, dict)
-        ]
-        _add_styled_table(
-            doc,
-            ["Línea Ciber / Cumplimiento", "Parámetros", "Estándar / Metodología", "Impl./Consultoría", "Consumo/Op. Mes"],
-            cs_rows,
+                [
+                    _s(fd.get("parametro_o_variable")),
+                    _s(fd.get("valor_solicitado_o_base")),
+                    _s(fd.get("dimensionamiento_aplicado")),
+                    _s(fd.get("supuesto_o_validacion")),
+                ]
+                for fd in (dim.get("filas") or [])
+                if isinstance(fd, dict)
+            ],
         )
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        doc.add_heading("5. Comparativa y Continuidad (DRP)", level=1)
-        filas_c = [
-            [
-                _s(row.get("opcion_o_proveedor")),
-                _s(row.get("capacidades_clave")),
-                _s(row.get("cumplimiento_seguridad_iso")),
-                _s(row.get("modelo_costos_sla")),
-                _s(row.get("recomendacion")),
-            ]
-            for row in comp_items
-            if isinstance(row, dict)
-        ]
+        doc.add_heading("5. Cuadro Comparativo y TDR para Licitación", level=1)
         _add_styled_table(
             doc,
             ["Proveedor / Opción", "Capacidades", "Estándares / Seguridad", "Costos / SLA", "Recomendación"],
-            filas_c,
+            [
+                [
+                    _s(row.get("opcion_o_proveedor")),
+                    _s(row.get("capacidades_clave")),
+                    _s(row.get("cumplimiento_seguridad_iso")),
+                    _s(row.get("modelo_costos_sla")),
+                    _s(row.get("recomendacion")),
+                ]
+                for row in comp_items
+                if isinstance(row, dict)
+            ],
         )
-
-    mig = prop.get("migracion_y_continuidad_drp") or {}
-    mig_items = _deduplicar_textos([
-        ("Continuidad / DRP", mig.get("drp_rto_rpo_y_respaldo_inmutable") if isinstance(mig, dict) else ""),
-    ])
-    for label, txt in mig_items:
-        p = doc.add_paragraph()
-        p.add_run(f"{label}: ").bold = True
-        p.add_run(txt)
-
-    manual = prop.get("manual_instalacion") or {}
-    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
-    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
-    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
-    rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
-
-    doc.add_heading("6. Manual de Instalación a Detalle y Cronograma Sugerido", level=1)
-    if req_cli:
-        doc.add_heading("6.1 Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", level=2)
-        for req_item in req_cli:
-            doc.add_paragraph(_s(req_item), style="List Bullet")
-
-    if pasos_inst or rec_inst:
-        doc.add_heading("6.2 Procedimiento de Instalación, Configuración y Operación", level=2)
-        if rec_inst:
-            p_rec = doc.add_paragraph()
-            p_rec.add_run("Recomendación de instalación: ").bold = True
-            p_rec.add_run(_s(rec_inst))
-        for paso in pasos_inst:
-            doc.add_paragraph(_s(paso), style="List Bullet")
-
-    doc.add_heading("6.3 Cronograma de Implementación Sugerido (Fases y Tiempos)", level=2)
-    cron_rows = [
-        [f["fase"], f["duracion"], f["actividades"], f["entregable"]]
-        for f in prop["cronograma_implementacion"]
-    ]
-    _add_styled_table(
-        doc,
-        ["Fase", "Tiempo Estimado", "Actividades Clave", "Entregable"],
-        cron_rows,
-    )
-
-    if prop.get("proceso_explicativo_implementacion"):
-        _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo, png_arq)
-    elif png_flujo:
-        try:
-            doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
-        except Exception:
-            pass
-
-    tdr = prop.get("terminos_de_referencia_tdr") or {}
-    tdr_items = _deduplicar_textos([
-        ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
-        ("Entregables Exigidos", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("SLAs y Criterios de Aceptación", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
-        ("Perfil y Evaluación de Proveedores", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
-    ])
-    if tdr_items:
-        doc.add_heading("7. Términos de Referencia (TDR) para Licitación", level=1)
-        for label, txt in tdr_items:
+        tdr = prop.get("terminos_de_referencia_tdr") or {}
+        for label, txt in _deduplicar_textos([
+            ("Objeto y Alcance TDR", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+            ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
+            ("Entregables Exigidos", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
+            ("SLAs y Criterios de Aceptación", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ]):
             p = doc.add_paragraph()
             p.add_run(f"{label}: ").bold = True
             p.add_run(txt)
 
-    doc.add_heading(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", level=1)
+    doc.add_heading(f"6. Costos, Margen Configurable ({margen_lbl}) y TCO", level=1)
     p_r1 = doc.add_paragraph()
     p_r1.add_run("Rubro A · Licencias / Pool y Consumo: ").bold = True
     p_r1.add_run(_obtener_texto_rubro_a(prop))
@@ -573,60 +572,121 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     p_r2.add_run(f"${prop['total_implementacion_usd']:,.2f} USD.")
 
     p_r3 = doc.add_paragraph()
-    p_r3.add_run("Rubro C · Soporte y Optimización: ").bold = True
+    p_r3.add_run("Rubro C · Soporte: ").bold = True
     p_r3.add_run(f"${prop['total_soporte_horizonte_usd']:,.2f} USD en {meses} meses.")
 
-    herramientas = [
-        [
-            _s(item.get("herramienta_o_servicio")),
-            _s(item.get("formato_licenciamiento") or item.get("modulo_y_nube")),
-            _s(item.get("tarifa_publica_o_ref") or "Ref. USD"),
-            f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
-            f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
-            f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}",
-            f"${float(item.get('subtotal_horizonte_usd') or 0):,.2f}",
-        ]
-        for item in (prop.get("desglose_herramientas_y_soporte") or [])
-        if isinstance(item, dict)
-    ]
     _add_styled_table(
         doc,
-        ["Herramienta / Servicio", "Licenciamiento / Pool / Módulo", "Tarifa Pública / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
-        herramientas,
+        ["Herramienta / Servicio", "Licenciamiento / Tipo", "Tarifa / Ref.", "Impl. USD", "Cons./Mes", "Sop./Mes", f"Total ({meses}m)"],
+        [
+            [
+                _s(item.get("herramienta_o_servicio")),
+                _s(item.get("formato_licenciamiento") or item.get("modulo_y_nube")),
+                _s(item.get("tarifa_publica_o_ref") or "Ref. USD"),
+                f"${float(item.get('costo_implementacion_usd') or 0):,.2f}",
+                f"${float(item.get('costo_consumo_mensual_usd') or 0):,.2f}",
+                f"${float(item.get('costo_soporte_mensual_usd') or 0):,.2f}",
+                f"${float(item.get('subtotal_horizonte_usd') or 0):,.2f}",
+            ]
+            for item in (prop.get("desglose_herramientas_y_soporte") or [])
+            if isinstance(item, dict)
+        ],
     )
 
     p_tco = doc.add_paragraph()
     r_tco = p_tco.add_run(
         f"TCO Base ({meses}m): ${prop['tco_total_usd']:,.2f} USD | "
-        f"TCO con Margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte, {meses}m): ${prop['tco_blindado_total_usd']:,.2f} USD"
+        f"TCO con Margen {margen_lbl} (consumo): ${prop['tco_blindado_total_usd']:,.2f} USD | "
+        f"TCO con Margen {margen_lbl} (todo el proyecto): ${prop['tco_blindado_todo_margen_usd']:,.2f} USD"
     )
     r_tco.bold = True
 
-    val_prev = prop.get("validacion_previa") or {}
-    doc.add_heading("9. Validación Previa y Alcance Orientativo", level=1)
-    p_aviso = doc.add_paragraph(
-        "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de contratar o ejecutar "
-        "cambios en producción, conviene que una persona responsable revise los supuestos técnicos, confirmaciones "
-        "'No aplica' y rubros de costo, y realice una validación puntual si el impacto es crítico."
+    doc.add_heading("7. Cumplimiento Normativo (ISO/IEC 27001, ISO 41001, TOGAF) y Recomendaciones", level=1)
+    gob = prop.get("gobernanza_y_recomendaciones") or {}
+    for label, txt in _deduplicar_textos([
+        ("ISO/IEC 27001", gob.get("iso_27001") if isinstance(gob, dict) else ""),
+        ("ISO 41001 y TOGAF", gob.get("iso_41001_y_togaf") if isinstance(gob, dict) else ""),
+    ]):
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(txt)
+
+    for rec in (gob.get("recomendaciones_finales") if isinstance(gob, dict) else []) or []:
+        doc.add_paragraph(_s(rec), style="List Bullet")
+
+    # PARTE 2: MANUAL DE IMPLEMENTACIÓN (APARTE Y COMPLETO)
+    doc.add_page_break()
+    doc.add_heading("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · ALINEADO A ARQUITECTURA Y FLUJO)", level=1)
+
+    manual = prop.get("manual_instalacion") or {}
+    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
+    pasos_sin_exp = (manual.get("pasos_sin_experiencia") if isinstance(manual, dict) else None) or []
+    pasos_esp = (manual.get("pasos_especialista") if isinstance(manual, dict) else None) or []
+    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or []
+    rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or ""
+
+    if req_cli:
+        doc.add_heading("A. Requisitos Previos del Lado del Cliente", level=2)
+        for r_item in req_cli:
+            doc.add_paragraph(_s(r_item), style="List Bullet")
+
+    if pasos_sin_exp:
+        doc.add_heading("B. Guía Paso a Paso (Sin Experiencia Técnica)", level=2)
+        for p_item in pasos_sin_exp:
+            doc.add_paragraph(_s(p_item), style="List Bullet")
+
+    if pasos_esp or pasos_inst:
+        doc.add_heading("C. Procedimiento y Configuración Granular (Especialistas)", level=2)
+        if rec_inst:
+            doc.add_paragraph(f"Recomendación: {_s(rec_inst)}")
+        for p_item in (pasos_esp + pasos_inst):
+            doc.add_paragraph(_s(p_item), style="List Bullet")
+
+    doc.add_heading("D. Diagrama Funcional de Flujo Operativo y Ejecución", level=2)
+    if prop.get("proceso_explicativo_implementacion"):
+        _agregar_texto_con_marcadores_docx(doc, _s(prop.get("proceso_explicativo_implementacion")), png_flujo)
+    elif png_flujo:
+        _agregar_imagen_docx_segura(doc, "Diagrama Funcional de Flujo Operativo", png_flujo)
+
+    doc.add_heading("E. Plan de Capacitación (Módulos, Contenido y Tiempos)", level=2)
+    _add_styled_table(
+        doc,
+        ["Módulo de Capacitación", "Tiempo", "Contenido"],
+        [
+            [c["modulo"], c["duracion"], c["contenido"]]
+            for c in prop["capacitacion_modulos"]
+        ],
     )
-    if p_aviso.runs:
-        p_aviso.runs[0].font.size = Pt(9.5)
-    if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
-        doc.add_paragraph(
-            f"Revisión previa: {_s(val_prev.get('revisado_por')) or 'Sin nombre'} · "
-            f"Puntos marcados: {_s(val_prev.get('items_marcados') or 0)}/4 · "
-            f"Nota: {_s(val_prev.get('observacion')) or 'Sin observaciones'}"
-        )
+
+    doc.add_heading("F. Cronograma de Implementación Sugerido", level=2)
+    _add_styled_table(
+        doc,
+        ["Fase", "Tiempo Estimado", "Actividades", "Entregable"],
+        [
+            [f["fase"], f["duracion"], f["actividades"], f["entregable"]]
+            for f in prop["cronograma_implementacion"]
+        ],
+    )
 
     out = BytesIO()
     doc.save(out)
     return out.getvalue()
 
 
-def _agregar_rl_image_seguro(story: list, img_bytes: bytes | None) -> None:
+def _agregar_rl_image_seguro(story: list, titulo_img: str, img_bytes: bytes | None, styles: Any) -> None:
     if not img_bytes:
         return
     try:
+        lbl_style = ParagraphStyle(
+            "ImgLblConsultoria",
+            parent=styles["Normal"],
+            fontSize=8.8,
+            leading=11.0,
+            spaceBefore=4,
+            spaceAfter=3,
+            textColor=colors.HexColor("#0f172a"),
+        )
+        story.append(Paragraph(f"<b>{escape(titulo_img)}</b>", lbl_style))
         story.append(RLImage(BytesIO(img_bytes), width=6.8 * inch, height=3.1 * inch, kind="proportional"))
         story.append(Spacer(1, 6))
     except Exception:
@@ -721,62 +781,22 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     story.append(Paragraph("1. Informe de Consultoría · Resumen Ejecutivo", h1))
     story.append(Paragraph(escape(_s(prop.get("resumen_ejecutivo"))), body))
 
-    story.append(Paragraph("2. Arquitectura de la Solución y Diagrama Técnico", h1))
+    story.append(Paragraph("2. Arquitectura, Implementación, Soporte y Diagrama Técnico", h1))
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
-    arq_items = _deduplicar_textos([
+    for label, txt in _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
-        ("Ciberseguridad y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
-        ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
-        ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
-    ])
-    for label, txt in arq_items:
+        ("Implementación según Solución", prop.get("detalle_implementacion_consultoria")),
+        ("Soporte según Solución", prop.get("detalle_soporte_consultoria")),
+        ("ML Predictivo / Motor", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
+        ("Continuidad / DRP", (prop.get("migracion_y_continuidad_drp") or {}).get("drp_rto_rpo_y_respaldo_inmutable")),
+    ]):
         story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    png_arq = _obtener_imagen_arquitectura_bytes(prop)
-    _agregar_rl_image_seguro(story, png_arq)
-
-    evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
-    if _tiene_ml_activo(prop) and isinstance(evo, dict) and evo.get("herramientas_evolucion"):
-        story.append(Paragraph("3. ML Predictivo y Evolución de Herramientas", h1))
-        if evo.get("modelo_predictivo_objetivo"):
-            story.append(
-                Paragraph(
-                    f"<b>Variable objetivo:</b> {escape(_s(evo.get('modelo_predictivo_objetivo')))} · "
-                    f"<b>Analítica:</b> {escape(_s(evo.get('analitica_objetivo')))} · "
-                    f"<b>Factor ML:</b> {escape(_s(evo.get('factor_evolucion_ml') or 1.0))}x",
-                    body,
-                )
-            )
-        for it in (evo.get("herramientas_evolucion") or []):
-            if isinstance(it, dict):
-                story.append(
-                    Paragraph(
-                        f"• <b>{escape(_s(it.get('herramienta')))}</b> — {escape(_s(it.get('accion_evolucion')))}: "
-                        f"{escape(_s(it.get('justificacion_predictiva')))}",
-                        body,
-                    )
-                )
-
-    dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        story.append(Paragraph("4. Dimensionamiento y Ciberseguridad / Cumplimiento", h1))
-        if dim.get("resumen_dimensionamiento"):
-            story.append(Paragraph(escape(_s(dim.get("resumen_dimensionamiento"))), body))
-        for fd in (dim.get("filas") or []):
-            if isinstance(fd, dict):
-                story.append(
-                    Paragraph(
-                        f"• <b>{escape(_s(fd.get('parametro_o_variable')))}:</b> "
-                        f"{escape(_s(fd.get('valor_solicitado_o_base')))} → "
-                        f"{escape(_s(fd.get('dimensionamiento_aplicado')))} "
-                        f"(<i>{escape(_s(fd.get('supuesto_o_validacion')))}</i>)",
-                        body,
-                    )
-                )
+    _agregar_rl_image_seguro(story, "Diagrama Técnico de Arquitectura", _obtener_imagen_arquitectura_bytes(prop), styles)
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        story.append(Paragraph("5. Comparativa y Continuidad (DRP)", h1))
+        story.append(Paragraph("3. Cuadro Comparativo y TDR para Licitación", h1))
         filas_c = [[
             Paragraph("<b>Proveedor / Opción</b>", hdr_style),
             Paragraph("<b>Capacidades</b>", hdr_style),
@@ -803,76 +823,16 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             )
         )
         story.append(tbl_c)
-        story.append(Spacer(1, 8))
-
-    mig = prop.get("migracion_y_continuidad_drp") or {}
-    if isinstance(mig, dict) and mig.get("drp_rto_rpo_y_respaldo_inmutable"):
-        story.append(Paragraph(f"<b>Continuidad / DRP:</b> {escape(_s(mig.get('drp_rto_rpo_y_respaldo_inmutable')))}", body))
-
-    manual = prop.get("manual_instalacion") or {}
-    guia = prop.get("guia_paso_a_paso_y_recomendacion") or {}
-    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
-    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or (guia.get("paso_a_paso") if isinstance(guia, dict) else []) or []
-    rec_inst = (manual.get("recomendacion_instalacion") if isinstance(manual, dict) else None) or (guia.get("recomendacion") if isinstance(guia, dict) else "")
-
-    story.append(Paragraph("6. Manual de Instalación a Detalle y Cronograma Sugerido", h1))
-    if req_cli:
-        story.append(Paragraph("Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación", h2))
-        for req_item in req_cli:
-            story.append(Paragraph(f"• {escape(_s(req_item))}", body))
-
-    if pasos_inst or rec_inst:
-        story.append(Paragraph("Procedimiento de Instalación, Configuración y Operación", h2))
-        if rec_inst:
-            story.append(Paragraph(f"<b>Recomendación de instalación:</b> {escape(_s(rec_inst))}", body))
-        for paso in pasos_inst:
-            story.append(Paragraph(f"• {escape(_s(paso))}", body))
-
-    story.append(Paragraph("Cronograma de Implementación Sugerido (Fases y Tiempos)", h2))
-    filas_cron = [[
-        Paragraph("<b>Fase</b>", hdr_style),
-        Paragraph("<b>Tiempo</b>", hdr_style),
-        Paragraph("<b>Actividades</b>", hdr_style),
-        Paragraph("<b>Entregable</b>", hdr_style),
-    ]]
-    for f in prop["cronograma_implementacion"]:
-        filas_cron.append([
-            Paragraph(escape(f["fase"]), cell_style),
-            Paragraph(escape(f["duracion"]), cell_style),
-            Paragraph(escape(f["actividades"]), cell_style),
-            Paragraph(escape(f["entregable"]), cell_style),
-        ])
-    tbl_cron = Table(filas_cron, colWidths=[1.55 * inch, 1.05 * inch, 2.55 * inch, 1.65 * inch])
-    tbl_cron.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-            ]
-        )
-    )
-    story.append(tbl_cron)
-    story.append(Spacer(1, 8))
-
-    png_flujo = _obtener_imagen_flujo_bytes(prop)
-    _agregar_rl_image_seguro(story, png_flujo)
-
-    tdr = prop.get("terminos_de_referencia_tdr") or {}
-    tdr_items = _deduplicar_textos([
-        ("Objeto y Alcance de la Licitación", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
-        ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
-        ("Entregables Exigidos", tdr.get("entregables_obligatorios") if isinstance(tdr, dict) else ""),
-        ("SLAs y Criterios de Aceptación", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
-        ("Perfil y Evaluación de Proveedores", tdr.get("perfil_equipo_y_criterios_aceptacion") if isinstance(tdr, dict) else ""),
-    ])
-    if tdr_items:
-        story.append(Paragraph("7. Términos de Referencia (TDR) para Licitación", h1))
-        for label, txt in tdr_items:
+        story.append(Spacer(1, 6))
+        tdr = prop.get("terminos_de_referencia_tdr") or {}
+        for label, txt in _deduplicar_textos([
+            ("Objeto y Alcance TDR", tdr.get("objeto_y_alcance") if isinstance(tdr, dict) else ""),
+            ("Requisitos Técnicos Mínimos", tdr.get("requisitos_tecnicos_minimos") if isinstance(tdr, dict) else ""),
+            ("SLAs y Criterios", tdr.get("slas_exigidos") if isinstance(tdr, dict) else ""),
+        ]):
             story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
 
-    story.append(Paragraph(f"8. Desglose Financiero y TCO (Base vs. Margen {margen_lbl})", h1))
+    story.append(Paragraph(f"4. Costos, Margen Configurable ({margen_lbl}) y TCO", h1))
     r1_line = escape(_obtener_texto_rubro_a(prop))
     story.append(
         Paragraph(
@@ -917,35 +877,106 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
             )
         )
         story.append(tbl_h)
-        story.append(Spacer(1, 8))
+        story.append(Spacer(1, 6))
 
     story.append(
         Paragraph(
             f"<b>TCO Base ({meses}m):</b> ${prop['tco_total_usd']:,.2f} USD | "
-            f"<b>TCO con Margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte, {meses}m):</b> ${prop['tco_blindado_total_usd']:,.2f} USD",
+            f"<b>TCO con Margen {margen_lbl} (consumo):</b> ${prop['tco_blindado_total_usd']:,.2f} USD | "
+            f"<b>TCO con Margen {margen_lbl} (todo el proyecto):</b> ${prop['tco_blindado_todo_margen_usd']:,.2f} USD",
             body,
         )
     )
 
-    val_prev = prop.get("validacion_previa") or {}
-    story.append(Paragraph("9. Validación Previa y Alcance Orientativo", h1))
-    story.append(
-        Paragraph(
-            "Esta propuesta constituye una estimación técnica y financiera orientativa. Antes de contratar o ejecutar "
-            "cambios en producción, conviene que una persona responsable revise los supuestos técnicos, confirmaciones "
-            "'No aplica' y rubros de costo, y realice una validación puntual si el impacto es crítico.",
-            body,
+    story.append(Paragraph("5. Cumplimiento Normativo y Recomendaciones Finales", h1))
+    gob = prop.get("gobernanza_y_recomendaciones") or {}
+    for label, txt in _deduplicar_textos([
+        ("ISO/IEC 27001", gob.get("iso_27001") if isinstance(gob, dict) else ""),
+        ("ISO 41001 y TOGAF", gob.get("iso_41001_y_togaf") if isinstance(gob, dict) else ""),
+    ]):
+        story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(txt)}", body))
+    for rec in (gob.get("recomendaciones_finales") if isinstance(gob, dict) else []) or []:
+        story.append(Paragraph(f"• {escape(_s(rec))}", body))
+
+    # MANUAL DE IMPLEMENTACIÓN APARTE EN PDF
+    story.append(PageBreak())
+    story.append(Paragraph("MANUAL DE IMPLEMENTACIÓN (DOCUMENTO APARTE · ALINEADO A ARQUITECTURA Y FLUJO)", h1))
+
+    manual = prop.get("manual_instalacion") or {}
+    req_cli = (manual.get("requisitos_lado_cliente") if isinstance(manual, dict) else None) or []
+    pasos_sin_exp = (manual.get("pasos_sin_experiencia") if isinstance(manual, dict) else None) or []
+    pasos_esp = (manual.get("pasos_especialista") if isinstance(manual, dict) else None) or []
+    pasos_inst = (manual.get("pasos_instalacion") if isinstance(manual, dict) else None) or []
+
+    if req_cli:
+        story.append(Paragraph("A. Requisitos Previos del Lado del Cliente", h2))
+        for r_item in req_cli:
+            story.append(Paragraph(f"• {escape(_s(r_item))}", body))
+
+    if pasos_sin_exp:
+        story.append(Paragraph("B. Guía Paso a Paso (Sin Experiencia Técnica)", h2))
+        for p_item in pasos_sin_exp:
+            story.append(Paragraph(f"• {escape(_s(p_item))}", body))
+
+    if pasos_esp or pasos_inst:
+        story.append(Paragraph("C. Procedimiento y Configuración Granular (Especialistas)", h2))
+        for p_item in (pasos_esp + pasos_inst):
+            story.append(Paragraph(f"• {escape(_s(p_item))}", body))
+
+    _agregar_rl_image_seguro(story, "Diagrama Funcional de Flujo Operativo", _obtener_imagen_flujo_bytes(prop), styles)
+
+    story.append(Paragraph("D. Plan de Capacitación (Módulos, Contenido y Tiempos)", h2))
+    filas_cap = [[
+        Paragraph("<b>Módulo</b>", hdr_style),
+        Paragraph("<b>Tiempo</b>", hdr_style),
+        Paragraph("<b>Contenido</b>", hdr_style),
+    ]]
+    for c in prop["capacitacion_modulos"]:
+        filas_cap.append([
+            Paragraph(escape(c["modulo"]), cell_style),
+            Paragraph(escape(c["duracion"]), cell_style),
+            Paragraph(escape(c["contenido"]), cell_style),
+        ])
+    tbl_cap = Table(filas_cap, colWidths=[2.0 * inch, 1.0 * inch, 3.8 * inch])
+    tbl_cap.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ]
         )
     )
-    if isinstance(val_prev, dict) and (val_prev.get("revisado_por") or val_prev.get("observacion") or val_prev.get("items_marcados")):
-        story.append(
-            Paragraph(
-                f"<b>Revisión previa:</b> {escape(_s(val_prev.get('revisado_por')) or 'Sin nombre')} · "
-                f"<b>Puntos marcados:</b> {escape(_s(val_prev.get('items_marcados') or 0))}/4 · "
-                f"<b>Nota:</b> {escape(_s(val_prev.get('observacion')) or 'Sin observaciones')}",
-                body,
-            )
+    story.append(tbl_cap)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("E. Cronograma de Implementación Sugerido", h2))
+    filas_cron = [[
+        Paragraph("<b>Fase</b>", hdr_style),
+        Paragraph("<b>Tiempo</b>", hdr_style),
+        Paragraph("<b>Actividades</b>", hdr_style),
+        Paragraph("<b>Entregable</b>", hdr_style),
+    ]]
+    for f in prop["cronograma_implementacion"]:
+        filas_cron.append([
+            Paragraph(escape(f["fase"]), cell_style),
+            Paragraph(escape(f["duracion"]), cell_style),
+            Paragraph(escape(f["actividades"]), cell_style),
+            Paragraph(escape(f["entregable"]), cell_style),
+        ])
+    tbl_cron = Table(filas_cron, colWidths=[1.55 * inch, 1.05 * inch, 2.55 * inch, 1.65 * inch])
+    tbl_cron.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ]
         )
+    )
+    story.append(tbl_cron)
 
     doc.build(story)
     return buf.getvalue()
