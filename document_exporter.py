@@ -696,6 +696,114 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     return out.getvalue()
 
 
+def generar_licitacion_docx_bytes(eval_data: dict, cliente_nombre: str = "Cliente Licitación") -> bytes:
+    """Genera un documento .DOCX independiente exclusivo de licitaciones / TDR."""
+    ev = eval_data or {}
+    cr = ev.get("cumplimiento_resumen") or {}
+    cliente = _s(cliente_nombre) or "Cliente Licitación"
+    doc = Document()
+
+    normal_style = doc.styles["Normal"]
+    normal_style.font.name = "Calibri"
+    normal_style.font.size = Pt(10.5)
+    normal_style.font.color.rgb = RGBColor(30, 41, 59)
+
+    p_kicker = doc.add_paragraph()
+    r_k = p_kicker.add_run("DOCUMENTO INDEPENDIENTE DE LICITACIÓN Y CUMPLIMIENTO TDR · ISO/IEC 27001 · ISO 41001 · TOGAF")
+    r_k.bold = True
+    r_k.font.size = Pt(9.5)
+    r_k.font.color.rgb = RGBColor(30, 58, 138)
+
+    p_tit = doc.add_paragraph()
+    r_t = p_tit.add_run(_s(ev.get("titulo_licitacion")) or f"Documento de Licitación y Cumplimiento TDR · {cliente}")
+    r_t.bold = True
+    r_t.font.size = Pt(20)
+    r_t.font.color.rgb = RGBColor(15, 23, 42)
+
+    doc.add_paragraph(
+        f"Cliente: {cliente} | Tarifa de servicio ref.: ${float(ev.get('tarifa_hora_servicio_usd') or TARIFA_HORA_SERVICIO_USD):,.2f}/hr"
+    )
+
+    doc.add_heading("1. Análisis de Evaluación", level=1)
+    doc.add_paragraph(
+        _s(ev.get("analisis_evaluacion") or cr.get("analisis_evaluacion") or ev.get("resumen_cumplimiento"))
+    )
+
+    doc.add_heading("2. Requisitos que SÍ Cumplimos vs. NO Cumplimos", level=1)
+    si_arr = cr.get("requisitos_si_cumplen") or []
+    no_arr = cr.get("requisitos_no_cumplen") or []
+    par_arr = cr.get("requisitos_cumplen_parcial") or []
+
+    doc.add_paragraph(f"Requisitos que SÍ Cumplimos ({len(si_arr)}):")
+    for item in si_arr:
+        doc.add_paragraph(
+            f"{_s(item.get('codigo_o_id'))} [{_s(item.get('categoria'))}]: {_s(item.get('requisito_tdr'))}",
+            style="List Bullet",
+        )
+
+    doc.add_paragraph(f"Requisitos que NO Cumplimos ({len(no_arr)}):")
+    for item in no_arr:
+        doc.add_paragraph(
+            f"{_s(item.get('codigo_o_id'))} [{_s(item.get('categoria'))}]: {_s(item.get('requisito_tdr'))} "
+            f"(Marca adicional: {_s(item.get('marca_adicional_sugerida'))})",
+            style="List Bullet",
+        )
+
+    if par_arr:
+        doc.add_paragraph(f"Cumplimiento Parcial / Requiere Complemento ({len(par_arr)}):")
+        for item in par_arr:
+            doc.add_paragraph(
+                f"{_s(item.get('codigo_o_id'))} [{_s(item.get('categoria'))}]: {_s(item.get('requisito_tdr'))} "
+                f"(Complemento: {_s(item.get('marca_adicional_sugerida'))})",
+                style="List Bullet",
+            )
+
+    doc.add_heading("3. Marcas Detectadas (Nube y On-Premise) y Costos", level=1)
+    nube_s = ", ".join(ev.get("marcas_nube_detectadas") or []) or "Ninguna"
+    onprem_s = ", ".join(ev.get("marcas_on_premise_detectadas") or []) or "Ninguna"
+    margen_val = float(ev.get("margen_aplicado_pct") if ev.get("margen_aplicado_pct") is not None else 15.0)
+    doc.add_paragraph(f"Marcas Nube: {nube_s} | Marcas On-Premise: {onprem_s}")
+    doc.add_paragraph(
+        f"Horas estimadas: {float(ev.get('horas_servicio_totales') or 0):g} hrs a "
+        f"${float(ev.get('tarifa_hora_servicio_usd') or TARIFA_HORA_SERVICIO_USD):,.2f}/hr | "
+        f"Costo Base: ${float(ev.get('costo_base_licitacion_usd') or 0):,.2f} USD | "
+        f"Con Margen ({margen_val:g}%): ${float(ev.get('costo_con_margen_licitacion_usd') or 0):,.2f} USD"
+    )
+
+    reqs_evaluados = ev.get("requisitos_evaluados") or []
+    if reqs_evaluados:
+        _add_styled_table(
+            doc,
+            ["ID", "Área", "Requisito TDR", "Cumplimiento", "Marca Adicional", "Costo USD"],
+            [
+                [
+                    _s(it.get("codigo_o_id")),
+                    _s(it.get("categoria")),
+                    _s(it.get("requisito_tdr")),
+                    _s(it.get("cumple_estado")),
+                    _s(it.get("marca_adicional_sugerida")),
+                    f"${float(it.get('costo_estimado_usd') or 0):,.2f}",
+                ]
+                for it in reqs_evaluados
+                if isinstance(it, dict)
+            ],
+        )
+
+    doc.add_heading("4. Pliego Técnico de Presentación", level=1)
+    doc.add_paragraph(_s(ev.get("pliego_presentacion_tecnico")))
+
+    if ev.get("diagrama_ejecucion_mermaid"):
+        doc.add_heading("5. Diagrama de Ejecución (Mermaid)", level=1)
+        png_ej = _mermaid_a_png_seguro(str(ev.get("diagrama_ejecucion_mermaid")), "flujo")
+        if png_ej:
+            _agregar_imagen_docx_segura(doc, "Diagrama de Ejecución de Licitación", png_ej)
+        doc.add_paragraph(_s(ev.get("diagrama_ejecucion_mermaid")))
+
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
 def _agregar_rl_image_seguro(story: list, titulo_img: str, img_bytes: bytes | None, styles: Any) -> None:
     if not img_bytes:
         return
