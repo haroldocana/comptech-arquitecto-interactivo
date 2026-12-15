@@ -2267,7 +2267,19 @@
     }
 
     if (typeof mermaid !== "undefined") {
-      try { mermaid.initialize({ startOnLoad: false, theme: "neutral" }); } catch (e) {}
+      try {
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: "base",
+          themeVariables: {
+            primaryColor: "#EFF6FF",
+            primaryBorderColor: "#3B82F6",
+            primaryTextColor: "#0F172A",
+            lineColor: "#475569",
+            fontFamily: "Inter, system-ui, sans-serif"
+          }
+        });
+      } catch (e) {}
     }
 
     async function leerRespuestaJsonSegura(r, mensajePorDefecto) {
@@ -2723,19 +2735,33 @@
       }
     }
 
-    function prepararMermaidParaRender(codigo) {
+    var MAPA_COLORES_MERMAID = {
+      azul:    "fill:#EFF6FF,stroke:#0284C7,stroke-width:2px,color:#0F172A",
+      ambar:   "fill:#FFFBEB,stroke:#D97706,stroke-width:2px,color:#0F172A",
+      verde:   "fill:#ECFDF5,stroke:#059669,stroke-width:2px,color:#0F172A",
+      coral:   "fill:#FFF1F2,stroke:#E11D48,stroke-width:2px,color:#0F172A",
+      indigos: "fill:#EEF2FF,stroke:#4F46E5,stroke-width:2px,color:#0F172A"
+    };
+
+    function prepararMermaidParaRender(codigo, direccionForzada) {
       var txt = String(codigo || "").trim();
       if (!txt) return "";
       txt = txt.replace(/\s+(subgraph\s+)/g, "\n  $1");
       txt = txt.replace(/\s+(end)\b/g, "\n  $1");
       txt = txt.replace(/\s+(classDef\s+)/g, "\n  $1");
+
       var lineas = txt.split(/\r?\n/).map(function (ln) {
         var s = ln.trim();
         if (!s) return "";
         if (/^(flowchart|graph)\b/i.test(s)) {
           return s.replace(/^(flowchart|graph)\s+(TD|LR|TB|RL)?/i, function (_, kw, dir) {
-            return kw.toLowerCase() + " " + (dir ? dir.toUpperCase() : "TD");
+            var dirFinal = direccionForzada || (dir ? dir.toUpperCase() : "TD");
+            return kw.toLowerCase() + " " + dirFinal;
           });
+        }
+        var mCls = s.match(/^classDef\s+([A-Za-z0-9_]+)\b/i);
+        if (mCls && MAPA_COLORES_MERMAID[mCls[1]]) {
+          return "  classDef " + mCls[1] + " " + MAPA_COLORES_MERMAID[mCls[1]] + ";";
         }
         if (/^(classDef|class|style|end)\b/i.test(s)) return "  " + s;
         if (/^subgraph\b/i.test(s)) {
@@ -2759,6 +2785,7 @@
         });
         return "  " + s;
       }).filter(Boolean);
+
       return lineas.join("\n");
     }
 
@@ -2766,7 +2793,8 @@
       var cont = document.getElementById(contenedorId);
       if (!cont) return;
       cont.innerHTML = "";
-      var limpio = prepararMermaidParaRender(codigo);
+      var dirPorDiagrama = contenedorId === "mermaidFlujoContainer" ? "LR" : "TD";
+      var limpio = prepararMermaidParaRender(codigo, dirPorDiagrama);
       if (typeof mermaid === "undefined" || !limpio) {
         var pre = document.createElement("pre");
         pre.style.whiteSpace = "pre-wrap"; pre.textContent = limpio || "";
@@ -2791,6 +2819,7 @@
       var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
       var arqTexto = [
         arqDet.diseno_tecnico_alto_y_bajo_nivel ? ("Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel) : (propuestaActual.arquitectura_tecnica_detallada || ""),
+        propuestaActual.procesos_dinamicos_proyecto ? ("Procesos del Caso: " + propuestaActual.procesos_dinamicos_proyecto) : "",
         propuestaActual.detalle_implementacion_consultoria ? ("Implementación: " + propuestaActual.detalle_implementacion_consultoria) : "",
         propuestaActual.detalle_soporte_consultoria ? ("Soporte: " + propuestaActual.detalle_soporte_consultoria) : "",
         arqDet.sistemas_agenticos_ia_y_mlops ? ("ML Predictivo / Motor: " + arqDet.sistemas_agenticos_ia_y_mlops) : ""
