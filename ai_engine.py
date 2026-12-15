@@ -1,4 +1,5 @@
 import base64
+from io import BytesIO
 import json
 import logging
 import os
@@ -6,6 +7,7 @@ import re
 import time
 from typing import Any, List, Optional
 
+from docx import Document
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -569,110 +571,115 @@ def _extraer_json_de_texto(raw_text: str) -> dict[str, Any]:
         "prompt_maestro_infografia_ingles": "",
     }
     for k, default_v in str_defaults.items():
-        parsed[k] = _a_string_seguro(parsed.get(k), default_v)
+        if k in parsed:
+            parsed[k] = _a_string_seguro(parsed.get(k), default_v)
 
-    pregs = parsed.get("preguntas_recalculo")
-    if pregs is None:
-        parsed["preguntas_recalculo"] = []
-    elif isinstance(pregs, str):
-        parsed["preguntas_recalculo"] = [_limpiar_texto_latex_simple(x) for x in pregs.splitlines() if x.strip()]
-    elif isinstance(pregs, list):
-        parsed["preguntas_recalculo"] = [_a_string_seguro(x) for x in pregs if _a_string_seguro(x)]
-    else:
-        parsed["preguntas_recalculo"] = []
+    if "preguntas_recalculo" in parsed:
+        pregs = parsed.get("preguntas_recalculo")
+        if pregs is None:
+            parsed["preguntas_recalculo"] = []
+        elif isinstance(pregs, str):
+            parsed["preguntas_recalculo"] = [_limpiar_texto_latex_simple(x) for x in pregs.splitlines() if x.strip()]
+        elif isinstance(pregs, list):
+            parsed["preguntas_recalculo"] = [_a_string_seguro(x) for x in pregs if _a_string_seguro(x)]
+        else:
+            parsed["preguntas_recalculo"] = []
 
-    dims_in = parsed.get("dimensionamiento_filas")
-    dims_out: list[dict[str, str]] = []
-    if isinstance(dims_in, list):
-        for item in dims_in:
-            if isinstance(item, dict):
-                dims_out.append({
-                    "parametro_o_variable": _a_string_seguro(
-                        item.get("parametro_o_variable") or item.get("parametro") or item.get("variable"),
-                        "Parámetro",
-                    ),
-                    "valor_solicitado_o_base": _a_string_seguro(
-                        item.get("valor_solicitado_o_base") or item.get("valor_base") or item.get("base"),
-                        "Según solicitud",
-                    ),
-                    "dimensionamiento_aplicado": _a_string_seguro(
-                        item.get("dimensionamiento_aplicado") or item.get("dimensionamiento") or item.get("detalle"),
-                        "Dimensionado",
-                    ),
-                    "supuesto_o_validacion": _a_string_seguro(
-                        item.get("supuesto_o_validacion") or item.get("supuesto") or item.get("validacion"),
-                        "Supuesto Técnico",
-                    ),
-                })
-    parsed["dimensionamiento_filas"] = dims_out
+    if "dimensionamiento_filas" in parsed:
+        dims_in = parsed.get("dimensionamiento_filas")
+        dims_out: list[dict[str, str]] = []
+        if isinstance(dims_in, list):
+            for item in dims_in:
+                if isinstance(item, dict):
+                    dims_out.append({
+                        "parametro_o_variable": _a_string_seguro(
+                            item.get("parametro_o_variable") or item.get("parametro") or item.get("variable"),
+                            "Parámetro",
+                        ),
+                        "valor_solicitado_o_base": _a_string_seguro(
+                            item.get("valor_solicitado_o_base") or item.get("valor_base") or item.get("base"),
+                            "Según solicitud",
+                        ),
+                        "dimensionamiento_aplicado": _a_string_seguro(
+                            item.get("dimensionamiento_aplicado") or item.get("dimensionamiento") or item.get("detalle"),
+                            "Dimensionado",
+                        ),
+                        "supuesto_o_validacion": _a_string_seguro(
+                            item.get("supuesto_o_validacion") or item.get("supuesto") or item.get("validacion"),
+                            "Supuesto Técnico",
+                        ),
+                    })
+        parsed["dimensionamiento_filas"] = dims_out
 
-    comps_in = parsed.get("comparativa_nubes")
-    comps_out: list[dict[str, str]] = []
-    if isinstance(comps_in, list):
-        for item in comps_in:
-            if isinstance(item, dict):
-                comps_out.append({
-                    "opcion_o_proveedor": _a_string_seguro(
-                        item.get("opcion_o_proveedor") or item.get("proveedor") or item.get("opcion"),
-                        "Proveedor",
-                    ),
-                    "capacidades_clave": _a_string_seguro(item.get("capacidades_clave") or item.get("capacidades"), ""),
-                    "cumplimiento_seguridad_iso": _a_string_seguro(
-                        item.get("cumplimiento_seguridad_iso") or item.get("seguridad_iso") or item.get("seguridad"),
-                        "",
-                    ),
-                    "modelo_costos_sla": _a_string_seguro(
-                        item.get("modelo_costos_sla") or item.get("costos_sla") or item.get("sla"),
-                        "",
-                    ),
-                    "recomendacion": _a_string_seguro(item.get("recomendacion"), ""),
-                })
-    parsed["comparativa_nubes"] = comps_out
+    if "comparativa_nubes" in parsed:
+        comps_in = parsed.get("comparativa_nubes")
+        comps_out: list[dict[str, str]] = []
+        if isinstance(comps_in, list):
+            for item in comps_in:
+                if isinstance(item, dict):
+                    comps_out.append({
+                        "opcion_o_proveedor": _a_string_seguro(
+                            item.get("opcion_o_proveedor") or item.get("proveedor") or item.get("opcion"),
+                            "Proveedor",
+                        ),
+                        "capacidades_clave": _a_string_seguro(item.get("capacidades_clave") or item.get("capacidades"), ""),
+                        "cumplimiento_seguridad_iso": _a_string_seguro(
+                            item.get("cumplimiento_seguridad_iso") or item.get("seguridad_iso") or item.get("seguridad"),
+                            "",
+                        ),
+                        "modelo_costos_sla": _a_string_seguro(
+                            item.get("modelo_costos_sla") or item.get("costos_sla") or item.get("sla"),
+                            "",
+                        ),
+                        "recomendacion": _a_string_seguro(item.get("recomendacion"), ""),
+                    })
+        parsed["comparativa_nubes"] = comps_out
 
-    h_in = parsed.get("herramientas_costos")
-    h_out: list[dict[str, Any]] = []
-    if isinstance(h_in, list):
-        for item in h_in:
-            if isinstance(item, dict):
-                raw_nombre = _a_string_seguro(
-                    item.get("herramienta_o_servicio")
-                    or item.get("componente")
-                    or item.get("nombre")
-                    or item.get("herramienta")
-                    or item.get("servicio")
-                )
-                nombre = _normalizar_nombre_herramienta(raw_nombre)
-                if not nombre:
-                    continue
-                modulo_nube = _a_string_seguro(
-                    item.get("modulo_y_nube")
-                    or item.get("modulo")
-                    or item.get("categoria")
-                    or item.get("nube"),
-                    "Alcance configurado",
-                )
-                impl = _a_numero_seguro(
-                    item.get("costo_implementacion_usd") or item.get("implementacion_usd"), 0.0
-                )
-                cons_m = _a_numero_seguro(
-                    item.get("costo_consumo_mensual_usd") or item.get("consumo_mensual_usd"), 0.0
-                )
-                sop_m = _a_numero_seguro(
-                    item.get("costo_soporte_mensual_usd") or item.get("soporte_mensual_usd"), 0.0
-                )
-                if cons_m == 0.0 and item.get("costo_mensual_estimado_usd") is not None:
-                    cons_m = _a_numero_seguro(item.get("costo_mensual_estimado_usd"), 0.0)
-                if impl == 0.0 and cons_m == 0.0 and item.get("costo_anual_usd") is not None:
-                    anual = _a_numero_seguro(item.get("costo_anual_usd"), 0.0)
-                    cons_m = round(anual / 12.0, 2)
-                h_out.append({
-                    "herramienta_o_servicio": nombre,
-                    "modulo_y_nube": modulo_nube,
-                    "costo_implementacion_usd": impl,
-                    "costo_consumo_mensual_usd": cons_m,
-                    "costo_soporte_mensual_usd": sop_m,
-                })
-    parsed["herramientas_costos"] = h_out
+    if "herramientas_costos" in parsed:
+        h_in = parsed.get("herramientas_costos")
+        h_out: list[dict[str, Any]] = []
+        if isinstance(h_in, list):
+            for item in h_in:
+                if isinstance(item, dict):
+                    raw_nombre = _a_string_seguro(
+                        item.get("herramienta_o_servicio")
+                        or item.get("componente")
+                        or item.get("nombre")
+                        or item.get("herramienta")
+                        or item.get("servicio")
+                    )
+                    nombre = _normalizar_nombre_herramienta(raw_nombre)
+                    if not nombre:
+                        continue
+                    modulo_nube = _a_string_seguro(
+                        item.get("modulo_y_nube")
+                        or item.get("modulo")
+                        or item.get("categoria")
+                        or item.get("nube"),
+                        "Alcance configurado",
+                    )
+                    impl = _a_numero_seguro(
+                        item.get("costo_implementacion_usd") or item.get("implementacion_usd"), 0.0
+                    )
+                    cons_m = _a_numero_seguro(
+                        item.get("costo_consumo_mensual_usd") or item.get("consumo_mensual_usd"), 0.0
+                    )
+                    sop_m = _a_numero_seguro(
+                        item.get("costo_soporte_mensual_usd") or item.get("soporte_mensual_usd"), 0.0
+                    )
+                    if cons_m == 0.0 and item.get("costo_mensual_estimado_usd") is not None:
+                        cons_m = _a_numero_seguro(item.get("costo_mensual_estimado_usd"), 0.0)
+                    if impl == 0.0 and cons_m == 0.0 and item.get("costo_anual_usd") is not None:
+                        anual = _a_numero_seguro(item.get("costo_anual_usd"), 0.0)
+                        cons_m = round(anual / 12.0, 2)
+                    h_out.append({
+                        "herramienta_o_servicio": nombre,
+                        "modulo_y_nube": modulo_nube,
+                        "costo_implementacion_usd": impl,
+                        "costo_consumo_mensual_usd": cons_m,
+                        "costo_soporte_mensual_usd": sop_m,
+                    })
+        parsed["herramientas_costos"] = h_out
 
     return parsed
 
@@ -874,7 +881,6 @@ def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
 
 
 def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Detecta dinámicamente casos de uso, áreas/departamentos, capas de migración, ciclo SDLC/GitLab y ciberseguridad."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
@@ -2207,3 +2213,399 @@ def mermaid_a_png_bytes(mermaid_code: str, fallback_type: str = "arquitectura") 
     except Exception:
         return None
     return None
+
+
+# ==============================================================================
+# MÓDULO APARTE: LICITACIONES, TDR, CUMPLIMIENTO, PLIEGO TÉCNICO Y COSTOS
+# ==============================================================================
+
+MARCAS_NUBE_CONOCIDAS = {
+    "Google Cloud", "Vertex AI", "Gemini", "Gemini API", "Gemini Enterprise",
+    "Cloud Run", "Cloud Functions", "Dataflow", "BigQuery", "Cloud Storage",
+    "Cloud SQL", "Cloud Spanner", "Google Security Operations", "Mandiant",
+    "Cloud Armor", "Cloud NGFW", "Apigee", "Chrome Enterprise Premium",
+    "Security Command Center", "AWS", "Amazon EC2", "Amazon EKS",
+    "AWS Lambda", "Amazon Bedrock", "AWS WAF", "Azure",
+    "Azure Virtual Machines", "Azure Kubernetes Service", "Azure Functions",
+    "Azure AI Foundry", "Microsoft Sentinel", "Google Workspace", "Microsoft 365",
+}
+
+MARCAS_ON_PREMISE_CONOCIDAS = {
+    "VMware", "Nutanix", "Proxmox", "Microsoft Hyper-V", "On-Premise",
+    "PostgreSQL", "MySQL", "SQL Server", "Wasabi", "Veeam Data Platform",
+    "GitLab", "GitHub", "Checkmarx", "Snyk", "SonarQube", "CrowdStrike", "Wiz",
+}
+
+
+class ItemRequisitoLicitacion(BaseModel):
+    codigo_o_id: str = "TDR-01"
+    categoria: str = "Técnico"
+    requisito_tdr: str = ""
+    marcas_detectadas: List[str] = Field(default_factory=list)
+    cumple_estado: str = "Cumple"
+    marca_adicional_sugerida: str = "Ninguna adicional requerida"
+    justificacion_cumplimiento: str = ""
+    horas_servicio_estimadas: float = 0.0
+    costo_estimado_usd: float = 0.0
+
+
+class EvaluacionLicitacionTDRJSON(BaseModel):
+    titulo_licitacion: str = "Evaluación de Licitación y Cumplimiento TDR"
+    resumen_cumplimiento: str = ""
+    analisis_evaluacion: str = ""
+    marcas_nube_detectadas: List[str] = Field(default_factory=list)
+    marcas_on_premise_detectadas: List[str] = Field(default_factory=list)
+    requisitos_evaluados: List[ItemRequisitoLicitacion] = Field(default_factory=list)
+    pliego_presentacion_tecnico: str = ""
+    diagrama_ejecucion_mermaid: str = ""
+    notas_costos_licitacion: str = ""
+
+
+def extraer_texto_archivo_licitacion(filename: str, raw_bytes: bytes) -> str:
+    nombre = (filename or "").lower()
+    if not raw_bytes:
+        return ""
+
+    if nombre.endswith(".docx"):
+        try:
+            doc = Document(BytesIO(raw_bytes))
+            partes = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
+            for tbl in doc.tables:
+                for row in tbl.rows:
+                    celdas = [" ".join(c.text.split()) for c in row.cells]
+                    if any(celdas):
+                        partes.append(" | ".join(celdas))
+            return "\n".join(partes)
+        except Exception as exc:
+            logger.warning("No se pudo leer DOCX de licitación: %s", exc)
+
+    if nombre.endswith(".pdf"):
+        try:
+            from pypdf import PdfReader  # type: ignore
+
+            reader = PdfReader(BytesIO(raw_bytes))
+            paginas = [(pg.extract_text() or "").strip() for pg in reader.pages]
+            texto_pdf = "\n".join([p for p in paginas if p])
+            if texto_pdf.strip():
+                return texto_pdf
+        except Exception:
+            pass
+
+    for enc in ("utf-8", "latin-1", "cp1252"):
+        try:
+            return raw_bytes.decode(enc)
+        except Exception:
+            continue
+    return raw_bytes.decode("utf-8", errors="ignore")
+
+
+def detectar_marcas_nube_y_onprem(
+    texto_licitacion: str,
+    marcas_extra: Optional[List[str]] = None,
+) -> tuple[list[str], list[str]]:
+    blob = (texto_licitacion or "").lower()
+    nube_halladas: list[str] = []
+    onprem_halladas: list[str] = []
+
+    candidatos = list(NOMBRES_OFICIALES_EN.keys()) + [
+        "vmware", "nutanix", "proxmox", "hyper-v", "on-premise", "on premise",
+        "postgresql", "mysql", "sql server", "wasabi", "veeam", "gitlab",
+        "github", "checkmarx", "snyk", "sonarqube", "crowdstrike", "wiz",
+        "google workspace", "microsoft 365", "office 365",
+    ]
+    for m in (marcas_extra or []):
+        if m and m.strip():
+            candidatos.append(m.strip().lower())
+
+    for alias in candidatos:
+        if re.search(rf"\b{re.escape(alias)}\b", blob):
+            oficial = _normalizar_nombre_herramienta(alias) or alias.title()
+            if oficial in MARCAS_NUBE_CONOCIDAS or any(
+                k in oficial.lower() for k in ("cloud", "aws", "azure", "workspace", "365", "gemini", "vertex")
+            ):
+                if oficial not in nube_halladas:
+                    nube_halladas.append(oficial)
+            elif oficial in MARCAS_ON_PREMISE_CONOCIDAS or any(
+                k in oficial.lower() for k in ("vmware", "nutanix", "proxmox", "hyper-v", "premise", "sql", "veeam", "wasabi")
+            ):
+                if oficial not in onprem_halladas:
+                    onprem_halladas.append(oficial)
+
+    return nube_halladas, onprem_halladas
+
+
+def _resumir_cumplimiento_requisitos(
+    requisitos_out: List[dict[str, Any]],
+    cliente_nombre: str,
+    base_marca: str,
+    total_hrs: float,
+    subtotal_base: float,
+    subtotal_margen: float,
+    margen_pct: float,
+) -> dict[str, Any]:
+    si_cumplen: list[dict[str, Any]] = []
+    cumplen_parcial: list[dict[str, Any]] = []
+    no_cumplen: list[dict[str, Any]] = []
+
+    for r in requisitos_out:
+        estado = (r.get("cumple_estado") or "").strip().lower()
+        if "no cumple" in estado and "parcial" not in estado:
+            no_cumplen.append(r)
+        elif "parcial" in estado:
+            cumplen_parcial.append(r)
+        else:
+            si_cumplen.append(r)
+
+    analisis_eval = (
+        f"Análisis de Evaluación para {cliente_nombre} sobre {base_marca}: "
+        f"De {len(requisitos_out)} requisitos revisados, {len(si_cumplen)} SÍ cumplen directamente, "
+        f"{len(cumplen_parcial)} cumplen parcialmente (requieren ajuste o marca adicional) "
+        f"y {len(no_cumplen)} NO cumplen con la base actual sin complemento o ajuste de alcance. "
+        f"Esfuerzo estimado: {total_hrs:g} horas de servicio a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr "
+        f"(${subtotal_base:,.2f} USD base · ${subtotal_margen:,.2f} USD con margen {margen_pct:g}%), "
+        "bajo lineamientos ISO/IEC 27001, ISO 41001 y TOGAF."
+    )
+
+    return {
+        "total_evaluados": len(requisitos_out),
+        "cantidad_si_cumplen": len(si_cumplen),
+        "cantidad_cumplen_parcial": len(cumplen_parcial),
+        "cantidad_no_cumplen": len(no_cumplen),
+        "requisitos_si_cumplen": si_cumplen,
+        "requisitos_cumplen_parcial": cumplen_parcial,
+        "requisitos_no_cumplen": no_cumplen,
+        "analisis_evaluacion": analisis_eval,
+    }
+
+
+def _construir_evaluacion_fallback_licitacion(
+    texto_tdr: str,
+    cliente_nombre: str,
+    marcas_base: List[str],
+    margen_pct: float,
+    horizonte_meses: int,
+) -> dict[str, Any]:
+    nube_det, onprem_det = detectar_marcas_nube_y_onprem(texto_tdr, marcas_base)
+    marcas_combinadas = list(dict.fromkeys(marcas_base + nube_det + onprem_det))
+    base_marca = ", ".join(marcas_combinadas) if marcas_combinadas else "Arquitectura Cloud / Híbrida"
+
+    lineas = [ln.strip("•-* \t") for ln in (texto_tdr or "").splitlines() if len(ln.strip("•-* \t")) > 12]
+    if not lineas:
+        lineas = [
+            "Cumplimiento técnico de arquitectura, disponibilidad, integración y operación.",
+            "Cumplimiento legal de privacidad, protección de datos, propiedad intelectual y normativas.",
+            "Cumplimiento financiero de presupuesto, licenciamiento/consumo y horas de servicio.",
+        ]
+
+    requisitos_out: list[dict[str, Any]] = []
+    for idx, ln in enumerate(lineas[:12], start=1):
+        low = ln.lower()
+        if any(k in low for k in ("legal", "contrato", "ley", "norma", "privacidad", "datos", "compliance", "licencia legal", "confidencial")):
+            cat = "Legal"
+            hrs = 4.0
+            estado = "Cumple Parcial" if any(k in low for k in ("certific", "auditor", "residencia")) else "Cumple"
+            extra_m = "Asesoría Legal / Gobernanza ISO/IEC 27001" if estado != "Cumple" else "Ninguna adicional requerida"
+        elif any(k in low for k in ("financ", "presupuesto", "costo", "precio", "garant", "fianza", "pago", "tco", "hora")):
+            cat = "Financiero"
+            hrs = 3.0
+            estado = "Cumple"
+            extra_m = "Ninguna adicional requerida"
+        else:
+            cat = "Técnico"
+            hrs = 6.0
+            if any(k in low for k in ("siem", "soar", "waf", "dlp", "drp", "respaldo", "backup", "sast", "pentest")):
+                estado = "Cumple Parcial"
+                extra_m = "Google Security Operations / Wiz / Veeam Data Platform"
+            else:
+                estado = "Cumple"
+                extra_m = "Ninguna adicional requerida"
+
+        costo_hrs = round(hrs * TARIFA_HORA_SERVICIO_USD, 2)
+        requisitos_out.append({
+            "codigo_o_id": f"TDR-{idx:02d}",
+            "categoria": cat,
+            "requisito_tdr": _limpiar_texto_latex_simple(ln)[:240],
+            "marcas_detectadas": marcas_combinadas[:4],
+            "cumple_estado": estado,
+            "marca_adicional_sugerida": extra_m,
+            "justificacion_cumplimiento": (
+                f"Evaluado frente a {base_marca} bajo ISO/IEC 27001, ISO 41001 y TOGAF; "
+                f"estimación de {hrs:g} hrs a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr."
+            ),
+            "horas_servicio_estimadas": hrs,
+            "costo_estimado_usd": costo_hrs,
+        })
+
+    total_hrs = round(sum(float(r["horas_servicio_estimadas"]) for r in requisitos_out), 2)
+    subtotal_base = round(sum(float(r["costo_estimado_usd"]) for r in requisitos_out), 2)
+    factor_margen = 1.0 + (max(0.0, margen_pct) / 100.0)
+    subtotal_margen = round(subtotal_base * factor_margen, 2)
+
+    resumen_cumpl = _resumir_cumplimiento_requisitos(
+        requisitos_out=requisitos_out,
+        cliente_nombre=cliente_nombre,
+        base_marca=base_marca,
+        total_hrs=total_hrs,
+        subtotal_base=subtotal_base,
+        subtotal_margen=subtotal_margen,
+        margen_pct=margen_pct,
+    )
+
+    diagrama_ej = (
+        "flowchart LR\n"
+        '  L1["1. Ingesta TDR y Marcas"]:::azul --> L2["2. Auditoria Tec Legal Fin"]:::ambar\n'
+        '  L2 --> L3["3. Brechas y Marca Adicional"]:::coral\n'
+        '  L3 --> L4["4. Pliego Tecnico y Costos"]:::indigos\n'
+        '  L4 --> L5["5. Ejecucion y Cierre"]:::verde\n'
+        '  classDef azul fill:#EFF6FF,stroke:#0284C7,stroke-width:2px,color:#0F172A;\n'
+        '  classDef ambar fill:#FFFBEB,stroke:#D97706,stroke-width:2px,color:#0F172A;\n'
+        '  classDef coral fill:#FFF1F2,stroke:#E11D48,stroke-width:2px,color:#0F172A;\n'
+        '  classDef indigos fill:#EEF2FF,stroke:#4F46E5,stroke-width:2px,color:#0F172A;\n'
+        '  classDef verde fill:#ECFDF5,stroke:#059669,stroke-width:2px,color:#0F172A;'
+    )
+
+    pliego_txt = (
+        f"PLIEGO TÉCNICO DE PRESENTACIÓN (DOCUMENTO DE LICITACIÓN) · {cliente_nombre}\n"
+        f"1. Alcance y Marcas: Evaluación de requisitos técnicos, legales y financieros sobre {base_marca} "
+        f"(Nube: {', '.join(nube_det) or 'No especificada'}; On-Premise: {', '.join(onprem_det) or 'No especificada'}).\n"
+        f"2. Cumplimiento TDR: {resumen_cumpl['cantidad_si_cumplen']} sí cumplen, "
+        f"{resumen_cumpl['cantidad_cumplen_parcial']} cumplen parcialmente y {resumen_cumpl['cantidad_no_cumplen']} no cumplen.\n"
+        f"3. Costos y Ejecución: {total_hrs:g} horas de servicio a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr "
+        f"(${subtotal_base:,.2f} USD base · ${subtotal_margen:,.2f} USD con margen {margen_pct:g}% en horizonte {horizonte_meses}m), "
+        "bajo ISO/IEC 27001, ISO 41001 y TOGAF."
+    )
+
+    return {
+        "titulo_licitacion": f"Documento de Licitación y Cumplimiento TDR · {cliente_nombre}",
+        "resumen_cumplimiento": resumen_cumpl["analisis_evaluacion"],
+        "analisis_evaluacion": resumen_cumpl["analisis_evaluacion"],
+        "cumplimiento_resumen": resumen_cumpl,
+        "marcas_nube_detectadas": nube_det,
+        "marcas_on_premise_detectadas": onprem_det,
+        "requisitos_evaluados": requisitos_out,
+        "pliego_presentacion_tecnico": pliego_txt,
+        "diagrama_ejecucion_mermaid": _limpiar_mermaid(diagrama_ej, "flujo"),
+        "horas_servicio_totales": total_hrs,
+        "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
+        "costo_base_licitacion_usd": subtotal_base,
+        "costo_con_margen_licitacion_usd": subtotal_margen,
+        "margen_aplicado_pct": margen_pct,
+        "horizonte_meses": horizonte_meses,
+    }
+
+
+def evaluar_licitacion_y_tdr_ia(
+    texto_licitacion: str,
+    cliente_nombre: str = "Cliente Licitación",
+    marcas_base: Optional[List[str]] = None,
+    margen_pct: float = 15.0,
+    horizonte_meses: int = 12,
+) -> dict[str, Any]:
+    limpio_txt = (texto_licitacion or "").strip()
+    if not limpio_txt:
+        raise ValueError("El documento o texto de licitación está vacío.")
+
+    marcas_in = [_normalizar_nombre_herramienta(m) for m in (marcas_base or []) if _normalizar_nombre_herramienta(m)]
+    nube_det, onprem_det = detectar_marcas_nube_y_onprem(limpio_txt, marcas_in)
+
+    try:
+        client = _get_genai_client()
+        prompt = f"""
+        Analiza EXCLUSIVAMENTE este documento de licitación para "{cliente_nombre}" (documento independiente del informe de consultoría).
+        Tarifa de servicio profesional: ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora.
+        Margen configurado: {margen_pct:g}% · Horizonte: {horizonte_meses} meses.
+        Marcas nube detectadas inicialmente: {", ".join(nube_det) or "Ninguna"}.
+        Marcas on-premise detectadas inicialmente: {", ".join(onprem_det) or "Ninguna"}.
+
+        Documento de Licitación:
+        {limpio_txt[:35000]}
+
+        Instrucciones:
+        1. Evalúa los requerimientos Técnicos, Legales y Financieros y los ítems de TDR.
+        2. Redacta "analisis_evaluacion" y clasifica cada ítem en "Cumple", "Cumple Parcial" o "No Cumple", indicando qué marca adicional se sugiere si hay brecha, las horas de servicio estimadas (a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) y el costo estimado en USD.
+        3. Redacta el "pliego_presentacion_tecnico" formal y estructurado.
+        4. Genera "diagrama_ejecucion_mermaid" en formato flowchart LR limpio con el flujo que se ejecutará.
+        5. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
+        """
+        cfg = types.GenerateContentConfig(
+            system_instruction=(
+                "Eres un consultor especialista en licitaciones, auditoría técnica, legal y financiera, "
+                "arquitectura cloud/on-premise y cumplimiento de TDR bajo ISO/IEC 27001, ISO 41001 y TOGAF. "
+                "Responde ÚNICAMENTE con JSON válido."
+            ),
+            temperature=0.2,
+            response_mime_type="application/json",
+            response_schema=EvaluacionLicitacionTDRJSON,
+        )
+        resp = client.models.generate_content(model=PROPOSAL_MODEL, contents=prompt, config=cfg)
+        raw_text = getattr(resp, "text", None) if resp else None
+        if raw_text:
+            parsed = _extraer_json_de_texto(raw_text)
+            valid = EvaluacionLicitacionTDRJSON.model_validate(parsed).model_dump()
+            reqs_norm: list[dict[str, Any]] = []
+            tot_hrs = 0.0
+            tot_base = 0.0
+            for idx, r_item in enumerate(valid.get("requisitos_evaluados") or [], start=1):
+                if not isinstance(r_item, dict):
+                    continue
+                hrs = max(0.0, _a_numero_seguro(r_item.get("horas_servicio_estimadas"), 2.0))
+                costo_raw = _a_numero_seguro(r_item.get("costo_estimado_usd"), 0.0)
+                costo = round(costo_raw if costo_raw > 0 else hrs * TARIFA_HORA_SERVICIO_USD, 2)
+                tot_hrs += hrs
+                tot_base += costo
+                reqs_norm.append({
+                    "codigo_o_id": _a_string_seguro(r_item.get("codigo_o_id"), f"TDR-{idx:02d}"),
+                    "categoria": _a_string_seguro(r_item.get("categoria"), "Técnico"),
+                    "requisito_tdr": _a_string_seguro(r_item.get("requisito_tdr"), ""),
+                    "marcas_detectadas": [_normalizar_nombre_herramienta(x) or _a_string_seguro(x) for x in (r_item.get("marcas_detectadas") or []) if _a_string_seguro(x)],
+                    "cumple_estado": _a_string_seguro(r_item.get("cumple_estado"), "Cumple"),
+                    "marca_adicional_sugerida": _a_string_seguro(r_item.get("marca_adicional_sugerida"), "Ninguna adicional requerida"),
+                    "justificacion_cumplimiento": _a_string_seguro(r_item.get("justificacion_cumplimiento"), ""),
+                    "horas_servicio_estimadas": round(hrs, 2),
+                    "costo_estimado_usd": costo,
+                })
+
+            if reqs_norm:
+                factor_m = 1.0 + (max(0.0, margen_pct) / 100.0)
+                tot_base_r = round(tot_base, 2)
+                tot_marg_r = round(tot_base_r * factor_m, 2)
+                nube_final = list(dict.fromkeys(nube_det + [_normalizar_nombre_herramienta(x) or _a_string_seguro(x) for x in (valid.get("marcas_nube_detectadas") or []) if _a_string_seguro(x)]))
+                onprem_final = list(dict.fromkeys(onprem_det + [_normalizar_nombre_herramienta(x) or _a_string_seguro(x) for x in (valid.get("marcas_on_premise_detectadas") or []) if _a_string_seguro(x)]))
+                base_marca = ", ".join(list(dict.fromkeys(marcas_in + nube_final + onprem_final))) or "Arquitectura Configurada"
+                resumen_cumpl = _resumir_cumplimiento_requisitos(
+                    requisitos_out=reqs_norm,
+                    cliente_nombre=cliente_nombre,
+                    base_marca=base_marca,
+                    total_hrs=round(tot_hrs, 2),
+                    subtotal_base=tot_base_r,
+                    subtotal_margen=tot_marg_r,
+                    margen_pct=margen_pct,
+                )
+                analisis_final = _a_string_seguro(valid.get("analisis_evaluacion"), "") or resumen_cumpl["analisis_evaluacion"]
+                return {
+                    "titulo_licitacion": _a_string_seguro(valid.get("titulo_licitacion"), f"Documento de Licitación · {cliente_nombre}"),
+                    "resumen_cumplimiento": _a_string_seguro(valid.get("resumen_cumplimiento"), resumen_cumpl["analisis_evaluacion"]),
+                    "analisis_evaluacion": analisis_final,
+                    "cumplimiento_resumen": resumen_cumpl,
+                    "marcas_nube_detectadas": nube_final,
+                    "marcas_on_premise_detectadas": onprem_final,
+                    "requisitos_evaluados": reqs_norm,
+                    "pliego_presentacion_tecnico": _a_string_seguro(valid.get("pliego_presentacion_tecnico"), ""),
+                    "diagrama_ejecucion_mermaid": _limpiar_mermaid(_a_string_seguro(valid.get("diagrama_ejecucion_mermaid"), ""), "flujo"),
+                    "horas_servicio_totales": round(tot_hrs, 2),
+                    "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
+                    "costo_base_licitacion_usd": tot_base_r,
+                    "costo_con_margen_licitacion_usd": tot_marg_r,
+                    "margen_aplicado_pct": margen_pct,
+                    "horizonte_meses": horizonte_meses,
+                }
+    except Exception as exc:
+        logger.warning("Fallo evaluación IA de licitación, usando respaldo estructurado: %s", exc)
+
+    return _construir_evaluacion_fallback_licitacion(
+        texto_tdr=limpio_txt,
+        cliente_nombre=cliente_nombre,
+        marcas_base=marcas_in,
+        margen_pct=margen_pct,
+        horizonte_meses=horizonte_meses,
+    )
