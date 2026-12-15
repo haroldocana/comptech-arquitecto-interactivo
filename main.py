@@ -41,6 +41,7 @@ from ai_engine import (
     asesorar_dimensionamiento_ia,
     evaluar_licitacion_y_tdr_ia,
     extraer_texto_archivo_licitacion,
+    extraer_texto_imagen_licitacion,
     generar_imagen_nano_banana,
     generar_propuesta_ia,
 )
@@ -2266,11 +2267,21 @@ async def api_ingestar_archivo_licitacion(
 ):
     try:
         raw = await archivo.read()
-        texto = extraer_texto_archivo_licitacion(archivo.filename or "", raw)
+        nombre_low = (archivo.filename or "").lower().strip()
+        es_imagen = (
+            nombre_low.endswith((".jpg", ".jpeg", ".png", ".webp"))
+            or (archivo.content_type or "").lower().startswith("image/")
+        )
+
+        if es_imagen:
+            texto = extraer_texto_imagen_licitacion(archivo.filename or "", raw)
+        else:
+            texto = extraer_texto_archivo_licitacion(archivo.filename or "", raw)
+
         if not texto.strip():
             raise HTTPException(
                 status_code=400,
-                detail="No se pudo extraer texto del archivo de licitación (prueba con .txt, .md, .csv, .json, .docx o pega el texto).",
+                detail="No se pudo extraer texto del archivo de licitación (prueba con .jpg, .png, .txt, .md, .csv, .json, .docx o pega el texto).",
             )
         evaluacion = evaluar_licitacion_y_tdr_ia(
             texto_licitacion=texto,
