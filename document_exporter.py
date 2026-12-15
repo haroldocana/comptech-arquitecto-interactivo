@@ -530,6 +530,26 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(f"{label}: ").bold = True
         p.add_run(txt)
 
+    reparto = prop.get("distribucion_licencias_por_caso") or {}
+    desglose_casos_lic = reparto.get("desglose_por_caso") if isinstance(reparto, dict) else []
+    if desglose_casos_lic:
+        doc.add_heading("3A. Reparto Automático de Licencias y Complementos por Caso", level=2)
+        _add_styled_table(
+            doc,
+            ["Caso / Equipo", "Licencias Total", "Starter / Standard", "Gemini", "Flujo / Automatización"],
+            [
+                [
+                    _s(it.get("caso_o_area")),
+                    _s(it.get("licencias_workspace_total") or 0),
+                    f"{it.get('licencias_business_starter') or 0} / {it.get('licencias_business_standard') or 0}",
+                    _s(it.get("licencias_gemini") or 0),
+                    _s(it.get("proceso_y_automatizacion")),
+                ]
+                for it in desglose_casos_lic
+                if isinstance(it, dict)
+            ],
+        )
+
     doc.add_heading("3. Casos de Uso, Automatización y Costos por Área / Departamento", level=1)
     _add_styled_table(
         doc,
