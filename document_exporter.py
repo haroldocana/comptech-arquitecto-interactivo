@@ -21,8 +21,6 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from ai_engine import mermaid_a_png_bytes
-
 BASE_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = BASE_DIR / "generated_images"
 
@@ -70,37 +68,49 @@ def _data_url_a_bytes(data_url: str) -> bytes | None:
             return base64.b64decode(b64_part)
         except Exception:
             return None
-    if "/consultas/" in txt and txt.endswith(".png"):
+    m = re.match(r"^/api/consultoria/consultas/(\d+)/imagen/(arquitectura|flujo)\.png$", txt)
+    if m:
         try:
-            partes = txt.rstrip("/").split("/")
-            idx_c = partes.index("consultas")
-            cid = int(partes[idx_c + 1])
-            tipo = partes[idx_c + 2].removesuffix(".png")
-            if cid > 0 and tipo in ("arquitectura", "flujo"):
-                ruta = (IMAGES_DIR / f"consulta_{cid}_{tipo}.png").resolve()
-                if ruta.parent == IMAGES_DIR.resolve() and ruta.exists():
-                    return ruta.read_bytes()
+            cid = int(m.group(1))
+            tipo = m.group(2)
+            ruta = (IMAGES_DIR / f"consulta_{cid}_{tipo}.png").resolve()
+            if ruta.parent == IMAGES_DIR.resolve() and ruta.exists():
+                return ruta.read_bytes()
         except Exception:
             return None
     return None
 
 
 def _obtener_imagen_arquitectura_bytes(prop: dict) -> bytes | None:
+    if isinstance(prop.get("_png_arquitectura_bytes"), (bytes, bytearray)):
+        return bytes(prop["_png_arquitectura_bytes"])
     visuales = prop.get("activos_visuales_patch_v21") or {}
     if isinstance(visuales, dict):
-        img_bytes = _data_url_a_bytes(visuales.get("img_arquitectura_url"))
+        img_bytes = _data_url_a_bytes(visuales.get("img_arquitectura_url") or "")
         if img_bytes:
             return img_bytes
-    return mermaid_a_png_bytes((prop.get("diagrama_mermaid") or "").strip(), "arquitectura")
+    for ev in reversed(prop.get("bitacora_imagenes") or []):
+        if isinstance(ev, dict) and ev.get("tipo") == "arquitectura":
+            img_bytes = _data_url_a_bytes(ev.get("url_descarga") or "")
+            if img_bytes:
+                return img_bytes
+    return None
 
 
 def _obtener_imagen_flujo_bytes(prop: dict) -> bytes | None:
+    if isinstance(prop.get("_png_flujo_bytes"), (bytes, bytearray)):
+        return bytes(prop["_png_flujo_bytes"])
     visuales = prop.get("activos_visuales_patch_v21") or {}
     if isinstance(visuales, dict):
-        img_bytes = _data_url_a_bytes(visuales.get("img_flujo_url"))
+        img_bytes = _data_url_a_bytes(visuales.get("img_flujo_url") or "")
         if img_bytes:
             return img_bytes
-    return mermaid_a_png_bytes((prop.get("diagrama_flujo_mermaid") or "").strip(), "flujo")
+    for ev in reversed(prop.get("bitacora_imagenes") or []):
+        if isinstance(ev, dict) and ev.get("tipo") == "flujo":
+            img_bytes = _data_url_a_bytes(ev.get("url_descarga") or "")
+            if img_bytes:
+                return img_bytes
+    return None
 
 
 def _deduplicar_textos(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
@@ -235,7 +245,7 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
     for i, seg in enumerate(segmentos):
         sub_segs = seg.split("{{IMG_ARQUITECTURA}}")
         for j, s_part in enumerate(sub_segs):
-            limpio = s_part.strip()
+            limpio = re.sub(r"\s+—\s*$", "", s_part.strip()).strip()
             if limpio:
                 doc.add_paragraph(limpio)
             if j < len(sub_segs) - 1 and png_arq:
@@ -243,16 +253,21 @@ def _agregar_texto_con_marcadores_docx(doc: Document, texto: str, png_flujo: byt
                     doc.add_picture(BytesIO(png_arq), width=Inches(6.2))
                 except Exception:
                     pass
-        if i < len(segmentos) - 1:
-            if png_flujo:
-                try:
-                    p_lbl = doc.add_paragraph()
-                    p_lbl.add_run("Flujo de Trabajo Operativo y Motor ML Predictivo:").bold = True
-                    doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
-                except Exception:
-                    doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML Predictivo · {{IMG_FLUJO}}]")
-            else:
-                doc.add_paragraph("[Flujo de Trabajo Operativo y Motor ML Predictivo · {{IMG_FLUJO}}]")
+        if i < len(segmentos) - 1 and png_flujo:
+            try:
+                p_lbl = doc.add_paragraph()
+                p_lbl.add_run("Flujo de Trabajo Operativo:").bold = True
+                doc.add_picture(BytesIO(png_flujo), width=Inches(6.2))
+            except Exception:
+                pass
+
+
+def _tiene_ml_activo(prop: dict) -> bool:
+    dim = prop.get("dimensionamiento_estructurado") or {}
+    if isinstance(dim, dict):
+        if dim.get("ml_predictivo_detalle") or dim.get("mlops_detalle"):
+            return True
+    return False
 
 
 def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
@@ -326,7 +341,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
     arq_items = _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
-        ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Ciberseguridad y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
         ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
         ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
     ])
@@ -336,7 +351,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         p.add_run(txt)
 
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
-    if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
+    if _tiene_ml_activo(prop) and isinstance(evo, dict) and evo.get("herramientas_evolucion"):
         doc.add_heading("3. ML Predictivo y Evolución de Herramientas", level=1)
         if evo.get("modelo_predictivo_objetivo"):
             doc.add_paragraph(
@@ -353,8 +368,8 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
                 )
 
     dim = prop.get("dimensionamiento_estructurado") or {}
-    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("mlops_detalle") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        doc.add_heading("4. Dimensionamiento y Ciberseguridad / Pentesting", level=1)
+    if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
+        doc.add_heading("4. Dimensionamiento y Ciberseguridad / Cumplimiento", level=1)
         if dim.get("resumen_dimensionamiento"):
             doc.add_paragraph(_s(dim.get("resumen_dimensionamiento")))
 
@@ -387,13 +402,13 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ]
         _add_styled_table(
             doc,
-            ["Línea Ciber / Pentesting / Teams", "Parámetros", "Estándar / Metodología", "Impl./Consultoría", "Consumo/Op. Mes"],
+            ["Línea Ciber / Cumplimiento", "Parámetros", "Estándar / Metodología", "Impl./Consultoría", "Consumo/Op. Mes"],
             cs_rows,
         )
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        doc.add_heading("5. Comparativa Cloud y Continuidad (DRP)", level=1)
+        doc.add_heading("5. Comparativa y Continuidad (DRP)", level=1)
         filas_c = [
             [
                 _s(row.get("opcion_o_proveedor")),
@@ -407,7 +422,7 @@ def generar_docx_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
         ]
         _add_styled_table(
             doc,
-            ["Proveedor / Nube", "Capacidades", "Seguridad / ISO", "Costos / SLA", "Recomendación"],
+            ["Proveedor / Opción", "Capacidades", "Estándares / Seguridad", "Costos / SLA", "Recomendación"],
             filas_c,
         )
 
@@ -629,7 +644,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     arq_det = prop.get("arquitectura_solucion_detallada") or {}
     arq_items = _deduplicar_textos([
         ("Diseño Técnico", arq_det.get("diseno_tecnico_alto_y_bajo_nivel") if isinstance(arq_det, dict) else prop.get("arquitectura_tecnica_detallada")),
-        ("Ciberseguridad Zero-Trust", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
+        ("Ciberseguridad y Cumplimiento", arq_det.get("ciberseguridad_zero_trust_y_cumplimiento") if isinstance(arq_det, dict) else prop.get("esquema_ciberseguridad_aplicado")),
         ("Sistemas Agénticos, IA y MLOps", arq_det.get("sistemas_agenticos_ia_y_mlops") if isinstance(arq_det, dict) else ""),
         ("Datos y Gobernanza", arq_det.get("procesamiento_datos_y_gobernanza") if isinstance(arq_det, dict) else ""),
     ])
@@ -640,7 +655,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
     _agregar_rl_image_seguro(story, png_arq)
 
     evo = prop.get("ml_predictivo_y_evolucion_herramientas") or {}
-    if isinstance(evo, dict) and (evo.get("modelo_predictivo_objetivo") or evo.get("herramientas_evolucion")):
+    if _tiene_ml_activo(prop) and isinstance(evo, dict) and evo.get("herramientas_evolucion"):
         story.append(Paragraph("3. ML Predictivo y Evolución de Herramientas", h1))
         if evo.get("modelo_predictivo_objetivo"):
             story.append(
@@ -663,7 +678,7 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     dim = prop.get("dimensionamiento_estructurado") or {}
     if isinstance(dim, dict) and (dim.get("resumen_dimensionamiento") or dim.get("filas") or dim.get("ciberseguridad_y_pentesting_detalle")):
-        story.append(Paragraph("4. Dimensionamiento y Ciberseguridad / Pentesting", h1))
+        story.append(Paragraph("4. Dimensionamiento y Ciberseguridad / Cumplimiento", h1))
         if dim.get("resumen_dimensionamiento"):
             story.append(Paragraph(escape(_s(dim.get("resumen_dimensionamiento"))), body))
         for fd in (dim.get("filas") or []):
@@ -680,11 +695,11 @@ def generar_pdf_bytes(data: dict, meta_cliente: dict | None = None) -> bytes:
 
     comp_items = prop.get("tdr_y_comparativa_licitacion") or []
     if comp_items:
-        story.append(Paragraph("5. Comparativa Cloud y Continuidad (DRP)", h1))
+        story.append(Paragraph("5. Comparativa y Continuidad (DRP)", h1))
         filas_c = [[
-            Paragraph("<b>Proveedor / Nube</b>", hdr_style),
+            Paragraph("<b>Proveedor / Opción</b>", hdr_style),
             Paragraph("<b>Capacidades</b>", hdr_style),
-            Paragraph("<b>Seguridad / ISO</b>", hdr_style),
+            Paragraph("<b>Estándares / Seguridad</b>", hdr_style),
             Paragraph("<b>Recomendación</b>", hdr_style),
         ]]
         for row in comp_items:
