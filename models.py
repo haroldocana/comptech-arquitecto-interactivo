@@ -51,7 +51,7 @@ class Usuario(Base):
     email = Column(String(180), unique=True, index=True, nullable=False)
     nombre = Column(String(160), nullable=False)
     rol = Column(String(40), default="tenant_user", nullable=False)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     token_version = Column(Integer, default=1, nullable=False)
     creado_en = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -63,8 +63,8 @@ class ConsultaGuardada(Base):
     __tablename__ = "consultas_guardadas"
 
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=True, index=True)
-    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True)
     usuario_email = Column(String(180), nullable=False)
     cliente_nombre = Column(String(180), nullable=False, index=True)
     pais_moneda = Column(String(100), default="USD", nullable=False)
@@ -82,8 +82,8 @@ class SuscripcionPago(Base):
     __tablename__ = "suscripciones_pago"
 
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=True, index=True)
-    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True)
     usuario_email = Column(String(180), nullable=False)
     nombre_empresa = Column(String(160), nullable=True)
     admin_nombre = Column(String(160), nullable=True)
@@ -100,8 +100,8 @@ class BitacoraSoporte(Base):
     __tablename__ = "bitacora_soporte"
 
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=True, index=True)
-    usuario_objetivo_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=True, index=True)
+    usuario_objetivo_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True)
     actor_email = Column(String(180), nullable=False, index=True)
     actor_rol = Column(String(40), nullable=False)
     accion = Column(String(80), nullable=False, index=True)
@@ -113,7 +113,7 @@ class PerfilCalibracionTenant(Base):
     __tablename__ = "perfiles_calibracion_tenant"
 
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"), nullable=False, index=True)
+    empresa_id = Column(Integer, ForeignKey("empresas.id", ondelete="CASCADE"), nullable=False, index=True)
     modulo_principal = Column(String(180), default="General", nullable=False, index=True)
     margen_sugerido_pct = Column(Integer, default=15, nullable=False)
     margen_activo_pct = Column(Integer, default=15, nullable=False)
