@@ -902,7 +902,7 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
             or (mig.migracion_correo_licencias and "no aplica" not in mig.migracion_correo_licencias.lower())
             or (mig.cantidad_vms_o_nodos and mig.cantidad_vms_o_nodos > 0)
             or (mig.cantidad_buzones_o_licencias and mig.cantidad_buzones_o_licencias > 0)
-            or ("migracion" in req.tipo_proyecto_gitlab.lower() if req.tipo_proyecto_gitlab else False)
+            or ("migracion" in (req.tipo_proyecto_gitlab or "").lower())
             or any(k in blob for k in ("migrar", "migración", "migracion", "cutover", "lift & shift", "rehost", "replatform"))
         )
     )
@@ -926,7 +926,6 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
 
     tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req)
 
-    # Detección de áreas o departamentos mencionados en el caso
     areas_detectadas: list[dict[str, Any]] = []
     if any(k in blob for k in ("arquitect", "ingenier", "medidas", "planos")):
         areas_detectadas.append({
@@ -957,7 +956,6 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
         })
 
     if not areas_detectadas:
-        # Si el proyecto menciona otros departamentos o áreas genéricas
         if any(k in blob for k in ("finanzas", "contabilidad", "operaciones", "ti ", "soporte", "ventas", "rrhh", "recursos humanos")):
             if any(k in blob for k in ("finanzas", "contabilidad")):
                 areas_detectadas.append({
@@ -987,7 +985,6 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
                 ),
             })
 
-    # Normalizar pesos para que sumen 1.0
     suma_pesos = sum(float(a.get("peso") or 0.0) for a in areas_detectadas) or 1.0
     for a in areas_detectadas:
         a["peso"] = float(a.get("peso") or 0.0) / suma_pesos
@@ -1053,6 +1050,86 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
     }
 
 
+def _construir_mermaid_por_caso(
+    req: SolicitudConsultoria,
+    det: dict[str, Any],
+    raw_arq: str,
+    raw_flujo: str,
+) -> tuple[str, str]:
+    nube, herr_txt = _resumir_herramientas_y_nube(req)
+    nube_lbl = _sanear_etiqueta_mermaid(nube)
+    herr_lbl = _sanear_etiqueta_mermaid(herr_txt)[:45]
+    cli_lbl = _sanear_etiqueta_mermaid(req.cliente_nombre)[:30]
+
+    arq_limpio = _limpiar_mermaid(raw_arq, "arquitectura")
+    flujo_limpio = _limpiar_mermaid(raw_flujo, "flujo")
+
+    if "subgraph " not in arq_limpio and not raw_arq.strip():
+        arq_limpio = (
+            "flowchart TD\n"
+            f'  subgraph Cliente["{cli_lbl} Alcance"]\n'
+            f'    USR["{req.usuarios_estimados} Usuarios y Equipos"]:::azul\n'
+            '  end\n'
+            f'  subgraph Solucion["{nube_lbl} y Solucion"]\n'
+            f'    SOL["{herr_lbl}"]:::ambar\n'
+            '    GOV["ISO 27001 · ISO 41001 · TOGAF"]:::verde\n'
+            '  end\n'
+            '  USR -->|"Operacion y HITL"| SOL\n'
+            '  SOL -->|"Gobierno y Control"| GOV\n'
+            '  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;\n'
+            '  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;\n'
+            '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
+        )
+
+    if not raw_flujo.strip():
+        if det.get("tiene_migracion"):
+            flujo_limpio = (
+                "flowchart LR\n"
+                '  A["1. Inventario y Capas"]:::azul --> B["2. Entorno y Seguridad"]:::ambar\n'
+                '  B --> C["3. Piloto y Cutover HITL"]:::indigos\n'
+                '  C --> D["4. Estabilizacion y Cierre"]:::verde\n'
+                '  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;\n'
+                '  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;\n'
+                '  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;\n'
+                '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
+            )
+        elif det.get("tiene_desarrollo_sdlc"):
+            flujo_limpio = (
+                "flowchart LR\n"
+                '  A["1. Planificacion y Ramas"]:::azul --> B["2. CI y Validaciones"]:::ambar\n'
+                '  B --> C["3. Despliegue y HITL"]:::indigos\n'
+                '  C --> D["4. Operacion y Mejora"]:::verde\n'
+                '  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;\n'
+                '  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;\n'
+                '  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;\n'
+                '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
+            )
+        elif det.get("tiene_ciberseguridad"):
+            flujo_limpio = (
+                "flowchart LR\n"
+                '  A["1. Activos y Riesgos"]:::azul --> B["2. Controles ISO 27001"]:::ambar\n'
+                '  B --> C["3. Respuesta y HITL"]:::indigos\n'
+                '  C --> D["4. Auditoria y Cierre"]:::verde\n'
+                '  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;\n'
+                '  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;\n'
+                '  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;\n'
+                '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
+            )
+        else:
+            flujo_limpio = (
+                "flowchart LR\n"
+                '  A["1. Empezar y Licencias"]:::azul --> B["2. Aprobar y Configurar"]:::ambar\n'
+                '  B --> C["3. Flujos y Revision HITL"]:::indigos\n'
+                '  C --> D["4. Capacitacion y Cierre"]:::verde\n'
+                '  classDef azul fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#0F172A;\n'
+                '  classDef ambar fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#0F172A;\n'
+                '  classDef indigos fill:#EEF2FF,stroke:#6366F1,stroke-width:2px,color:#0F172A;\n'
+                '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
+            )
+
+    return arq_limpio, flujo_limpio
+
+
 def _construir_prompts_desde_informe(
     req: SolicitudConsultoria,
     titulo: str,
@@ -1061,15 +1138,14 @@ def _construir_prompts_desde_informe(
     ciber_txt: str,
 ) -> tuple[str, str]:
     nube, herr_txt = _resumir_herramientas_y_nube(req)
-    modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
     det = detectar_casos_y_areas_proyecto(req)
 
-    if det["tiene_migracion"]:
+    if det.get("tiene_migracion"):
         enfoque_flujo = "1) Descubrimiento e inventario, 2) Preparación y seguridad, 3) Piloto y pruebas HITL, 4) Corte (cutover) y estabilización"
-    elif det["tiene_desarrollo_sdlc"]:
+    elif det.get("tiene_desarrollo_sdlc"):
         enfoque_flujo = "1) Planificación y ramas, 2) CI y validaciones, 3) Despliegue controlado y revisión HITL, 4) Operación y mejora continua"
-    elif det["tiene_ciberseguridad"]:
+    elif det.get("tiene_ciberseguridad"):
         enfoque_flujo = "1) Activos y riesgos, 2) Políticas y controles ISO/IEC 27001, 3) Detección, respuesta y validación HITL, 4) Auditoría y mejora"
     else:
         enfoque_flujo = "1) Empezar (diagnóstico y requisitos), 2) Aprobar (alcance, costos y HITL), 3) Ejecutar (flujos por caso), 4) Terminar (capacitación y cierre)"
@@ -1162,9 +1238,8 @@ def construir_flujos_y_costos_por_departamento(
     tco_blindado: float,
     factor_margen: float,
 ) -> list[dict[str, Any]]:
-    """Construye automatización, proceso funcional con HITL y estimación de costos por área/departamento detectada."""
     det = detectar_casos_y_areas_proyecto(req)
-    areas_base = det["areas_detectadas"]
+    areas_base = det.get("areas_detectadas") or []
     usuarios_tot = max(1, int(req.usuarios_estimados or 18))
 
     resultado: list[dict[str, Any]] = []
@@ -1200,7 +1275,6 @@ def construir_flujos_y_costos_por_departamento(
 
 
 def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-    """Construye plan de capacitación (contenido y tiempo por módulo) y cronograma sugerido con tiempos."""
     seleccionadas = _herramientas_explicitas_usuario(req)
     herr_str = ", ".join(seleccionadas) if seleccionadas else "Solución configurada"
     det = detectar_casos_y_areas_proyecto(req)
@@ -1232,7 +1306,7 @@ def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list
         },
     ]
 
-    if det["es_renov_sin_migracion"]:
+    if bool(det.get("es_renovacion_sin_migracion")):
         cronograma = [
             {
                 "fase": "1. Empezar · Validación de Licencias, Pool y Alcance",
@@ -1253,7 +1327,7 @@ def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list
                 "entregable": "Capacitación completada, acta de entrega y soporte activo.",
             },
         ]
-    elif det["tiene_migracion"]:
+    elif bool(det.get("tiene_migracion")):
         cronograma = [
             {
                 "fase": "1. Empezar · Descubrimiento, Capas de Migración y Diseño",
@@ -1300,7 +1374,6 @@ def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list
 
 
 def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Construye el Manual de Implementación (aparte y completo) y el TDR de Licitación."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
@@ -1336,7 +1409,7 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
         "4. Activación, telemetría y rollback: ejecutar la puesta en marcha controlada, verificar métricas/costos y mantener procedimiento de reversión o ajuste documentado.",
     ]
 
-    if det["es_renov_sin_migracion"]:
+    if bool(det.get("es_renovacion_sin_migracion")):
         pasos_instalacion = [
             "1. Revisión de licencias actuales y padrón: verificar cantidades por plan/edición, vigencia, licencias/pool y distribución por área sin realizar migración de buzones entre suites.",
             f"2. Renovación y ajuste de políticas: confirmar la renovación de {req.usuarios_estimados} licencias, ajustar roles/permisos y configurar las automatizaciones económicas por área sobre {herr_str}.",
@@ -1347,7 +1420,7 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
             "Al tratarse de renovación con automatización económica y sin migración de plataforma, prioriza la validación "
             "de licencias/pool, flujos por área con revisión humana (HITL) y control estricto de costos."
         )
-    elif det["tiene_migracion"]:
+    elif bool(det.get("tiene_migracion")):
         origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or ("GitHub" if tipo_gl == "migracion_github_a_gitlab" else "Entorno origen")
         destino = _normalizar_nombre_herramienta(mig.destino_nube) or ("GitLab" if tipo_gl == "migracion_github_a_gitlab" else "Destino")
         pasos_instalacion = [
@@ -1379,8 +1452,8 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
         ),
         "requisitos_tecnicos_minimos": (
             f"Soporte sobre {herr_str}, separación clara entre licencias/pool y consumo variable"
-            + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes y {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo}" if det["tiene_ml_predictivo"] else "")
-            + (f", cobertura de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.ingesta_logs_gb_dia} GB/día de logs" if det["tiene_ciberseguridad"] else "")
+            + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes y {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo}" if bool(det.get("tiene_ml_predictivo")) else "")
+            + (f", cobertura de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.ingesta_logs_gb_dia} GB/día de logs" if bool(det.get("tiene_ciberseguridad")) else "")
             + ", alineación con ISO/IEC 27001, ISO 41001 y TOGAF."
         ),
         "entregables_exigidos": [
@@ -1469,7 +1542,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
     )
     det = detectar_casos_y_areas_proyecto(req)
-    incluye_ml = det["tiene_ml_predictivo"]
+    es_renov = bool(det.get("es_renovacion_sin_migracion"))
+    tiene_mig = bool(det.get("tiene_migracion"))
+    tiene_sdlc = bool(det.get("tiene_desarrollo_sdlc"))
+    tiene_ciber = bool(det.get("tiene_ciberseguridad"))
+    incluye_ml = bool(det.get("tiene_ml_predictivo"))
 
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
     multiplicador_ml = float(
@@ -1607,7 +1684,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
 
-    tiene_ciber_o_sdlc = det["tiene_ciberseguridad"] or det["tiene_desarrollo_sdlc"]
+    tiene_ciber_o_sdlc = tiene_ciber or tiene_sdlc
 
     titulo_limpio = _limpiar_texto_latex_simple(
         str(raw.get("titulo_propuesta") or f"Informe de Consultoría · {req.cliente_nombre}")
@@ -1616,14 +1693,14 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
 
     partes_procesos = []
-    if det["capas_migracion_txt"]:
-        partes_procesos.append(det["capas_migracion_txt"])
-    if det["ciclo_sdlc_txt"]:
-        partes_procesos.append(det["ciclo_sdlc_txt"])
-    if det["proceso_ciber_txt"]:
-        partes_procesos.append(det["proceso_ciber_txt"])
-    if det["proceso_ml_txt"]:
-        partes_procesos.append(det["proceso_ml_txt"])
+    if det.get("capas_migracion_txt"):
+        partes_procesos.append(str(det["capas_migracion_txt"]))
+    if det.get("ciclo_sdlc_txt"):
+        partes_procesos.append(str(det["ciclo_sdlc_txt"]))
+    if det.get("proceso_ciber_txt"):
+        partes_procesos.append(str(det["proceso_ciber_txt"]))
+    if det.get("proceso_ml_txt"):
+        partes_procesos.append(str(det["proceso_ml_txt"]))
     procesos_dinamicos_txt = " | ".join(partes_procesos)
 
     ciber_limpio = (
@@ -1638,11 +1715,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     )
     mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
     mig_txt = (
-        det["capas_migracion_txt"]
-        if det["tiene_migracion"]
+        str(det.get("capas_migracion_txt"))
+        if tiene_mig
         else (
             "Continuidad y DRP: No aplica migración ni sitio alterno (DRP) adicional para este proyecto."
-            if (sin_dr or det["es_renov_sin_migracion"]) and not mig_raw
+            if (sin_dr or es_renov) and not mig_raw
             else mig_raw
         )
     )
@@ -1661,6 +1738,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     guia_manual_y_tdr = construir_manual_y_tdr(req)
     evolucion_ml = recomendar_y_evolucionar_herramientas_ml(req, desglose_herramientas)
+    arq_mermaid_final, flujo_mermaid_final = _construir_mermaid_por_caso(
+        req=req,
+        det=det,
+        raw_arq=str(raw.get("diagrama_mermaid") or ""),
+        raw_flujo=str(raw.get("diagrama_flujo_mermaid") or ""),
+    )
 
     margen_lbl = f"{margen_efectivo_pct:g}%"
     nota_cloud = "$0.00 (Sin consumo GCP variable)" if sin_consumo_cloud else f"${total_cons_h:,.2f} USD ({meses}m)"
@@ -1891,8 +1974,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             ],
         },
         "desglose_herramientas_y_soporte": desglose_herramientas,
-        "diagrama_mermaid": _limpiar_mermaid(str(raw.get("diagrama_mermaid") or ""), "arquitectura"),
-        "diagrama_flujo_mermaid": _limpiar_mermaid(str(raw.get("diagrama_flujo_mermaid") or ""), "flujo"),
+        "diagrama_mermaid": arq_mermaid_final,
+        "diagrama_flujo_mermaid": flujo_mermaid_final,
         "activos_visuales_patch_v21": {
             "img_flujo_url": "",
             "img_arquitectura_url": "",
