@@ -585,6 +585,17 @@ def _preparar_propuesta_export(req: ExportarDocumentoReq) -> dict:
     return prop
 
 
+def _construir_meta_export(req: ExportarDocumentoReq, usuario: dict) -> dict:
+    return {
+        "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
+        "pais_moneda": req.pais_moneda or "USD",
+        "usuario_email": usuario.get("email", ""),
+        "empresa_nombre": usuario.get("empresa_nombre", ""),
+        "es_master_admin": bool(usuario.get("es_master_admin")),
+        "horizonte_meses": req.horizonte_meses or (req.propuesta or {}).get("horizonte_meses") or 12,
+    }
+
+
 def _guardar_consulta_en_bd(
     db: Session,
     usuario: dict,
@@ -2194,12 +2205,7 @@ async def api_eliminar_consulta(
 async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
     try:
         prop_lista = _preparar_propuesta_export(req)
-        meta = {
-            "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
-            "pais_moneda": req.pais_moneda or "USD",
-            "usuario_email": usuario.get("email", ""),
-            "horizonte_meses": prop_lista["horizonte_meses"],
-        }
+        meta = _construir_meta_export(req, usuario)
         return Response(
             content=generar_docx_bytes(prop_lista, meta),
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -2214,12 +2220,7 @@ async def export_docx(req: ExportarDocumentoReq, usuario: dict = Depends(requeri
 async def export_pdf(req: ExportarDocumentoReq, usuario: dict = Depends(requerir_usuario)):
     try:
         prop_lista = _preparar_propuesta_export(req)
-        meta = {
-            "cliente_nombre": req.cliente_nombre or usuario.get("empresa_nombre", ""),
-            "pais_moneda": req.pais_moneda or "USD",
-            "usuario_email": usuario.get("email", ""),
-            "horizonte_meses": prop_lista["horizonte_meses"],
-        }
+        meta = _construir_meta_export(req, usuario)
         return Response(
             content=generar_pdf_bytes(prop_lista, meta),
             media_type="application/pdf",
