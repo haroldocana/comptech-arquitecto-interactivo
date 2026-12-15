@@ -674,6 +674,9 @@ def _construir_prompt_imagen_desde_consulta(
     titulo_inf = str(prop_dict.get("titulo_propuesta") or consulta.titulo_propuesta or consulta.cliente_nombre).strip()
     resumen_inf = str(prop_dict.get("resumen_ejecutivo") or "").strip()
     arq_inf = str(prop_dict.get("arquitectura_tecnica_detallada") or "").strip()
+    procesos_inf = str(prop_dict.get("procesos_dinamicos_proyecto") or "").strip()
+    reparto = prop_dict.get("distribucion_licencias_por_caso") or {}
+    reparto_txt = str(reparto.get("resumen_reparto") or "").strip()
 
     componentes: list[str] = []
     for item in (sol.get("herramientas_seleccionadas") or []):
@@ -688,7 +691,7 @@ def _construir_prompt_imagen_desde_consulta(
         componentes.append("GitLab")
 
     herr_txt = ", ".join(dict.fromkeys(componentes)) or consulta.modulo_principal
-    texto_ref = f"{titulo_inf} {resumen_inf} {arq_inf} {herr_txt} {sol.get('contexto_cliente') or ''}"
+    texto_ref = f"{titulo_inf} {resumen_inf} {arq_inf} {procesos_inf} {herr_txt} {sol.get('contexto_cliente') or ''}"
     pide_agentes = any(
         k in texto_ref.lower()
         for k in ("langgraph", "crewai", "mcp", "model context protocol", "agente", "agéntico", "agentico")
@@ -734,14 +737,17 @@ def _construir_prompt_imagen_desde_consulta(
         return (
             f"Diagrama de flujo operativo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
             f"basado en el informe '{titulo_inf}' y los componentes: {herr_txt}. "
-            f"Muestra en español el flujo real de entrada de datos/eventos, procesamiento, controles de seguridad "
-            f"y operación del alcance '{consulta.modulo_principal}'."
+            f"Casos y procesos: {procesos_inf or consulta.modulo_principal}. "
+            f"Reparto de licencias: {reparto_txt or 'Según alcance'}. "
+            f"Muestra en español el flujo real por caso con revisión humana (HITL), control de costos y cierre."
         )
 
     return (
         f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
         f"alineado estrictamente al informe '{titulo_inf}' y al alcance '{consulta.modulo_principal}'. "
-        f"Componentes: {herr_txt}. Plataforma: {nube}. Resumen: {resumen_inf[:200]}"
+        f"Componentes: {herr_txt}. Plataforma: {nube}. "
+        f"Reparto de licencias: {reparto_txt or 'Según alcance'}. "
+        f"Resumen: {resumen_inf[:200]}"
     )
 
 
@@ -2281,7 +2287,7 @@ async def api_ingestar_archivo_licitacion(
         if not texto.strip():
             raise HTTPException(
                 status_code=400,
-                detail="No se pudo extraer texto del archivo de licitación (prueba con .jpg, .png, .txt, .md, .csv, .json, .docx o pega el texto).",
+                detail="No se pudo extraer texto del archivo de licitación (prueba con .jpg, .png, .txt, .md, .csv, .json, .docx, .pdf o pega el texto).",
             )
         evaluacion = evaluar_licitacion_y_tdr_ia(
             texto_licitacion=texto,
