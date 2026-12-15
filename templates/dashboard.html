@@ -435,6 +435,31 @@
         </div>
       </div>
 
+      <!-- Módulo Independiente de Licitaciones y TDR (Documento / Evaluación Aparte del Informe) -->
+      <div id="moduloLicitacionesBox" class="sub-box sub-guide" style="margin-bottom:14px;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="font-bold" style="color:#1e3a8a;">Módulo Independiente de Licitaciones y TDR (Aparte del Informe)</span>
+          <span style="font-size:11px;color:#475569;">Técnico · Legal · Financiero</span>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="field-label" for="archivo_licitacion_input">Ingestar Documento de Licitación (Solo Licitaciones)</label>
+          <input id="archivo_licitacion_input" type="file" accept=".txt,.md,.csv,.json,.docx,.pdf" onchange="ingestarArchivoLicitacion(event)" style="font-size:11px;padding:4px;" />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="field-label" for="texto_licitacion_tdr">Pliego / Requerimientos / Columna TDR</label>
+          <textarea id="texto_licitacion_tdr" rows="4" placeholder="Pega aquí los requerimientos técnicos, legales, financieros y la columna de TDR..."></textarea>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-indigo" onclick="evaluarLicitacionDesdeUi()">
+            <i data-lucide="clipboard-check" class="ico"></i> Evaluar Licitación, TDR y Costos
+          </button>
+          <button type="button" id="btnDescLicitacionDocx" class="btn btn-blue hidden" onclick="descargarLicitacionDocx()">
+            <i data-lucide="file-text" class="ico"></i> Descargar Licitación (.DOCX)
+          </button>
+        </div>
+        <div id="resultadoLicitacionPanel" class="white-box hidden" style="margin-top:10px;background:#ffffff;"></div>
+      </div>
+
       <form id="formConsultoria">
         <div class="sub-box sub-guide" style="margin-bottom:14px;">
           <div class="flex-between" style="margin-bottom:6px;">
@@ -1435,6 +1460,7 @@
     var MARCA_TENANT_STORAGE_PREFIX = "arquitecloud_marca_tenant_";
     var agentesConfig = [];
     var propuestaActual = null;
+    var evaluacionLicitacionActual = null;
     var consultaActivaId = null;
     var usuarioSesion = null;
     var contadorAgentes = 0;
@@ -2830,12 +2856,10 @@
           return '-->|"' + _limpiarTextoMermaidSimple(edgeLbl, 24) + '"|';
         });
 
-        // Descartar flechas huérfanas que empiezan sin nodo origen
         if (/^\s*--+[>-]/.test(s)) {
           continue;
         }
 
-        // Convertir "A -- Etiqueta --> B" en 'A -->|"Etiqueta"| B'
         s = s.replace(
           /([A-Za-z0-9_]+)\s+--+\s+([^-]+?)\s+--+>\s*([A-Za-z0-9_]+)/g,
           function (_, n1, lbl, n2) {
@@ -2843,7 +2867,6 @@
           }
         );
 
-        // Si quedan múltiples "-->" en una misma línea, dividir en conexiones de a dos nodos
         var partesFlecha = s.split(/\s*-->\s*/);
         if (partesFlecha.length > 2) {
           for (var pf = 0; pf < partesFlecha.length - 1; pf++) {
@@ -2894,6 +2917,168 @@
         preErr.textContent = limpio;
         cont.appendChild(preErr);
       }
+    }
+
+    async function ingestarArchivoLicitacion(ev) {
+      var file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var cli = (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value.trim()) || "Cliente Licitación";
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var margen = inpAp && inpAp.value !== "" ? parseFloat(inpAp.value) : 15;
+      var meses = parseInt((document.getElementById("horizonte_meses") && document.getElementById("horizonte_meses").value) || "12", 10) || 12;
+
+      var fd = new FormData();
+      fd.append("archivo", file);
+      fd.append("cliente_nombre", cli);
+      fd.append("margen_porcentaje", String(isNaN(margen) ? 15 : margen));
+      fd.append("horizonte_meses", String(meses));
+
+      try {
+        var r = await fetch("/api/licitaciones/ingestar-archivo", { method: "POST", credentials: "include", body: fd });
+        var data = await leerRespuestaJsonSegura(r, "No se pudo ingestar el archivo de licitación.");
+        if (data && data.evaluacion) pintarResultadoLicitacion(data.evaluacion);
+      } catch (err) { alert(err.message); }
+    }
+
+    async function evaluarLicitacionDesdeUi() {
+      var txt = (document.getElementById("texto_licitacion_tdr") && document.getElementById("texto_licitacion_tdr").value.trim()) || "";
+      if (!txt) { alert("Ingresa o adjunta el documento de licitación / TDR."); return; }
+      var cli = (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value.trim()) || "Cliente Licitación";
+      var marcasRaw = (document.getElementById("herramientas_seleccionadas_input") && document.getElementById("herramientas_seleccionadas_input").value) || "";
+      var marcasArr = marcasRaw.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      var inpAp = document.getElementById("margen_aplicado_pct");
+      var margen = inpAp && inpAp.value !== "" ? parseFloat(inpAp.value) : 15;
+      var meses = parseInt((document.getElementById("horizonte_meses") && document.getElementById("horizonte_meses").value) || "12", 10) || 12;
+
+      try {
+        var r = await fetch("/api/licitaciones/evaluar", {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cliente_nombre: cli,
+            texto_licitacion: txt,
+            marcas_base: marcasArr,
+            margen_porcentaje: isNaN(margen) ? 15 : margen,
+            horizonte_meses: meses
+          })
+        });
+        var data = await leerRespuestaJsonSegura(r, "No se pudo evaluar la licitación.");
+        if (data && data.evaluacion) pintarResultadoLicitacion(data.evaluacion);
+      } catch (err) { alert(err.message); }
+    }
+
+    function pintarResultadoLicitacion(ev) {
+      var panel = document.getElementById("resultadoLicitacionPanel");
+      var btnDocx = document.getElementById("btnDescLicitacionDocx");
+      if (!panel || !ev) return;
+      evaluacionLicitacionActual = ev;
+      panel.classList.remove("hidden");
+      if (btnDocx) btnDocx.classList.remove("hidden");
+
+      var nubeStr = (ev.marcas_nube_detectadas || []).join(", ") || "Ninguna detectada";
+      var onpremStr = (ev.marcas_on_premise_detectadas || []).join(", ") || "Ninguna detectada";
+      var cr = ev.cumplimiento_resumen || {};
+      var siCumplenArr = cr.requisitos_si_cumplen || [];
+      var parcialArr = cr.requisitos_cumplen_parcial || [];
+      var noCumplenArr = cr.requisitos_no_cumplen || [];
+
+      var siHtml = siCumplenArr.length
+        ? siCumplenArr.map(function (x) {
+            return "<li><b>" + escaparHtml(x.codigo_o_id || "") + "</b> (" + escaparHtml(x.categoria || "") + "): " + escaparHtml(x.requisito_tdr || "") + "</li>";
+          }).join("")
+        : "<li>Ninguno marcado como cumplimiento directo en este texto.</li>";
+
+      var noHtml = noCumplenArr.length
+        ? noCumplenArr.map(function (x) {
+            return "<li><b>" + escaparHtml(x.codigo_o_id || "") + "</b> (" + escaparHtml(x.categoria || "") + "): " + escaparHtml(x.requisito_tdr || "") + " — <i>Marca adicional:</i> " + escaparHtml(x.marca_adicional_sugerida || "") + "</li>";
+          }).join("")
+        : "<li>Ninguno marcado como No Cumple directo.</li>";
+
+      var parcialHtml = parcialArr.length
+        ? parcialArr.map(function (x) {
+            return "<li><b>" + escaparHtml(x.codigo_o_id || "") + "</b> (" + escaparHtml(x.categoria || "") + "): " + escaparHtml(x.requisito_tdr || "") + " — <i>Complemento:</i> " + escaparHtml(x.marca_adicional_sugerida || "") + "</li>";
+          }).join("")
+        : "<li>Ninguno con cumplimiento parcial.</li>";
+
+      var filasHtml = (ev.requisitos_evaluados || []).map(function (it) {
+        return (
+          "<tr>" +
+            '<td class="font-bold">' + escaparHtml(it.codigo_o_id || "") + "</td>" +
+            "<td>" + escaparHtml(it.categoria || "") + "</td>" +
+            "<td>" + escaparHtml(it.requisito_tdr || "") + "</td>" +
+            "<td><b>" + escaparHtml(it.cumple_estado || "") + "</b></td>" +
+            "<td>" + escaparHtml(it.marca_adicional_sugerida || "") + "</td>" +
+            '<td class="text-right">' + fmtUsd(it.costo_estimado_usd) + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+
+      var analisisTxt = ev.analisis_evaluacion || cr.analisis_evaluacion || ev.resumen_cumplimiento || "";
+      var diagId = "mermaidLicitacionEjecucion_" + Date.now();
+
+      panel.innerHTML =
+        '<div class="font-bold" style="font-size:13px;margin-bottom:4px;">' + escaparHtml(ev.titulo_licitacion || "") + "</div>" +
+        '<div class="white-box" style="margin-top:6px;margin-bottom:8px;background:#f8fafc;">' +
+          '<div class="font-bold" style="margin-bottom:4px;">Análisis de Evaluación</div>' +
+          '<div style="font-size:11.5px;color:#1e293b;">' + escaparHtml(analisisTxt) + "</div>" +
+        "</div>" +
+        '<div class="row-2" style="margin-bottom:8px;">' +
+          '<div class="white-box" style="margin-top:0;background:#ecfdf5;border-color:#a7f3d0;">' +
+            '<div class="font-bold" style="color:#065f46;margin-bottom:4px;">Requisitos que SÍ Cumplimos (' + siCumplenArr.length + ")</div>" +
+            '<ul style="margin:0;padding-left:16px;font-size:11px;color:#064e3b;">' + siHtml + "</ul>" +
+          "</div>" +
+          '<div class="white-box" style="margin-top:0;background:#fff1f2;border-color:#fecdd3;">' +
+            '<div class="font-bold" style="color:#9f1239;margin-bottom:4px;">Requisitos que NO Cumplimos (' + noCumplenArr.length + ")</div>" +
+            '<ul style="margin:0;padding-left:16px;font-size:11px;color:#881337;">' + noHtml + "</ul>" +
+          "</div>" +
+        "</div>" +
+        '<div class="white-box" style="margin-top:0;margin-bottom:8px;background:#fffbeb;border-color:#fde68a;">' +
+          '<div class="font-bold" style="color:#92400e;margin-bottom:4px;">Cumplimiento Parcial / Requiere Complemento (' + parcialArr.length + ")</div>" +
+          '<ul style="margin:0;padding-left:16px;font-size:11px;color:#78350f;">' + parcialHtml + "</ul>" +
+        "</div>" +
+        '<div style="font-size:11.5px;margin-bottom:6px;"><b>Marcas Nube:</b> ' + escaparHtml(nubeStr) + " · <b>Marcas On-Premise:</b> " + escaparHtml(onpremStr) + "</div>" +
+        '<div style="font-size:11.5px;margin-bottom:8px;"><b>Costo Base:</b> ' + fmtUsd(ev.costo_base_licitacion_usd) + " USD · <b>Con Margen (" + escaparHtml(String(ev.margen_aplicado_pct != null ? ev.margen_aplicado_pct : 15)) + "%):</b> " + fmtUsd(ev.costo_con_margen_licitacion_usd) + " USD</div>" +
+        '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Área</th><th>Requisito TDR</th><th>Cumplimiento</th><th>Marca Adicional</th><th class="text-right">Costo</th></tr></thead><tbody>' + filasHtml + "</tbody></table></div>" +
+        '<div class="font-bold" style="margin-bottom:4px;">Pliego Técnico de Presentación</div>' +
+        '<pre style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:8px;font-size:11px;">' + escaparHtml(ev.pliego_presentacion_tecnico || "") + "</pre>" +
+        '<div class="font-bold" style="margin-top:8px;margin-bottom:4px;">Diagrama de Ejecución</div>' +
+        '<div id="' + diagId + '" class="mermaid-wrap"></div>';
+
+      if (ev.diagrama_ejecucion_mermaid) {
+        renderizarMermaidEnContenedor(ev.diagrama_ejecucion_mermaid, diagId, "lic_ej");
+      }
+      refrescarIconos();
+    }
+
+    async function descargarLicitacionDocx() {
+      if (!evaluacionLicitacionActual) {
+        alert("Primero evalúa una licitación o TDR.");
+        return;
+      }
+      var cli = (document.getElementById("cliente_nombre") && document.getElementById("cliente_nombre").value.trim()) || "Cliente Licitación";
+      var r = await fetch("/api/licitaciones/export/docx", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          evaluacion: evaluacionLicitacionActual,
+          cliente_nombre: cli
+        })
+      });
+      if (!r.ok) {
+        var txt = await r.text();
+        var detalle = "Error al exportar DOCX de licitación.";
+        try { var parsed = JSON.parse(txt); if (parsed && parsed.detail) detalle = parsed.detail; } catch (e) {}
+        alert(detalle);
+        return;
+      }
+      var blob = await r.blob();
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "licitacion-cumplimiento-tdr.docx";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
     function pintarPropuestaEnPantalla() {
