@@ -417,7 +417,6 @@
         <h2 id="tituloConfiguracionPanel">Configuración de ArquiteCloud</h2>
       </div>
 
-      <!-- Identidad de Marca del Tenant (Logo y Nombre) -->
       <div id="bloqueMarcaTenant" class="sub-box sub-blue" style="margin-bottom:14px;">
         <div class="font-bold" style="margin-bottom:6px;">Identidad de Marca de la Organización (Logo y Nombre)</div>
         <div class="row-2" style="margin-bottom:8px;">
@@ -437,7 +436,6 @@
       </div>
 
       <form id="formConsultoria">
-        <!-- Preconfiguración por Caso de Negocio -->
         <div class="sub-box sub-guide" style="margin-bottom:14px;">
           <div class="flex-between" style="margin-bottom:6px;">
             <span class="font-bold" style="color:#1e3a8a;">Preconfiguración Según Caso de Negocio</span>
@@ -459,7 +457,6 @@
           </div>
         </div>
 
-        <!-- Selector de Modo de Generación -->
         <label class="field-label">Modo de Generación</label>
         <div class="mode-selector-grid-3" id="selectorTarjetasModoGen">
           <div class="mode-pill-card active" data-modo-val="guiado_por_modulo" onclick="seleccionarModoGeneracion('guiado_por_modulo')">
@@ -559,7 +556,6 @@
           </div>
         </div>
 
-        <!-- Selección de Marca Específica a Dimensionar y Tier de Licencia -->
         <div class="sub-box sub-violet">
           <div class="font-bold" style="margin-bottom:6px;">Solución de Marca Específica y Tipo / Tier de Licencia</div>
           <div class="row-2" style="margin-bottom:8px;">
@@ -602,7 +598,6 @@
           </div>
         </div>
 
-        <!-- Consumo en Google Cloud / Gemini: Licencias (Pool) vs. Consumo GCP -->
         <div class="sub-box sub-blue" style="margin-bottom:14px;">
           <div class="font-bold" style="margin-bottom:6px;color:#0c4a6e;">Consumo Google Cloud / Gemini: Licencias (Pool) vs. Consumo GCP</div>
           <div class="row-2" style="margin-bottom:8px;">
@@ -1299,7 +1294,6 @@
           </div>
         </div>
 
-        <!-- Manual de Implementación (Aparte), Capacitación, Cronograma y TDR -->
         <div id="sec-nubes" class="panel theme-amber seccion-bloque">
           <h3><i data-lucide="wrench" class="ico"></i> Manual de Implementación (Aparte), Capacitación, Cronograma y TDR</h3>
 
@@ -2743,50 +2737,112 @@
       indigos: "fill:#EEF2FF,stroke:#4F46E5,stroke-width:2px,color:#0F172A"
     };
 
+    function _limpiarTextoMermaidSimple(str, maxLen) {
+      var lim = String(str == null ? "" : str)
+        .replace(/subgraph\s+/gi, " ")
+        .replace(/["\(\)\[\]\{\}|]/g, " ")
+        .replace(/[-_]{2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim() || "Paso";
+      if (maxLen && lim.length > maxLen) {
+        return lim.slice(0, maxLen - 1).trim() + "…";
+      }
+      return lim;
+    }
+
     function prepararMermaidParaRender(codigo, direccionForzada) {
       var txt = String(codigo || "").trim();
       if (!txt) return "";
-      txt = txt.replace(/\s+(subgraph\s+)/g, "\n  $1");
-      txt = txt.replace(/\s+(end)\b/g, "\n  $1");
-      txt = txt.replace(/\s+(classDef\s+)/g, "\n  $1");
 
-      var lineas = txt.split(/\r?\n/).map(function (ln) {
-        var s = ln.trim();
-        if (!s) return "";
+      if (txt.indexOf("```") === 0) {
+        txt = txt.split(/\r?\n/).filter(function (ln) {
+          return ln.trim().indexOf("```") !== 0;
+        }).join("\n").trim();
+      }
+
+      txt = txt
+        .replace(/\s+(subgraph\s+)/gi, "\n  $1")
+        .replace(/\s+(end)\b/gi, "\n  $1")
+        .replace(/\s+(classDef\s+)/gi, "\n  $1")
+        .replace(/\s+(class\s+[A-Za-z0-9_,]+\s+[A-Za-z0-9_]+)/gi, "\n  $1")
+        .replace(/(\]|\}|\))\s*(-->)/g, "$1\n  $2")
+        .replace(/(-->(?:\|[^|]*\|)?)\s*([A-Za-z0-9_]+)/g, "$1 $2");
+
+      var dirDefault = direccionForzada || "TD";
+      var lineasRaw = txt.split(/\r?\n/);
+      var lineasLimpias = [];
+      var abiertos = 0;
+      var idxNodo = 0;
+
+      for (var i = 0; i < lineasRaw.length; i++) {
+        var s = lineasRaw[i].trim();
+        if (!s) continue;
+
         if (/^(flowchart|graph)\b/i.test(s)) {
-          return s.replace(/^(flowchart|graph)\s+(TD|LR|TB|RL)?/i, function (_, kw, dir) {
-            var dirFinal = direccionForzada || (dir ? dir.toUpperCase() : "TD");
-            return kw.toLowerCase() + " " + dirFinal;
-          });
+          var mDir = s.match(/^(flowchart|graph)\s+(TD|LR|TB|RL)?/i);
+          var kw = (mDir && mDir[1]) ? mDir[1].toLowerCase() : "flowchart";
+          var dir = direccionForzada || ((mDir && mDir[2]) ? mDir[2].toUpperCase() : dirDefault);
+          lineasLimpias.push(kw + " " + dir);
+          continue;
         }
+
         var mCls = s.match(/^classDef\s+([A-Za-z0-9_]+)\b/i);
         if (mCls && MAPA_COLORES_MERMAID[mCls[1]]) {
-          return "  classDef " + mCls[1] + " " + MAPA_COLORES_MERMAID[mCls[1]] + ";";
+          lineasLimpias.push("  classDef " + mCls[1] + " " + MAPA_COLORES_MERMAID[mCls[1]] + ";");
+          continue;
         }
-        if (/^(classDef|class|style|end)\b/i.test(s)) return "  " + s;
-        if (/^subgraph\b/i.test(s)) {
-          var mSub = s.match(/^subgraph\s+([^\[\s]+)(?:\s*\[([^\]]*)\])?$/i);
-          if (mSub) {
-            var sid = mSub[1].replace(/[^A-Za-z0-9_]/g, "_") || "Bloque";
-            var slbl = String(mSub[2] || mSub[1]).replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
-            return '  subgraph ' + sid + '["' + slbl + '"]';
+
+        if (/^(class|style)\b/i.test(s)) {
+          lineasLimpias.push("  " + s);
+          continue;
+        }
+
+        if (/^end\b/i.test(s)) {
+          if (abiertos > 0) {
+            abiertos -= 1;
+            lineasLimpias.push("  end");
           }
-          var cleanSub = s.replace(/^subgraph\s+/i, "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
-          var fallbackId = cleanSub.replace(/[^A-Za-z0-9_]/g, "_") || "Bloque";
-          return '  subgraph ' + fallbackId + '["' + cleanSub + '"]';
+          continue;
         }
+
+        if (/^subgraph\b/i.test(s)) {
+          var restSub = s.replace(/^subgraph\s+/i, "").trim();
+          var mBracket = restSub.match(/^([^\[\s]+)\s*\[([^\]]*)\]$/);
+          var sidBase = mBracket ? mBracket[1] : restSub.split(/\s+/)[0];
+          var slblBase = mBracket ? mBracket[2] : restSub;
+          var sid = "Sub_" + (String(sidBase || "").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 18) || ("B" + (++idxNodo)));
+          var slbl = _limpiarTextoMermaidSimple(slblBase, 42);
+          abiertos += 1;
+          lineasLimpias.push('  subgraph ' + sid + '["' + slbl + '"]');
+          continue;
+        }
+
         s = s.replace(/([A-Za-z0-9_]+)\s*\[([^\]]*)\]/g, function (_, id, lbl) {
-          var limpio = String(lbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
-          return id + '["' + limpio + '"]';
+          return id + '["' + _limpiarTextoMermaidSimple(lbl, 48) + '"]';
+        });
+        s = s.replace(/([A-Za-z0-9_]+)\s*\{([^}]*)\}/g, function (_, id, lbl) {
+          return id + '{"' + _limpiarTextoMermaidSimple(lbl, 44) + '"}';
+        });
+        s = s.replace(/([A-Za-z0-9_]+)\s*\(([^)]*)\)/g, function (_, id, lbl) {
+          return id + '("' + _limpiarTextoMermaidSimple(lbl, 44) + '")';
         });
         s = s.replace(/-->\s*\|([^|]*)\|/g, function (_, edgeLbl) {
-          var elimpio = String(edgeLbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
-          return '-->|"' + elimpio + '"|';
+          return '-->|"' + _limpiarTextoMermaidSimple(edgeLbl, 24) + '"|';
         });
-        return "  " + s;
-      }).filter(Boolean);
 
-      return lineas.join("\n");
+        lineasLimpias.push("  " + s);
+      }
+
+      while (abiertos > 0) {
+        lineasLimpias.push("  end");
+        abiertos -= 1;
+      }
+
+      if (lineasLimpias.length > 0 && !/^(flowchart|graph)\b/i.test(lineasLimpias[0])) {
+        lineasLimpias.unshift("flowchart " + dirDefault);
+      }
+
+      return lineasLimpias.join("\n");
     }
 
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
@@ -2797,15 +2853,19 @@
       var limpio = prepararMermaidParaRender(codigo, dirPorDiagrama);
       if (typeof mermaid === "undefined" || !limpio) {
         var pre = document.createElement("pre");
-        pre.style.whiteSpace = "pre-wrap"; pre.textContent = limpio || "";
-        cont.appendChild(pre); return;
+        pre.style.whiteSpace = "pre-wrap";
+        pre.textContent = limpio || "";
+        cont.appendChild(pre);
+        return;
       }
       try {
         var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), limpio);
         cont.innerHTML = res.svg || "";
       } catch (e) {
         var preErr = document.createElement("pre");
-        preErr.style.color = "#991b1b"; preErr.style.whiteSpace = "pre-wrap"; preErr.textContent = limpio;
+        preErr.style.color = "#991b1b";
+        preErr.style.whiteSpace = "pre-wrap";
+        preErr.textContent = limpio;
         cont.appendChild(preErr);
       }
     }
