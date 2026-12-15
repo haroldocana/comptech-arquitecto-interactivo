@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger("comptech.ai_engine")
 
+TARIFA_HORA_SERVICIO_USD = 150.0
+
 DEFAULT_TEXT_MODEL = "gemini-3.5-flash-lite"
 TUTOR_MODEL = (os.getenv("TUTOR_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_TEXT_MODEL).strip()
 PROPOSAL_MODEL = (os.getenv("PROPOSAL_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_TEXT_MODEL).strip()
@@ -91,215 +93,183 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Google Cloud": {
         "licenciamiento": "Pay-as-you-go / Committed Use Discounts / Pool o consumo GCP (Compute Engine, Cloud Run, Cloud IAM, Virtual Private Cloud)",
-        "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; dimensionar pool/licencias o consumo variable según uso real",
+        "precio_publico_o_ref": f"Tarifa pública cloud; hora de servicio profesional ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr; dimensionar según pool/licencias o consumo variable real",
     },
     "Vertex AI": {
-        "licenciamiento": "Pay-as-you-go per prediction hour, batch job hour, pipeline run, or token/API call",
-        "precio_publico_o_ref": "Public pricing: online prediction ref. ~$1.38/hr (1-yr plan ~$1.24/hr); batch prediction ref. ~$2.22/hr; custom/GPU machines billed per hour",
+        "licenciamiento": "Pay-as-you-go por hora de predicción, batch, pipeline o tokens/API",
+        "precio_publico_o_ref": f"Tarifa pública; hora de servicio profesional ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr; predicción online ref. ~$1.38/hr",
     },
     "Gemini": {
         "licenciamiento": "Por asiento/pool de licencias o pay-as-you-go por 1M tokens / API",
-        "precio_publico_o_ref": "Tarifa pública por 1M tokens vía Gemini API / Vertex AI o suscripción/pool según alcance y volumen",
+        "precio_publico_o_ref": f"Tarifa pública por 1M tokens o suscripción/pool; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Gemini Enterprise": {
-        "licenciamiento": "Per-user/month subscription, pool de licencias, or Flexible Savings Plan (1-year / 3-year)",
-        "precio_publico_o_ref": "Public enterprise AI plans; Flexible Savings Plans offer ~10% (1-yr) to ~20% (3-yr) discount vs. list rate",
+        "licenciamiento": "Suscripción por usuario/mes, pool de licencias o Flexible Savings Plan",
+        "precio_publico_o_ref": f"Planes empresariales por asiento/mes o pool; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Cloud Run": {
-        "licenciamiento": "Pay-as-you-go per vCPU-second, GiB-second, and requests",
-        "precio_publico_o_ref": "Public serverless container pricing; scales to zero when idle, billed by active compute time and requests",
+        "licenciamiento": "Pay-as-you-go por vCPU-segundo, GiB-segundo y solicitudes",
+        "precio_publico_o_ref": "Tarifa pública serverless; escala a cero cuando está inactivo",
     },
     "Cloud Functions": {
-        "licenciamiento": "Pay-as-you-go per invocation, vCPU-second, and GiB-second",
-        "precio_publico_o_ref": "Public serverless function pricing; billed by executions and active compute/memory time",
+        "licenciamiento": "Pay-as-you-go por invocación, vCPU-segundo y GiB-segundo",
+        "precio_publico_o_ref": "Tarifa pública serverless por ejecuciones y tiempo activo",
     },
     "Dataflow": {
-        "licenciamiento": "Pay-as-you-go per vCPU, memory, and shuffle/streaming storage",
-        "precio_publico_o_ref": "Public batch and streaming data processing pricing; billed by worker compute/memory and pipeline duration",
+        "licenciamiento": "Pay-as-you-go por vCPU, memoria y almacenamiento de shuffle/streaming",
+        "precio_publico_o_ref": "Tarifa pública de procesamiento batch/streaming según workers y duración",
     },
     "BigQuery": {
-        "licenciamiento": "On-demand per TB queried + active/long-term storage per GiB/month (or slot capacity)",
-        "precio_publico_o_ref": "Public analytics warehouse pricing; billed by storage GiB/month and TB scanned or reserved slots",
+        "licenciamiento": "On-demand por TB consultado + almacenamiento por GiB/mes (o slots)",
+        "precio_publico_o_ref": "Tarifa pública de analítica; facturada por almacenamiento y TB consultados o slots",
     },
     "Cloud Storage": {
-        "licenciamiento": "Object storage per GiB/month by class (Standard, Nearline, Coldline, Archive) + operations",
-        "precio_publico_o_ref": "Public object storage pricing (~$0.018-$0.023/GB/month benchmark range) plus class operations and egress",
+        "licenciamiento": "Almacenamiento objeto por GiB/mes según clase + operaciones",
+        "precio_publico_o_ref": "Tarifa pública de almacenamiento objeto (~$0.018-$0.023/GB/mes ref.)",
     },
     "Cloud SQL": {
-        "licenciamiento": "Managed relational database per vCPU, memory, storage GiB/month, and backup/HA options",
-        "precio_publico_o_ref": "Public managed database pricing; billed by instance tier, SSD/HDD storage, and high-availability configuration",
+        "licenciamiento": "Base de datos relacional gestionada por vCPU, memoria, almacenamiento y HA",
+        "precio_publico_o_ref": "Tarifa pública según instancia, almacenamiento y alta disponibilidad",
     },
     "Cloud Spanner": {
-        "licenciamiento": "Distributed relational database per processing unit / node + storage GiB/month",
-        "precio_publico_o_ref": "Public global/regional distributed SQL pricing; billed by processing units/nodes and storage capacity",
+        "licenciamiento": "Base de datos relacional distribuida por unidad de procesamiento/nodo + almacenamiento",
+        "precio_publico_o_ref": "Tarifa pública según unidades de procesamiento/nodos y almacenamiento",
     },
     "Google Security Operations": {
-        "licenciamiento": "Per-GB/day log ingestion (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
-        "precio_publico_o_ref": "Enterprise quote; market reference ~$1.95-$4.60/GB/year ingested depending on tier and commitment",
+        "licenciamiento": "Ingesta GB/día (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
+        "precio_publico_o_ref": f"Cotización empresarial; ref. ~$1.95-$4.60/GB/año; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Mandiant": {
         "licenciamiento": "Suscripción / consultoría / respuesta a incidentes / validación de seguridad",
-        "precio_publico_o_ref": "Cotización empresarial según horas, alcance de respuesta/asesoría o suscripción de inteligencia/validación",
+        "precio_publico_o_ref": f"Hora de servicio / consultoría ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr o paquete según alcance",
     },
     "Security Command Center": {
-        "licenciamiento": "Standard (included) / Enterprise tier per asset/workload/log volume",
-        "precio_publico_o_ref": "Standard included; Enterprise tier priced by cloud asset/workload footprint and security modules",
+        "licenciamiento": "Standard (incluido) / Enterprise por activo/carga de trabajo/volumen de logs",
+        "precio_publico_o_ref": "Standard incluido; Enterprise según escala de activos y módulos",
     },
     "Cloud Armor": {
-        "licenciamiento": "WAF and DDoS protection per policy, rule, and inspected requests/data",
-        "precio_publico_o_ref": "Public Google Cloud pricing; billed per security policy, rules, and request/GB volume",
+        "licenciamiento": "WAF y protección DDoS por política, regla y solicitudes/datos inspeccionados",
+        "precio_publico_o_ref": "Tarifa pública por políticas, reglas y volumen de solicitudes/GB",
     },
     "Cloud NGFW": {
-        "licenciamiento": "Managed next-generation firewall per endpoint/throughput/deployment unit",
-        "precio_publico_o_ref": "Public Google Cloud / Marketplace pricing by throughput and firewall endpoint capacity",
+        "licenciamiento": "Firewall de próxima generación gestionado por endpoint/throughput",
+        "precio_publico_o_ref": "Tarifa pública o Marketplace según capacidad de throughput",
     },
     "Apigee": {
-        "licenciamiento": "API management by environment/node/analytics unit or API call packs",
-        "precio_publico_o_ref": "Public/enterprise SKU pricing by API calls, analytics units, and regions",
+        "licenciamiento": "Gestión de APIs por entorno/nodo/unidad de analítica o paquetes de llamadas",
+        "precio_publico_o_ref": "Tarifa empresarial según volumen de llamadas API y regiones",
     },
     "Chrome Enterprise Premium": {
-        "licenciamiento": "Per-user/month subscription (Zero Trust access, DLP, and browser threat protection)",
-        "precio_publico_o_ref": "Public per-user/month subscription (ref. ~$6/user/month list/partner range depending on edition)",
+        "licenciamiento": "Suscripción por usuario/mes (acceso Zero Trust, DLP y protección en navegador)",
+        "precio_publico_o_ref": "Referencia de mercado ~$6/usuario/mes según edición y volumen",
     },
     "Dialogflow CX": {
-        "licenciamiento": "Pay-as-you-go per session, audio minute, or telephony minute",
-        "precio_publico_o_ref": "Public conversational and voice agent pricing by session/minute",
+        "licenciamiento": "Pay-as-you-go por sesión, minuto de audio o minuto de telefonía",
+        "precio_publico_o_ref": "Tarifa pública de agentes conversacionales y de voz por sesión/minuto",
     },
     "Dialogflow ES": {
-        "licenciamiento": "Pay-as-you-go per request or audio minute",
-        "precio_publico_o_ref": "Public standard conversational pricing by request/audio minute",
+        "licenciamiento": "Pay-as-you-go por solicitud o minuto de audio",
+        "precio_publico_o_ref": "Tarifa pública estándar por solicitud o minuto de audio",
     },
     "AWS": {
-        "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances (Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, AWS WAF)",
-        "precio_publico_o_ref": "Public AWS pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (m5.xlarge) or ~$60.74/mo (t3.large); S3 Standard ref. ~$0.023/GB/mo; Lambda $0.20/1M reqs",
+        "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances",
+        "precio_publico_o_ref": f"Tarifa pública AWS; 4 vCPU/16 GB VM ref. ~$60.74-$140.16/mes; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Amazon EC2": {
-        "licenciamiento": "Pay-as-you-go per hour/second, Savings Plans, or Reserved Instances",
-        "precio_publico_o_ref": "Public EC2 pricing: ref. ~$60.74-$140.16/mo for general-purpose instances; 1-3 yr Savings Plans lower cost",
+        "licenciamiento": "Pay-as-you-go por hora/segundo, Savings Plans o Reserved Instances",
+        "precio_publico_o_ref": "Tarifa pública EC2; ref. ~$60.74-$140.16/mes para propósito general",
     },
     "Amazon EKS": {
-        "licenciamiento": "Per-cluster/hour control plane + EC2 or AWS Fargate compute",
-        "precio_publico_o_ref": "Public EKS pricing: ~$0.10/hr (~$73/mo) per cluster control plane + worker/Fargate compute",
+        "licenciamiento": "Por clúster/hora control plane + cómputo EC2 o AWS Fargate",
+        "precio_publico_o_ref": "Tarifa pública EKS; ~$0.10/hr control plane + nodos",
     },
     "AWS Lambda": {
-        "licenciamiento": "Pay-as-you-go per request and GB-second compute duration",
-        "precio_publico_o_ref": "Public Lambda pricing: $0.20 per 1M requests + ~$0.00001667/GB-sec (after free tier)",
+        "licenciamiento": "Pay-as-you-go por solicitud y GB-segundo de cómputo",
+        "precio_publico_o_ref": "Tarifa pública Lambda; $0.20 por 1M solicitudes + GB-seg",
     },
     "Amazon Bedrock": {
-        "licenciamiento": "Pay-as-you-go per 1M input/output tokens or Provisioned Throughput",
-        "precio_publico_o_ref": "Public Bedrock model pricing: ref. ~$0.06-$0.80/1M tokens depending on model family and tier",
+        "licenciamiento": "Pay-as-you-go por 1M tokens de entrada/salida o Provisioned Throughput",
+        "precio_publico_o_ref": "Tarifa pública Bedrock; ref. ~$0.06-$0.80/1M tokens según modelo",
     },
     "AWS WAF": {
-        "licenciamiento": "Per web ACL, rule, and 1M requests inspected",
-        "precio_publico_o_ref": "Public AWS WAF pricing: ref. ~$0.60 per 1M requests + rule/ACL fees",
+        "licenciamiento": "Por web ACL, regla y 1M solicitudes inspeccionadas",
+        "precio_publico_o_ref": "Tarifa pública AWS WAF; ref. ~$0.60 por 1M solicitudes + reglas",
     },
     "Azure": {
-        "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit (Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel)",
-        "precio_publico_o_ref": "Public Azure pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (D4s_v5) or ~$70.08/mo (D2s_v5); Blob Hot ref. ~$0.018/GB/mo; Functions $0.20/1M reqs",
+        "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit",
+        "precio_publico_o_ref": f"Tarifa pública Azure; 4 vCPU/16 GB VM ref. ~$70.08-$140.16/mes; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Azure Virtual Machines": {
-        "licenciamiento": "Pay-as-you-go per hour/second, Azure Reservations, or Hybrid Benefit",
-        "precio_publico_o_ref": "Public Azure VM pricing: ref. ~$70.08-$140.16/mo for general-purpose VMs; Reservations reduce cost",
+        "licenciamiento": "Pay-as-you-go por hora/segundo, Azure Reservations o Hybrid Benefit",
+        "precio_publico_o_ref": "Tarifa pública Azure VM; ref. ~$70.08-$140.16/mes para propósito general",
     },
     "Azure Kubernetes Service": {
-        "licenciamiento": "Standard free control plane (optional Uptime SLA) + node/virtual-node compute",
-        "precio_publico_o_ref": "Public AKS pricing: free standard control plane (~$0.10/hr optional Uptime SLA) + node compute",
+        "licenciamiento": "Control plane estándar sin costo + cómputo de nodos",
+        "precio_publico_o_ref": "Tarifa pública AKS; control plane estándar sin costo + cómputo",
     },
     "Azure Functions": {
-        "licenciamiento": "Pay-as-you-go per execution and GB-second (Flex Consumption / Premium)",
-        "precio_publico_o_ref": "Public Azure Functions pricing: ref. $0.20 per 1M executions + GB-sec after free allowance",
+        "licenciamiento": "Pay-as-you-go por ejecución y GB-segundo",
+        "precio_publico_o_ref": "Tarifa pública Azure Functions; ref. $0.20 por 1M ejecuciones + GB-seg",
     },
     "Azure AI Foundry": {
-        "licenciamiento": "Pay-as-you-go per 1M tokens or Provisioned Throughput Units (PTU)",
-        "precio_publico_o_ref": "Public Azure AI Foundry pricing: billed by model tokens or PTU reservation",
+        "licenciamiento": "Pay-as-you-go por 1M tokens o Provisioned Throughput Units (PTU)",
+        "precio_publico_o_ref": "Tarifa pública Azure AI Foundry según tokens o PTU",
     },
     "Microsoft Sentinel": {
-        "licenciamiento": "Pay-as-you-go per GB of data ingested or commitment tiers",
-        "precio_publico_o_ref": "Public Azure Sentinel pricing: billed per GB ingested with commitment tier discounts",
-    },
-    "VMware": {
-        "licenciamiento": "Suscripción por core/host (VMware Cloud Foundation / vSphere)",
-        "precio_publico_o_ref": "Cotización empresarial según cores/hosts; impl. 24-80 hrs según corte",
-    },
-    "Nutanix": {
-        "licenciamiento": "Suscripción por nodo/core (Nutanix Cloud Infrastructure / AHV)",
-        "precio_publico_o_ref": "Cotización empresarial según nodos/cores; impl. 24-80 hrs",
-    },
-    "Proxmox": {
-        "licenciamiento": "Suscripción anual por socket/CPU (Proxmox VE Community/Standard/Enterprise)",
-        "precio_publico_o_ref": "Tarifa pública por socket/año; impl. 16-60 hrs según clúster y almacenamiento",
-    },
-    "Microsoft Hyper-V": {
-        "licenciamiento": "Licenciamiento Windows Server / System Center por core",
-        "precio_publico_o_ref": "Según edición y cores; impl. 16-60 hrs",
+        "licenciamiento": "Pay-as-you-go por GB ingerido o niveles de compromiso",
+        "precio_publico_o_ref": "Tarifa pública Azure Sentinel según GB ingeridos",
     },
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (Business Starter ref. ~$7/usuario/mes; Business Standard ref. ~$14/usuario/mes; soporta combinación por roles)",
+        "precio_publico_o_ref": f"Planes públicos por usuario/mes (Business Starter ref. ~$7/usuario/mes; Business Standard ref. ~$14/usuario/mes); hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Microsoft 365": {
         "licenciamiento": "Suscripción por usuario/mes (Business Basic/Standard/Premium, E3/E5, Copilot)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (ref. ~$6-$36+/usuario/mes según plan); migración según volumen",
+        "precio_publico_o_ref": f"Planes públicos por usuario/mes; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "GitLab": {
         "licenciamiento": "Suscripción por usuario/mes (Free / Premium / Ultimate · DevSecOps / CI-CD / SAST)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (Premium ref. ~$29/usuario/mes; Ultimate empresarial según alcance)",
+        "precio_publico_o_ref": f"Planes públicos por usuario/mes (Premium ref. ~$29/usuario/mes); hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "GitHub": {
         "licenciamiento": "Suscripción por usuario/mes (Free / Team / Enterprise · Actions / Advanced Security)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (Team ref. ~$4/usuario/mes; Enterprise ref. ~$21/usuario/mes)",
+        "precio_publico_o_ref": f"Planes públicos por usuario/mes (Team ref. ~$4/usuario/mes; Enterprise ref. ~$21/usuario/mes); hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Checkmarx": {
-        "licenciamiento": "Suscripción por usuario/contribuidor o aplicación/proyecto (Checkmarx One SAST/SCA)",
-        "precio_publico_o_ref": "Cotización empresarial según repositorios/escaneos/usuarios; impl. 16-48 hrs",
+        "licenciamiento": "Suscripción por usuario/contribuidor o aplicación/proyecto",
+        "precio_publico_o_ref": f"Cotización empresarial según alcance; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Snyk": {
-        "licenciamiento": "Suscripción por desarrollador/commit o consumo (Code / Open Source / Container / IaC)",
-        "precio_publico_o_ref": "Planes por desarrollador/mes o empresarial según repositorios/pruebas",
+        "licenciamiento": "Suscripción por desarrollador/commit o consumo",
+        "precio_publico_o_ref": f"Planes por desarrollador/mes o empresarial; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "SonarQube": {
-        "licenciamiento": "Suscripción por líneas de código (LoC) o servidor/edición (Developer / Enterprise / Data Center)",
-        "precio_publico_o_ref": "Según volumen de líneas de código y edición",
+        "licenciamiento": "Suscripción por líneas de código (LoC) o edición",
+        "precio_publico_o_ref": f"Según volumen de líneas de código y edición; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "PostgreSQL": {
-        "licenciamiento": "Motor open-source / gestionado en nube o servidor (cómputo, almacenamiento e IOPS)",
-        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes (2 vCPU/100 GB SSD) hasta clústeres HA según carga",
+        "licenciamiento": "Motor open-source / gestionado en nube o servidor",
+        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes hasta clústeres HA según carga",
     },
     "MySQL": {
-        "licenciamiento": "Ediciones Community / Enterprise o motor gestionado (cómputo, almacenamiento e IOPS)",
-        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes (2 vCPU/100 GB SSD) hasta clústeres HA según carga",
+        "licenciamiento": "Ediciones Community / Enterprise o motor gestionado",
+        "precio_publico_o_ref": "Instancia gestionada ref. ~$132-$138/mes hasta clústeres HA según carga",
     },
     "SQL Server": {
-        "licenciamiento": "Por core o Server + CAL (Standard / Enterprise) o servicio gestionado",
+        "licenciamiento": "Por core o Server + CAL o servicio gestionado",
         "precio_publico_o_ref": "Según cores/edición o instancia gestionada",
-    },
-    "Vapi": {
-        "licenciamiento": "Consumo por minuto de voz/llamada + costos de LLM/STT/TTS subyacentes",
-        "precio_publico_o_ref": "Tarifa por minuto de agente de voz (~$0.05+/min plataforma + costos de LLM/STT/TTS)",
-    },
-    "LangGraph": {
-        "licenciamiento": "Framework Python/TS (open-source o LangSmith/LangGraph Platform)",
-        "precio_publico_o_ref": "Open-source; planes LangSmith/Platform según trazas/asientos",
-    },
-    "CrewAI": {
-        "licenciamiento": "Framework multi-agente (open-source o CrewAI Enterprise)",
-        "precio_publico_o_ref": "Open-source; Enterprise según despliegue/soporte",
-    },
-    "MCP": {
-        "licenciamiento": "Model Context Protocol (estándar abierto de conectores/herramientas)",
-        "precio_publico_o_ref": "Estándar abierto; costo asociado a servidores/APIs/cómputo hosteado",
-    },
-    "CrowdStrike": {
-        "licenciamiento": "Suscripción por endpoint/host/mes según módulos Falcon",
-        "precio_publico_o_ref": "Ref. ~$8-$18/endpoint/mes según módulos",
     },
     "Wiz": {
         "licenciamiento": "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
-        "precio_publico_o_ref": "Cotización anual empresarial según volumen de recursos/cargas cloud",
+        "precio_publico_o_ref": f"Cotización anual empresarial según volumen; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
+    },
+    "CrowdStrike": {
+        "licenciamiento": "Suscripción por endpoint/host/mes según módulos Falcon",
+        "precio_publico_o_ref": f"Ref. ~$8-$18/endpoint/mes; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     },
     "Wasabi": {
         "licenciamiento": "Almacenamiento objeto S3 ($/TB/mes, mín. 1 TB / 90d) y Cloud NAS",
-        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes (Cloud NAS $9.99/TB/mes); $0 egresos dentro del volumen almacenado",
+        "precio_publico_o_ref": "Tarifa pública PAYG desde $7.99/TB/mes; $0 egresos dentro del volumen almacenado",
     },
     "Veeam Data Platform": {
         "licenciamiento": "Veeam Universal License (VUL) por workload/VM/mes o anual",
@@ -469,18 +439,19 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
     prompt_maestro_infografia_ingles: str
 
 
-SYSTEM_PROMPT_COMPTECH = """
+SYSTEM_PROMPT_COMPTECH = f"""
 Eres un equipo consultor multidisciplinario en ArquiteCloud.
-Separa claramente:
-1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detalle de implementación y soporte según la solución, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
-2. Manual de Implementación (aparte y completo): requisitos previos del lado del cliente, guía paso a paso para usuarios sin experiencia y configuraciones granulares para especialistas, plan de capacitación (módulos, contenido y duración) y cronograma sugerido con tiempos, alineado con el diagrama técnico y el diagrama de flujo.
+La tarifa de referencia para horas de servicio profesional (implementación, configuración, asesoría y soporte) es de ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora.
+Actúa como un consultor completo de inicio a cierre (empezar, aprobar y terminar el proyecto en orden):
+1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detección de casos de uso y áreas reales del proyecto, procesos de capas de migración (si aplica), ciclo de desarrollo/SDLC con GitLab u otras herramientas (si aplica) y ciberseguridad (si aplica), detalle de implementación y soporte a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
+2. Manual de Implementación (aparte y completo): requisitos previos para empezar, pasos para usuarios sin experiencia y configuraciones granulares para especialistas, flujos con revisión humana (HITL), plan de capacitación (módulos, contenido y duración) y cronograma sugerido con tiempos, alineado con el diagrama técnico y el diagrama de flujo.
 3. TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
 Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
 3. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares "ISO/IEC 27001", "ISO 41001" y "TOGAF".
-4. Respeta estrictamente el alcance: si el caso es de renovación de licencias sin migración ni clústeres de servidores, no inventes pasos de migración cruzada ni métricas de servidores/CPU/RAM. Si incluye ML predictivo y motor, detalla variable objetivo, horizonte, frecuencia/drift, volumen y motor.
+4. Adapta los casos de uso y áreas al proyecto real: no impongas los departamentos de HESTIA a otros proyectos si no aplican, y no omitas capas de migración, ciclo SDLC/GitLab o ciberseguridad cuando el proyecto las involucre.
 """
 
 
@@ -720,22 +691,22 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart LR\n"
-                '  A["1. Diagnostico y Alcance"]:::azul --> B["2. Licencias y Configuracion"]:::ambar\n'
-                '  B --> C["3. Pruebas y Revision HITL"]:::indigos\n'
-                '  C --> D["4. Capacitacion y Entrega"]:::verde'
+                '  A["1. Empezar: Diagnostico y Base"]:::azul --> B["2. Aprobar: Alcance, TCO y HITL"]:::ambar\n'
+                '  B --> C["3. Ejecutar: Flujos, Capas y Pruebas"]:::indigos\n'
+                '  C --> D["4. Terminar: Capacitacion y Cierre"]:::verde'
             )
         else:
             txt = (
                 "flowchart TD\n"
-                '  subgraph Cliente["Entorno del Cliente"]\n'
-                '    USR["Equipos y Usuarios"]:::azul\n'
+                '  subgraph Inicio["1. Inicio y Requisitos"]\n'
+                '    USR["Equipos y Alcance"]:::azul\n'
                 '  end\n'
-                '  subgraph Solucion["Solucion Configurada"]\n'
+                '  subgraph Solucion["2. Solucion y Flujo"]\n'
                 '    LIC["Licencias / Pool y Servicios"]:::ambar\n'
-                '    SEG["Controles ISO 27001 / TOGAF"]:::verde\n'
+                '    SEG["ISO 27001 · ISO 41001 · TOGAF"]:::verde\n'
                 '  end\n'
-                '  USR -->|"Operacion"| LIC\n'
-                '  LIC -->|"Gobierno y Seguridad"| SEG'
+                '  USR -->|"Operacion y HITL"| LIC\n'
+                '  LIC -->|"Gobierno y Control"| SEG'
             )
     else:
         lineas_out: list[str] = []
@@ -747,10 +718,10 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
                 lineas_out.append(f"  {s_ln}" if not s_ln.startswith(("flowchart ", "graph ")) else s_ln)
                 continue
             if s_ln.startswith("subgraph "):
-                m_sub = re.match(r'^subgraph\s+([A-Za-z0-9_]+)(?:\s*\[([^\]]*)\])?$', s_ln)
+                m_sub = re.match(r'^subgraph\s+([^\[\s]+)(?:\s*\[([^\]]*)\])?$', s_ln)
                 if m_sub:
-                    sub_id = re.sub(r"[^A-Za-z0-9_]", "_", m_sub.group(1))
-                    sub_lbl = _sanear_etiqueta_mermaid(m_sub.group(2) or sub_id)
+                    sub_id = re.sub(r"[^A-Za-z0-9_]", "_", m_sub.group(1)) or "Bloque"
+                    sub_lbl = _sanear_etiqueta_mermaid(m_sub.group(2) or m_sub.group(1))
                     lineas_out.append(f'  subgraph {sub_id}["{sub_lbl}"]')
                 else:
                     sub_limpio = re.sub(r"[^A-Za-z0-9_]", "_", s_ln.replace("subgraph", "").strip()) or "Bloque"
@@ -902,6 +873,186 @@ def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
     )
 
 
+def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]:
+    """Detecta dinámicamente casos de uso, áreas/departamentos, capas de migración, ciclo SDLC/GitLab y ciberseguridad."""
+    mig = req.parametros_migracion or ParametrosMigracionInput()
+    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
+    mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
+    herramientas = _herramientas_explicitas_usuario(req)
+
+    blob = " ".join([
+        req.cliente_nombre or "",
+        req.modulo_principal or "",
+        " ".join(req.modulos_adicionales or []),
+        req.tipo_proyecto_gitlab or "",
+        req.bases_de_datos_y_sdlc or "",
+        req.contexto_cliente or "",
+        req.documento_levantamiento_o_rfp or "",
+        json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
+        ", ".join(herramientas),
+    ]).lower()
+
+    es_renov_sin_mig = _es_renovacion_sin_migracion(req)
+    tiene_migracion = (
+        not es_renov_sin_mig
+        and bool(
+            (mig.origen_infraestructura and "no aplica" not in mig.origen_infraestructura.lower())
+            or (mig.destino_nube and "no aplica" not in mig.destino_nube.lower())
+            or (mig.migracion_correo_licencias and "no aplica" not in mig.migracion_correo_licencias.lower())
+            or (mig.cantidad_vms_o_nodos and mig.cantidad_vms_o_nodos > 0)
+            or (mig.cantidad_buzones_o_licencias and mig.cantidad_buzones_o_licencias > 0)
+            or ("migracion" in req.tipo_proyecto_gitlab.lower() if req.tipo_proyecto_gitlab else False)
+            or any(k in blob for k in ("migrar", "migración", "migracion", "cutover", "lift & shift", "rehost", "replatform"))
+        )
+    )
+
+    tiene_desarrollo_sdlc = bool(
+        (req.tipo_proyecto_gitlab and req.tipo_proyecto_gitlab.strip())
+        or ("gitlab" in blob)
+        or ("github" in blob)
+        or ("sdlc" in (req.modulo_principal or "").lower())
+        or any(k in blob for k in ("ci/cd", "ciclo de desarrollo", "repositorio", "repositorios", "pipeline", "appsec", "sast", "sca", "devsecops"))
+    )
+
+    tiene_ciberseguridad = bool(
+        req.gitlab_incluir_ciberseguridad
+        or req.inyectar_ciberseguridad
+        or bool(req.soluciones_ciberseguridad_evaluar)
+        or (cs_p.endpoints_y_servidores and cs_p.endpoints_y_servidores > 0)
+        or (cs_p.ingesta_logs_gb_dia and cs_p.ingesta_logs_gb_dia > 0)
+        or any(m in [x.lower() for x in herramientas] for m in ("google security operations", "mandiant", "wiz", "crowdstrike", "microsoft sentinel", "aws waf", "cloud armor", "cloud ngfw"))
+    )
+
+    tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req)
+
+    # Detección de áreas o departamentos mencionados en el caso
+    areas_detectadas: list[dict[str, Any]] = []
+    if any(k in blob for k in ("arquitect", "ingenier", "medidas", "planos")):
+        areas_detectadas.append({
+            "departamento": "Equipo Técnico (Arquitectos e Ingenieros)",
+            "peso": 0.40,
+            "proceso_y_automatizacion": (
+                "Proceso y automatización: apoyo en revisión de medidas, consulta de planos/especificaciones "
+                "y verificación de información técnica con flujos de bajo consumo y revisión humana (HITL) previa a aprobar."
+            ),
+        })
+    if any(k in blob for k in ("legal", "abogad", "ortograf", "gramatic", "gramátic", "jurídic", "juridic")):
+        areas_detectadas.append({
+            "departamento": "Equipo Legal",
+            "peso": 0.30,
+            "proceso_y_automatizacion": (
+                "Proceso y automatización: revisión ortográfica y gramatical, apoyo en redacción y consulta rápida "
+                "de información/documentos con validación jurídica humana (HITL) obligatoria."
+            ),
+        })
+    if any(k in blob for k in ("comunicacion", "comunicación", "mercadeo", "marketing", "redes", "presentacion", "presentación")):
+        areas_detectadas.append({
+            "departamento": "Equipo de Comunicación y Gestión Social",
+            "peso": 0.30,
+            "proceso_y_automatizacion": (
+                "Proceso y automatización: apoyo en mercadeo, generación de imágenes, presentaciones y comunicaciones "
+                "con control de costos y aprobación humana (HITL) antes de publicar."
+            ),
+        })
+
+    if not areas_detectadas:
+        # Si el proyecto menciona otros departamentos o áreas genéricas
+        if any(k in blob for k in ("finanzas", "contabilidad", "operaciones", "ti ", "soporte", "ventas", "rrhh", "recursos humanos")):
+            if any(k in blob for k in ("finanzas", "contabilidad")):
+                areas_detectadas.append({
+                    "departamento": "Finanzas y Administración",
+                    "peso": 0.35,
+                    "proceso_y_automatizacion": "Proceso y automatización: conciliación, control presupuestario y reportes asistidos con revisión humana (HITL).",
+                })
+            if any(k in blob for k in ("operaciones", "ti ", "soporte", "infraestructura")):
+                areas_detectadas.append({
+                    "departamento": "Operaciones y TI",
+                    "peso": 0.40,
+                    "proceso_y_automatizacion": "Proceso y automatización: operación, monitoreo, flujos de trabajo y control técnico con validación humana (HITL).",
+                })
+            if any(k in blob for k in ("ventas", "comercial", "comunicacion", "comunicación")):
+                areas_detectadas.append({
+                    "departamento": "Área Comercial / Operativa",
+                    "peso": 0.25,
+                    "proceso_y_automatizacion": "Proceso y automatización: gestión de información, seguimiento y comunicaciones con revisión humana (HITL).",
+                })
+        else:
+            areas_detectadas.append({
+                "departamento": "Alcance General del Proyecto",
+                "peso": 1.0,
+                "proceso_y_automatizacion": (
+                    f"Proceso y automatización: ejecución del alcance ({', '.join(herramientas) or req.modulo_principal}) "
+                    "con controles de seguridad, revisión humana (HITL) y trazabilidad."
+                ),
+            })
+
+    # Normalizar pesos para que sumen 1.0
+    suma_pesos = sum(float(a.get("peso") or 0.0) for a in areas_detectadas) or 1.0
+    for a in areas_detectadas:
+        a["peso"] = float(a.get("peso") or 0.0) / suma_pesos
+
+    capas_migracion_txt = ""
+    if tiene_migracion:
+        origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or ("GitHub" if "github" in blob else "Entorno origen")
+        destino = _normalizar_nombre_herramienta(mig.destino_nube) or ("GitLab" if "gitlab" in blob else "Entorno destino")
+        capas_migracion_txt = (
+            f"Capas de Migración ({origen} → {destino}): "
+            "1) Capa de Descubrimiento e Inventario (activos, dependencias, permisos, volúmenes y ventanas); "
+            "2) Capa de Preparación y Seguridad (identidad, red/accesos, políticas y controles base); "
+            "3) Capa de Replicación / Migración Piloto (pruebas funcionales, validación de integridad y ajustes); "
+            "4) Capa de Corte (Cutover) y Reversión (sincronización final, conmutación controlada y plan de rollback); "
+            "5) Capa de Estabilización y Optimización (monitoreo post-corte, control de costos y transferencia)."
+        )
+
+    ciclo_sdlc_txt = ""
+    if tiene_desarrollo_sdlc:
+        plat_sdlc = "GitLab" if "gitlab" in blob else (", ".join([h for h in herramientas if h in ("GitLab", "GitHub", "Checkmarx", "Snyk", "SonarQube")]) or "Plataforma SDLC")
+        ciclo_sdlc_txt = (
+            f"Ciclo de Desarrollo (SDLC con {plat_sdlc}): "
+            "1) Planificación y Gestión de Trabajo (issues, épicas, hitos y trazabilidad de cambios); "
+            "2) Control de Código y Ramas (repositorios, ramas protegidas, merge/pull requests y revisión por pares); "
+            "3) Integración Continua / CI (compilación automatizada, pruebas unitarias/integración y validaciones"
+            + (" + escaneos de seguridad/AppSec" if tiene_ciberseguridad else "")
+            + "); "
+            "4) Despliegue Continuo / CD (entornos de prueba y producción, aprobaciones/HITL y despliegue controlado); "
+            "5) Operación y Retroalimentación (observabilidad, registro de incidentes, rollback y mejora continua)."
+        )
+
+    proceso_ciber_txt = ""
+    if tiene_ciberseguridad:
+        proceso_ciber_txt = (
+            "Proceso Consultivo y Operativo de Ciberseguridad: "
+            "1) Identificación de Activos y Riesgos (inventario de endpoints/servidores, cargas cloud, identidades y logs); "
+            "2) Diseño y Aplicación de Controles (mínimo privilegio, MFA, cifrado, segmentación y políticas); "
+            "3) Detección, Respuesta y Validación (monitoreo de eventos, contención, pruebas/ejercicios y plan de respuesta); "
+            "4) Gobierno y Cumplimiento Continuo (alineación con ISO/IEC 27001, ISO 41001 y TOGAF, auditoría y mejora)."
+        )
+
+    proceso_ml_txt = ""
+    if tiene_ml_predictivo:
+        proceso_ml_txt = (
+            f"Proceso del Motor y ML Predictivo: "
+            f"1) Ingesta y Preparación de Datos ({ana.tipo_objetivo}, {ana.metricas_y_senales}); "
+            f"2) Predicción y Motor ({mlp.variable_o_evento_objetivo}, horizonte {mlp.horizonte_prediccion}, {mlp.volumen_predicciones_mes} pred./mes); "
+            f"3) Validación y Revisión Humana (HITL ante desvíos o decisiones críticas); "
+            f"4) Monitoreo de Drift y Reentrenamiento ({mlp.estrategia_drift_y_reentrenamiento})."
+        )
+
+    return {
+        "es_renovacion_sin_migracion": es_renov_sin_mig,
+        "tiene_migracion": tiene_migracion,
+        "tiene_desarrollo_sdlc": tiene_desarrollo_sdlc,
+        "tiene_ciberseguridad": tiene_ciberseguridad,
+        "tiene_ml_predictivo": tiene_ml_predictivo,
+        "areas_detectadas": areas_detectadas,
+        "capas_migracion_txt": capas_migracion_txt,
+        "ciclo_sdlc_txt": ciclo_sdlc_txt,
+        "proceso_ciber_txt": proceso_ciber_txt,
+        "proceso_ml_txt": proceso_ml_txt,
+    }
+
+
 def _construir_prompts_desde_informe(
     req: SolicitudConsultoria,
     titulo: str,
@@ -912,36 +1063,26 @@ def _construir_prompts_desde_informe(
     nube, herr_txt = _resumir_herramientas_y_nube(req)
     modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
-    base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:120])
-    es_renov = _es_renovacion_sin_migracion(req)
+    det = detectar_casos_y_areas_proyecto(req)
 
-    if es_renov:
-        prompt_arq = (
-            f"Diagrama de arquitectura en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
-            f"de {req.cliente_nombre}. Muestra exclusivamente el alcance configurado ({herr_txt}, {req.usuarios_estimados} usuarios/licencias), "
-            f"organización por equipos/roles, políticas de seguridad y asistencia acotada sin inventar migraciones de servidores ni bases de datos no solicitadas. "
-            f"Resumen: {base_resumen}."
-        )
-        prompt_flujo = (
-            f"Diagrama de flujo operativo en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
-            f"({herr_txt}). Muestra en español: 1) Validación de licencias/pool y equipos, 2) Configuración de permisos y políticas, "
-            f"3) Ejecución de flujos/asistencia con revisión humana (HITL), 4) Capacitación, control de costos y seguimiento."
-        )
-        return prompt_arq, prompt_flujo
+    if det["tiene_migracion"]:
+        enfoque_flujo = "1) Descubrimiento e inventario, 2) Preparación y seguridad, 3) Piloto y pruebas HITL, 4) Corte (cutover) y estabilización"
+    elif det["tiene_desarrollo_sdlc"]:
+        enfoque_flujo = "1) Planificación y ramas, 2) CI y validaciones, 3) Despliegue controlado y revisión HITL, 4) Operación y mejora continua"
+    elif det["tiene_ciberseguridad"]:
+        enfoque_flujo = "1) Activos y riesgos, 2) Políticas y controles ISO/IEC 27001, 3) Detección, respuesta y validación HITL, 4) Auditoría y mejora"
+    else:
+        enfoque_flujo = "1) Empezar (diagnóstico y requisitos), 2) Aprobar (alcance, costos y HITL), 3) Ejecutar (flujos por caso), 4) Terminar (capacitación y cierre)"
 
     prompt_arq = (
-        f"Diagrama de arquitectura técnica en español sobre fondo blanco (#FFFFFF), "
-        f"alineado estrictamente al informe '{_sanear_etiqueta_mermaid(titulo)}' y al alcance '{modulo_limpio}'. "
-        f"Componentes del caso: {herr_txt}. Plataforma: {nube}. "
-        f"Resumen: {base_resumen}. {('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
-        f"Todas las etiquetas descriptivas y flechas en español claro."
+        f"Diagrama de arquitectura en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
+        f"de {req.cliente_nombre}. Muestra los componentes reales del proyecto ({herr_txt}, {nube}), "
+        f"controles de seguridad y gobierno (ISO/IEC 27001, ISO 41001, TOGAF) y relación con los casos de uso. "
+        f"Resumen: {base_resumen}."
     )
-
     prompt_flujo = (
-        f"Diagrama de flujo operativo en español sobre fondo blanco (#FFFFFF), "
-        f"basado en el informe '{_sanear_etiqueta_mermaid(titulo)}' y los componentes: {herr_txt}. "
-        f"Muestra en español el flujo real de entrada de datos/eventos, procesamiento, controles de seguridad/validación "
-        f"y salida/operación del alcance '{modulo_limpio}'."
+        f"Diagrama de flujo operativo funcional en español sobre fondo blanco (#FFFFFF) para {req.cliente_nombre} ({herr_txt}). "
+        f"Muestra en orden: {enfoque_flujo}, con puntos de revisión humana (HITL) y control de costos."
     )
     return prompt_arq, prompt_flujo
 
@@ -1011,110 +1152,146 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
             return v
     return {
         "licenciamiento": "Licenciamiento / Pool o consumo según marca/plan seleccionado",
-        "precio_publico_o_ref": "Estimación referencial en USD sujeta a validación de volumen/contrato",
+        "precio_publico_o_ref": f"Estimación referencial en USD; hora de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr",
     }
+
+
+def construir_flujos_y_costos_por_departamento(
+    req: SolicitudConsultoria,
+    tco_base: float,
+    tco_blindado: float,
+    factor_margen: float,
+) -> list[dict[str, Any]]:
+    """Construye automatización, proceso funcional con HITL y estimación de costos por área/departamento detectada."""
+    det = detectar_casos_y_areas_proyecto(req)
+    areas_base = det["areas_detectadas"]
+    usuarios_tot = max(1, int(req.usuarios_estimados or 18))
+
+    resultado: list[dict[str, Any]] = []
+    acum_base = 0.0
+    acum_margen = 0.0
+
+    for idx, ar in enumerate(areas_base):
+        peso = float(ar.get("peso") or 1.0)
+        if idx < len(areas_base) - 1:
+            c_base = round(tco_base * peso, 2)
+            c_marg = round(tco_blindado * peso, 2)
+            acum_base += c_base
+            acum_margen += c_marg
+        else:
+            c_base = round(max(0.0, tco_base - acum_base), 2)
+            c_marg = round(max(0.0, tco_blindado - acum_margen), 2)
+
+        horas_eq = round(c_base / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
+        usuarios_eq = max(1, round(usuarios_tot * peso)) if len(areas_base) > 1 else usuarios_tot
+
+        resultado.append({
+            "departamento": ar["departamento"],
+            "usuarios_estimados": usuarios_eq,
+            "proceso_y_automatizacion": ar["proceso_y_automatizacion"],
+            "horas_servicio_equivalentes": horas_eq,
+            "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
+            "costo_estimado_base_usd": c_base,
+            "costo_estimado_con_margen_usd": c_marg,
+            "factor_margen_aplicado": round(factor_margen, 4),
+        })
+
+    return resultado
 
 
 def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Construye plan de capacitación (contenido y tiempo por módulo) y cronograma sugerido con tiempos."""
     seleccionadas = _herramientas_explicitas_usuario(req)
     herr_str = ", ".join(seleccionadas) if seleccionadas else "Solución configurada"
-    es_renov = _es_renovacion_sin_migracion(req)
-    es_mig = "migr" in (req.modalidad_proyecto or "").lower() and not es_renov
+    det = detectar_casos_y_areas_proyecto(req)
 
     capacitacion = [
         {
-            "modulo": "Módulo 1 · Uso Diario y Buenas Prácticas por Equipo",
-            "duracion": "1.5 horas (sesión práctica)",
+            "modulo": "Módulo 1 · Operación Diaria y Flujos por Caso/Área (con HITL)",
+            "duracion": "1.5 horas (práctica)",
             "contenido": (
-                f"Operación cotidiana sobre {herr_str}, organización por áreas/roles, "
-                "uso responsable con revisión humana (HITL) y control de consumo/presupuesto."
+                f"Uso diario sobre {herr_str}, flujos aplicables al caso de uso, "
+                "puntos de revisión humana (HITL) y control de consumo/presupuesto."
             ),
         },
         {
             "modulo": "Módulo 2 · Seguridad, Privacidad y Cumplimiento (ISO/IEC 27001)",
             "duracion": "1 hora",
             "contenido": (
-                "Manejo seguro de información, autenticación, permisos/roles, prevención de fugas "
-                "y lineamientos de gobernanza (ISO/IEC 27001, ISO 41001 y TOGAF)."
+                "Controles de acceso, autenticación, protección de información, cumplimiento de ISO/IEC 27001, "
+                "ISO 41001 y TOGAF y prevención de exposición de datos sensibles."
             ),
         },
         {
-            "modulo": "Módulo 3 · Administración, Seguimiento y Contingencia",
-            "duracion": "1.5 horas (taller técnico/operativo)",
+            "modulo": "Módulo 3 · Administración, Costos y Contingencia",
+            "duracion": "1.5 horas (taller)",
             "contenido": (
-                "Administración de licencias/pool, revisión de uso y costos, atención de incidencias "
-                "y procedimientos de reversión o escalamiento."
+                f"Gestión de licencias/pool vs. consumo, control presupuestario, tarifa de servicio (${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) "
+                "y procedimientos de soporte o reversión."
             ),
         },
     ]
 
-    if es_renov:
+    if det["es_renov_sin_migracion"]:
         cronograma = [
             {
-                "fase": "Fase 1 · Validación de Licencias, Pool y Roles",
+                "fase": "1. Empezar · Validación de Licencias, Pool y Alcance",
                 "duracion": "Días 1–2",
-                "actividades": f"Confirmar {req.usuarios_estimados} licencias/asientos, asignación por equipo, permisos y requisitos previos.",
-                "entregable": "Matriz de licencias y asignaciones aprobada.",
+                "actividades": f"Confirmar {req.usuarios_estimados} licencias/asientos, asignación por equipo/área, permisos y requisitos previos.",
+                "entregable": "Matriz de licencias, alcance y accesos aprobada.",
             },
             {
-                "fase": "Fase 2 · Configuración, Flujos Económicos y Piloto HITL",
+                "fase": "2. Aprobar y Configurar · Flujos Económicos y Piloto HITL",
                 "duracion": "Días 3–5",
-                "actividades": f"Configurar políticas, flujos de bajo costo en {herr_str} y pruebas con revisión humana por equipo.",
-                "entregable": "Entorno configurado y pruebas piloto validadas.",
+                "actividades": f"Aprobar alcance y costos, configurar políticas y flujos de bajo costo en {herr_str} y probar con revisión humana.",
+                "entregable": "Alcance aprobado, entorno configurado y pilotos validados.",
             },
             {
-                "fase": "Fase 3 · Capacitación, Despliegue y Cierre",
+                "fase": "3. Terminar · Capacitación (4 Horas), Despliegue y Cierre",
                 "duracion": "Días 6–8",
-                "actividades": "Impartir módulos de capacitación (4 horas totales), activar operación regular y verificar costos.",
-                "entregable": "Equipos capacitados, acta de entrega y seguimiento activo.",
+                "actividades": "Impartir los 3 módulos de capacitación (4 horas totales), activar operación y validar control de costos.",
+                "entregable": "Capacitación completada, acta de entrega y soporte activo.",
             },
         ]
-    elif es_mig:
+    elif det["tiene_migracion"]:
         cronograma = [
             {
-                "fase": "Fase 1 · Levantamiento, Arquitectura y Diseño",
+                "fase": "1. Empezar · Descubrimiento, Capas de Migración y Diseño",
                 "duracion": "Semanas 1–2",
-                "actividades": f"Relevar inventario, licencias/pool y consumo en {herr_str}; definir arquitectura y plan de corte.",
-                "entregable": "Documento de arquitectura, licenciamiento y plan de migración.",
+                "actividades": f"Relevar inventario, capas de migración y licencias/consumo en {herr_str}; definir arquitectura y plan de corte.",
+                "entregable": "Documento de arquitectura, capas de migración y plan de corte.",
             },
             {
-                "fase": "Fase 2 · Implementación Base y Piloto",
+                "fase": "2. Aprobar y Preparar · Validación, Seguridad y Piloto",
                 "duracion": "Semanas 3–4",
-                "actividades": "Configurar entorno, controles de seguridad, migración piloto y pruebas funcionales/HITL.",
-                "entregable": "Piloto validado y checklist de seguridad/reversión.",
+                "actividades": "Aprobar plan y costos, configurar seguridad y entorno, ejecutar migración piloto y validar con HITL.",
+                "entregable": "Aprobación formal, piloto validado y plan de reversión.",
             },
             {
-                "fase": "Fase 3 · Corte Controlado y Capacitación",
+                "fase": "3. Terminar · Corte Controlado, Capacitación (4 Horas) y Cierre",
                 "duracion": "Semanas 5–6",
-                "actividades": "Ejecutar oleadas de corte, capacitar usuarios y administradores y estabilizar operación.",
-                "entregable": "Producción operativa y módulos de capacitación completados.",
-            },
-            {
-                "fase": "Fase 4 · Soporte Operativo y Optimización",
-                "duracion": "Mes 2 en adelante",
-                "actividades": "Monitoreo, optimización de costos/consumo, soporte y mejora continua.",
-                "entregable": "Reportes de operación y transferencia consolidada.",
+                "actividades": "Ejecutar oleadas de corte, impartir módulos de capacitación (4 horas totales), estabilizar y activar soporte.",
+                "entregable": "Producción operativa, capacitación completada y acta de cierre.",
             },
         ]
     else:
         cronograma = [
             {
-                "fase": "Fase 1 · Diagnóstico, Alcance y Diseño",
+                "fase": "1. Empezar · Diagnóstico, Requisitos Previos y Alcance",
                 "duracion": "Semana 1",
                 "actividades": f"Validar alcance, licencias/pool vs. consumo, arquitectura y requisitos previos sobre {herr_str}.",
-                "entregable": "Diseño aprobado y alcance validado.",
+                "entregable": "Diagnóstico y alcance inicial aprobados.",
             },
             {
-                "fase": "Fase 2 · Implementación y Pruebas",
+                "fase": "2. Aprobar y Construir · Implementación, Controles y Pruebas",
                 "duracion": "Semanas 2–3",
-                "actividades": "Implementar componentes, controles de seguridad, flujos/motor y pruebas integrales.",
+                "actividades": "Aprobar diseño y costos, implementar solución/flujos/controles y ejecutar pruebas con revisión humana.",
                 "entregable": "Solución implementada y pruebas aprobadas.",
             },
             {
-                "fase": "Fase 3 · Capacitación, Puesta en Marcha y Soporte",
+                "fase": "3. Terminar · Capacitación (4 Horas), Entrega y Soporte",
                 "duracion": "Semana 4 y seguimiento",
-                "actividades": "Ejecutar capacitación por módulos, habilitar operación y dar soporte según acuerdo.",
+                "actividades": "Impartir módulos de capacitación (4 horas totales), entregar operación y activar soporte acordado.",
                 "entregable": "Entrega formal, capacitación y soporte activo.",
             },
         ]
@@ -1135,70 +1312,60 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
     )
     seleccionadas = _herramientas_explicitas_usuario(req)
     herr_str = ", ".join(seleccionadas) if seleccionadas else "Alcance configurado"
-    es_renov = _es_renovacion_sin_migracion(req)
-    incluye_ml = _solicita_ia_o_ml_explicito(req)
+    det = detectar_casos_y_areas_proyecto(req)
     capacitacion, cronograma = construir_capacitacion_y_cronograma(req)
 
     requisitos_cliente: list[str] = [
-        f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico/operativo por {req.cliente_nombre}.",
-        "Identidad, red y seguridad: confirmación de políticas de acceso/MFA, dominios/DNS o endpoints necesarios y canal seguro para credenciales (sin enviar secretos por texto plano).",
-        f"Licencias/pool y consumo: confirmación de asientos, planes o pool de licencias, detalle de {req.usuarios_estimados} usuarios estimados y topes/límites de consumo.",
-        "Validación humana y criterios de aceptación: definición de usuarios piloto, puntos de revisión humana (HITL) donde aplique y criterios de aceptación de entrega.",
+        f"1. Empezar — Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable del proyecto por {req.cliente_nombre}.",
+        "2. Empezar — Identidad, red y seguridad: confirmación de políticas de acceso/MFA, dominios/DNS o repositorios/endpoints necesarios y canal seguro para credenciales (sin enviar secretos por texto plano).",
+        f"3. Aprobar — Licencias/pool, consumo y presupuesto: confirmación de asientos, planes o pool de licencias, {req.usuarios_estimados} usuarios estimados, límites de consumo y aprobación de alcance/costos.",
+        "4. Terminar — Validación humana y criterios de aceptación: definición de usuarios piloto, puntos de revisión humana (HITL), criterios de aceptación de entrega y plan de capacitación.",
     ]
 
     pasos_sin_experiencia = [
-        "1. Reúne los datos básicos antes de empezar: ten a mano la lista de usuarios/equipos, el tipo de licencia o pool y el nombre de la persona que aprobará las pruebas.",
-        "2. Confirma el acceso inicial: verifica que la cuenta administradora pueda entrar sin bloqueos y que los usuarios de prueba tengan su correo o acceso activo.",
-        "3. Prueba primero con un grupo pequeño: usa un equipo o caso piloto antes de activar todo para todos, revisando que los resultados sean correctos.",
-        "4. Completa la capacitación y pide apoyo si hay dudas: sigue las sesiones prácticas por módulo y anota cualquier ajuste antes de pasar a uso diario.",
+        "Paso 1 (Empezar): reúne los datos básicos antes de empezar (usuarios/equipos, licencias o pool y persona que aprobará).",
+        "Paso 2 (Aprobar): revisa y aprueba el alcance, los costos/TCO y los puntos de revisión humana antes de activar cambios.",
+        "Paso 3 (Probar): prueba primero con un grupo pequeño o piloto antes de extender a todos, verificando resultados con revisión humana.",
+        "Paso 4 (Terminar): completa la capacitación (4 horas en 3 módulos) y pide apoyo si hay dudas antes de operar en firme.",
     ]
 
     pasos_especialista = [
-        f"1. Gobernanza, RBAC y políticas: configurar unidades organizacionales/roles, políticas de acceso, MFA y controles alineados con ISO/IEC 27001 y TOGAF sobre {herr_str}.",
-        "2. Parametrización de licencias/pool, flujos y motor: provisionar/renovar licencias o pool, configurar conectores/APIs/flujos y, si aplica, ajustar parámetros del motor y ML (drift, umbrales y cuotas).",
-        "3. Pruebas técnicas, seguridad y HITL: validar latencia, permisos, manejo de errores, controles de consumo y puntos de revisión humana antes del paso a producción.",
-        "4. Corte/activación, telemetría y rollback: ejecutar la activación controlada, verificar bitácoras y métricas y mantener procedimiento de reversión o ajuste documentado.",
+        f"1. Gobernanza, RBAC y políticas: configurar roles/unidades organizacionales, políticas de acceso, MFA y controles alineados con ISO/IEC 27001, ISO 41001 y TOGAF sobre {herr_str}.",
+        f"2. Parametrización de licencias/pool, flujos y motor: provisionar/renovar licencias o pool, configurar flujos/capas/pipelines y, si aplica, ajustar motor/ML o seguridad (horas de servicio ref. ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr).",
+        "3. Pruebas técnicas, seguridad y HITL: validar permisos, manejo de errores, controles de consumo y puntos de revisión humana antes de pasar a producción.",
+        "4. Activación, telemetría y rollback: ejecutar la puesta en marcha controlada, verificar métricas/costos y mantener procedimiento de reversión o ajuste documentado.",
     ]
 
-    if es_renov:
+    if det["es_renov_sin_migracion"]:
         pasos_instalacion = [
-            "1. Revisión de licencias actuales y padrón: verificar cantidades por plan/edición, vigencia, licencias/pool y distribución por equipo sin realizar migración de buzones entre suites.",
-            f"2. Renovación y ajuste de políticas: confirmar la renovación de {req.usuarios_estimados} licencias, ajustar roles/permisos y configurar las automatizaciones económicas por equipo sobre {herr_str}.",
-            "3. Pruebas con revisión humana (HITL): validar casos reales por equipo (técnico, legal y comunicación) verificando calidad, precisión y bajo consumo.",
-            "4. Capacitación y cierre: realizar los módulos de capacitación, confirmar el seguimiento de costos/consumo y entregar la documentación operativa.",
+            "1. Revisión de licencias actuales y padrón: verificar cantidades por plan/edición, vigencia, licencias/pool y distribución por área sin realizar migración de buzones entre suites.",
+            f"2. Renovación y ajuste de políticas: confirmar la renovación de {req.usuarios_estimados} licencias, ajustar roles/permisos y configurar las automatizaciones económicas por área sobre {herr_str}.",
+            "3. Pruebas con revisión humana (HITL): validar casos reales por área verificando calidad, precisión y bajo consumo.",
+            "4. Capacitación (4 horas) y cierre: impartir los módulos de capacitación, confirmar el seguimiento de costos/consumo y entregar la documentación operativa.",
         ]
         recomendacion_instalacion = (
             "Al tratarse de renovación con automatización económica y sin migración de plataforma, prioriza la validación "
-            "de licencias/pool, pruebas por equipo con revisión humana (HITL) y control estricto de costos."
+            "de licencias/pool, flujos por área con revisión humana (HITL) y control estricto de costos."
         )
-    elif modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
+    elif det["tiene_migracion"]:
+        origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or ("GitHub" if tipo_gl == "migracion_github_a_gitlab" else "Entorno origen")
+        destino = _normalizar_nombre_herramienta(mig.destino_nube) or ("GitLab" if tipo_gl == "migracion_github_a_gitlab" else "Destino")
         pasos_instalacion = [
-            "1. Verificación de padrón, planes y pool: validar usuarios, asientos, planes/tiers, pool de licencias y datos de facturación/titularidad.",
-            "2. Alta, renovación o asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias o pool a cuentas y configurar roles iniciales.",
-            "3. Verificación de acceso y entrega: comprobar inicio de sesión, permisos y disponibilidad de licencias asignadas y emitir acta de entrega.",
-            "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos/pool utilizados y procedimiento de ampliación o baja.",
+            f"1. Descubrimiento y preparación ({origen} → {destino}): inventariar activos/repositorios/buzones, dependencias, permisos y ventanas de corte.",
+            f"2. Configuración en {destino} y seguridad: preparar entorno, identidad/accesos, controles y flujos/pipelines sobre {herr_str}.",
+            "3. Piloto, pruebas y cutover: ejecutar migración piloto, validar con revisión humana y realizar el corte controlado con plan de reversión.",
+            "4. Capacitación (4 horas), estabilización y soporte: capacitar a los equipos, monitorear operación/consumo y activar el soporte.",
         ]
         recomendacion_instalacion = (
-            "Validar cantidades finales, planes/pool y modalidad de suscripción antes de activar o renovar licencias."
-        )
-    elif mig.origen_infraestructura or mig.destino_nube or mig.migracion_correo_licencias:
-        origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or "Entorno origen"
-        destino = _normalizar_nombre_herramienta(mig.destino_nube) or "Nube destino"
-        pasos_instalacion = [
-            f"1. Inventario y pre-chequeo ({origen} → {destino}): registrar VMs/nodos, buzones/licencias, dependencias, bases de datos y ventanas de mantenimiento.",
-            f"2. Configuración base en {destino} ({mig.tipo_migracion}): preparar red, identidad/IAM, controles de seguridad y componentes ({herr_str}).",
-            "3. Pruebas piloto, sincronización y cutover: ejecutar pruebas en lote piloto, validar seguridad/flujos y realizar el corte controlado con plan de reversión.",
-            "4. Capacitación, estabilización y soporte: capacitar a los equipos, monitorear operación/consumo y activar el esquema de soporte.",
-        ]
-        recomendacion_instalacion = (
-            f"Ejecutar una prueba piloto en {origen} → {destino} antes del corte general, manteniendo plan de reversión documentado."
+            f"Ejecutar la migración de {origen} a {destino} por capas y oleadas (piloto primero y corte controlado después), "
+            "manteniendo plan de reversión documentado."
         )
     else:
         pasos_instalacion = [
             f"1. Preparación de entorno, licencias/pool y controles: configurar accesos, permisos, licencias/pool y controles base sobre {herr_str}.",
-            "2. Implementación de flujos, motor y/o seguridad: desplegar la configuración solicitada (y motor/ML o ciberseguridad si aplican).",
+            "2. Implementación de flujos, ciclo SDLC/motor y/o seguridad: desplegar la configuración solicitada según los casos de uso del proyecto.",
             "3. Pruebas integrales y revisión humana: probar escenarios reales, validar controles y verificar límites de consumo.",
-            "4. Capacitación, operación y soporte: ejecutar el plan de capacitación, pasar a operación y dar seguimiento con soporte.",
+            "4. Capacitación (4 horas), operación y soporte: ejecutar el plan de capacitación, pasar a operación y dar seguimiento con soporte.",
         ]
         recomendacion_instalacion = (
             f"Validar primero en entorno piloto o grupo acotado sobre {herr_str} antes de extender a toda la organización."
@@ -1206,20 +1373,20 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
 
     tdr_licitacion = {
         "objeto_y_alcance": (
-            f"Contratar la provisión/renovación, implementación, capacitación y soporte para {req.cliente_nombre} "
+            f"Contratar la provisión/renovación, implementación, capacitación (4 horas en 3 módulos) y soporte para {req.cliente_nombre} "
             f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
-            f"cubriendo {req.usuarios_estimados} usuarios/asientos y el alcance solicitado ({herr_str})."
+            f"cubriendo {req.usuarios_estimados} usuarios/asientos y el alcance solicitado ({herr_str}), con horas de servicio de referencia a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr."
         ),
         "requisitos_tecnicos_minimos": (
             f"Soporte sobre {herr_str}, separación clara entre licencias/pool y consumo variable"
-            + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes y {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo}" if incluye_ml else "")
-            + (f", cobertura de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.ingesta_logs_gb_dia} GB/día de logs" if cs_p.endpoints_y_servidores or cs_p.ingesta_logs_gb_dia else "")
+            + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes y {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo}" if det["tiene_ml_predictivo"] else "")
+            + (f", cobertura de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.ingesta_logs_gb_dia} GB/día de logs" if det["tiene_ciberseguridad"] else "")
             + ", alineación con ISO/IEC 27001, ISO 41001 y TOGAF."
         ),
         "entregables_exigidos": [
-            "Informe de consultoría con arquitectura, licenciamiento/pool vs. consumo, detalle de implementación/soporte, costos/TCO y recomendaciones.",
-            "Manual de implementación (aparte y completo) con requisitos previos, pasos para usuarios sin experiencia y especialistas, capacitación y cronograma.",
-            "Evidencias de pruebas, validación humana/seguridad y acta de entrega operativa.",
+            f"Informe de consultoría de inicio a cierre (empezar, aprobar y terminar) con arquitectura, casos de uso/capas/SDLC, implementación y soporte (${TARIFA_HORA_SERVICIO_USD:,.2f}/hr), costos/TCO y recomendaciones.",
+            "Manual de implementación (aparte y completo) con requisitos previos, pasos para usuarios sin experiencia y especialistas, capacitación (4 horas) y cronograma.",
+            "Evidencias de pruebas, validación humana (HITL) y acta de entrega operativa.",
             "Transferencia de conocimiento y soporte según modalidad acordada.",
         ],
         "slas_y_criterios_aceptacion": (
@@ -1270,12 +1437,12 @@ def recomendar_y_evolucionar_herramientas_ml(
         cons_m = float(h.get("costo_consumo_mensual_usd") or 0.0)
         impl = float(h.get("costo_implementacion_usd") or 0.0)
         justificacion = (
-            f"Dimensionada con factor {factor_aprendido:.2f}x según el caso solicitado "
+            f"Dimensionada con factor {factor_aprendido:.2f}x según los casos de uso detectados "
             "y el control de presupuesto/consumo configurado."
         )
         recomendaciones_herramientas.append({
             "herramienta": nombre,
-            "accion_evolucion": "Mantener y ajustar según uso real",
+            "accion_evolucion": "Adaptar y mantener según uso real",
             "costo_implementacion_usd": impl,
             "costo_consumo_mensual_usd": cons_m,
             "justificacion_predictiva": justificacion,
@@ -1301,7 +1468,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     con_ciber_gl = bool(
         req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
     )
-    incluye_ml = _solicita_ia_o_ml_explicito(req)
+    det = detectar_casos_y_areas_proyecto(req)
+    incluye_ml = det["tiene_ml_predictivo"]
 
     ml_state = req.ml_state if isinstance(req.ml_state, dict) else {}
     multiplicador_ml = float(
@@ -1394,6 +1562,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             cons_m = 0.0
 
         sub_h = round(impl + (cons_m + sop_m) * meses, 2)
+        horas_serv_fila = round((impl + sop_m * meses) / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
 
         desglose_herramientas.append({
             "herramienta_o_servicio": nombre_h,
@@ -1401,6 +1570,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "formato_licenciamiento": info_m["licenciamiento"],
             "tarifa_publica_o_ref": info_m["precio_publico_o_ref"],
             "rol_y_proceso_implementacion": modulo_h,
+            "horas_servicio_ref": horas_serv_fila,
+            "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
             "costo_implementacion_usd": impl,
             "costo_consumo_mensual_usd": cons_m,
             "costo_soporte_mensual_usd": sop_m,
@@ -1418,41 +1589,47 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
     cons_blindado_m = round(total_cons_m * factor_margen, 2)
     cons_blindado_h = round(total_cons_h * factor_margen, 2)
-    impl_y_sop_con_margen = round((total_impl + total_sop_h) * factor_margen, 2)
     tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
     tco_blindado_todo_margen = round((total_impl + total_cons_h + total_sop_h) * factor_margen, 2)
+
+    horas_impl_tot = round(total_impl / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
+    horas_sop_tot = round(total_sop_h / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
+
+    departamentos_detalle = construir_flujos_y_costos_por_departamento(
+        req=req,
+        tco_base=tco_base,
+        tco_blindado=tco_blindado_todo_margen,
+        factor_margen=factor_margen,
+    )
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
-    mig_p = req.parametros_migracion or ParametrosMigracionInput()
 
-    tiene_ciber_o_sdlc = (
-        bool(req.gitlab_incluir_ciberseguridad)
-        or bool(req.soluciones_ciberseguridad_evaluar)
-        or (
-            bool(req.inyectar_ciberseguridad)
-            and any(k in (req.modulo_principal or "").lower() for k in ("ciberseguridad", "desarrollo", "sdlc"))
-        )
-        or any(
-            m in [x.lower() for x in _herramientas_explicitas_usuario(req)]
-            for m in (
-                "checkmarx", "snyk", "sonarqube", "crowdstrike", "wiz",
-                "google security operations", "mandiant", "cloud armor", "cloud ngfw", "microsoft sentinel", "aws waf",
-            )
-        )
-    )
+    tiene_ciber_o_sdlc = det["tiene_ciberseguridad"] or det["tiene_desarrollo_sdlc"]
 
     titulo_limpio = _limpiar_texto_latex_simple(
         str(raw.get("titulo_propuesta") or f"Informe de Consultoría · {req.cliente_nombre}")
     )
     resumen_limpio = _limpiar_texto_latex_simple(str(raw.get("resumen_ejecutivo") or ""))
     arq_limpio = _limpiar_texto_latex_simple(str(raw.get("arquitectura_tecnica_detallada") or ""))
+
+    partes_procesos = []
+    if det["capas_migracion_txt"]:
+        partes_procesos.append(det["capas_migracion_txt"])
+    if det["ciclo_sdlc_txt"]:
+        partes_procesos.append(det["ciclo_sdlc_txt"])
+    if det["proceso_ciber_txt"]:
+        partes_procesos.append(det["proceso_ciber_txt"])
+    if det["proceso_ml_txt"]:
+        partes_procesos.append(det["proceso_ml_txt"])
+    procesos_dinamicos_txt = " | ".join(partes_procesos)
+
     ciber_limpio = (
         _limpiar_texto_latex_simple(str(raw.get("esquema_ciberseguridad_aplicado") or ""))
         if tiene_ciber_o_sdlc
-        else "No se seleccionaron soluciones adicionales de ciberseguridad o AppSec; se aplican controles base alineados con ISO/IEC 27001."
+        else "Se aplican controles base de seguridad y gobierno alineados con ISO/IEC 27001, ISO 41001 y TOGAF."
     )
     sistemas_txt = (
         _limpiar_texto_latex_simple(str(raw.get("sistemas_agenticos_mlops_y_datos") or ""))
@@ -1461,9 +1638,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     )
     mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
     mig_txt = (
-        "Continuidad y DRP: No aplica migración ni sitio alterno (DRP) adicional para este proyecto."
-        if (sin_dr or _es_renovacion_sin_migracion(req)) and not mig_raw
-        else mig_raw
+        det["capas_migracion_txt"]
+        if det["tiene_migracion"]
+        else (
+            "Continuidad y DRP: No aplica migración ni sitio alterno (DRP) adicional para este proyecto."
+            if (sin_dr or det["es_renov_sin_migracion"]) and not mig_raw
+            else mig_raw
+        )
     )
     proc_raw = _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or ""))
     proc_txt = (
@@ -1494,9 +1675,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         f"Acumulado horizonte ({meses}m) con margen: ${cons_blindado_h:,.2f} USD."
     )
     rubro_3_limpio = (
-        f"Implementación: ${total_impl:,.2f} USD · "
-        f"Soporte y optimización ({meses}m): ${total_sop_h:,.2f} USD · "
-        f"Implementación + Soporte con margen {margen_lbl}: ${impl_y_sop_con_margen:,.2f} USD · "
+        f"Implementación: ${total_impl:,.2f} USD (~{horas_impl_tot:g} hrs a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) · "
+        f"Soporte ({meses}m): ${total_sop_h:,.2f} USD (~{horas_sop_tot:g} hrs a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) · "
         f"TCO Base: ${tco_base:,.2f} USD · TCO con margen {margen_lbl} (consumo): ${tco_blindado:,.2f} USD · "
         f"TCO con margen {margen_lbl} (todo el proyecto): ${tco_blindado_todo_margen:,.2f} USD."
     )
@@ -1504,14 +1684,15 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
 
     herr_nombres = ", ".join([x["herramienta_o_servicio"] for x in desglose_herramientas]) or "la solución configurada"
     detalle_implementacion_consultoria = (
-        f"Implementación ({herr_nombres}): comprende la validación de requisitos previos, configuración de licencias/pool, "
-        f"ajustes de políticas/seguridad, integración o flujos de trabajo según el alcance y pruebas de aceptación "
+        f"Implementación ({herr_nombres}, tarifa de referencia ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, ~{horas_impl_tot:g} hrs equivalentes / "
+        f"${total_impl:,.2f} USD): comprende validación de requisitos previos, configuración de licencias/pool, políticas de seguridad, "
+        f"flujos/procesos del caso y pruebas de aceptación "
         f"({'en modalidad llave en mano' if req.llave_en_mano else 'por fases/alcance definido'})."
     )
     detalle_soporte_consultoria = (
-        f"Soporte y Operación ({herr_nombres}, horizonte {meses} meses): cubre seguimiento de operación, "
-        f"resolución de incidencias conforme a SLAs, control de consumo/licencias, revisión de políticas y "
-        f"acompañamiento posterior a la capacitación."
+        f"Soporte y Operación ({herr_nombres}, horizonte {meses} meses, tarifa de referencia ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, "
+        f"~{horas_sop_tot:g} hrs equivalentes / ${total_sop_h:,.2f} USD): cubre seguimiento de operación, resolución de incidencias "
+        f"conforme a SLAs, control de licencias/pool y consumo, revisión periódica de políticas y acompañamiento posterior a la capacitación."
     )
 
     gobernanza_y_recomendaciones = {
@@ -1525,9 +1706,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             "con la arquitectura empresarial (TOGAF), definiendo roles, trazabilidad de activos, SLAs y mejora continua."
         ),
         "recomendaciones_finales": [
-            "Confirmar antes de contratar las cantidades exactas de licencias/pool, los límites de consumo y los puntos de revisión humana (HITL).",
-            "Ejecutar primero una prueba o piloto acotado con usuarios clave para validar flujos, seguridad y costos reales antes de ampliar.",
-            "Mantener los módulos de capacitación y la revisión periódica del margen y consumo para evitar sobrecostos a lo largo del horizonte.",
+            "Empezar validando requisitos previos, licencias/pool y límites de consumo antes de ejecutar cambios.",
+            "Aprobar formalmente el alcance, los costos/TCO y los puntos de revisión humana (HITL) antes de pasar a operación general.",
+            f"Terminar cada etapa con pruebas, capacitación (4 horas en 3 módulos), seguimiento bajo la tarifa de ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr y revisión periódica del margen y consumo.",
         ],
     }
 
@@ -1563,14 +1744,14 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     ciber_detalle = (
         [
             {
-                "linea_ciberseguridad": "Ciberseguridad / AppSec Seleccionada",
+                "linea_ciberseguridad": "Ciberseguridad / AppSec / SDLC Seleccionada",
                 "parametros_caso_negocio": (
                     f"{cs_p.endpoints_y_servidores} endpoints/servidores, "
                     f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
                     f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
                 ),
                 "estandar_y_metodologia": (
-                    f"Marco/Estándar: ISO/IEC 27001 · Alcance: {cs_p.alcance_pentesting}"
+                    f"Marco/Estándar: ISO/IEC 27001, ISO 41001 y TOGAF · Alcance: {cs_p.alcance_pentesting}"
                 ),
                 "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
                 "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
@@ -1614,8 +1795,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "modulo_principal": req.modulo_principal,
         "usuarios_estimados": req.usuarios_estimados,
         "horizonte_meses": meses,
+        "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
+        "casos_detectados": det,
         "ml_predictivo": ml_predictivo_detalle[0] if ml_predictivo_detalle else {},
         "evolucion_herramientas": evolucion_ml,
+        "desglose_costos_por_departamento": departamentos_detalle,
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
@@ -1638,6 +1822,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "usuario_nombre": req.usuario_nombre or "",
         "usuario_cargo": req.usuario_cargo or "",
         "modalidad_proyecto": req.modalidad_proyecto or f"Factor {factor_mod}x",
+        "tarifa_hora_servicio_usd": TARIFA_HORA_SERVICIO_USD,
         "margen_sugerido_pct": margen_sugerido,
         "margen_efectivo_pct": round(margen_efectivo_pct, 2),
         "titulo_propuesta": titulo_limpio,
@@ -1649,9 +1834,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             str(raw.get("tarifario_fase0_diagnostico") or "")
         ),
         "arquitectura_tecnica_detallada": arq_limpio,
+        "procesos_dinamicos_proyecto": procesos_dinamicos_txt,
         "esquema_ciberseguridad_aplicado": ciber_limpio,
         "detalle_implementacion_consultoria": detalle_implementacion_consultoria,
         "detalle_soporte_consultoria": detalle_soporte_consultoria,
+        "desglose_costos_por_departamento": departamentos_detalle,
         "gobernanza_y_recomendaciones": gobernanza_y_recomendaciones,
         "proceso_explicativo_implementacion": proc_txt,
         "manual_instalacion": guia_manual_y_tdr["manual_instalacion"],
@@ -1674,7 +1861,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
                 f"Modo: {modo} | Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
-                f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m"
+                f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m | "
+                f"Hora servicio: ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr"
             ),
             "filas": filas_limpias,
             "ml_predictivo_detalle": ml_predictivo_detalle,
@@ -1712,7 +1900,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "bitacora_imagenes": [],
         "ml_learning_payload": ml_learning_payload,
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Prompts en español alineados al proyecto, arquitectura y flujo.",
+            "validacion_autocritica": "Prompts en español alineados al proyecto, arquitectura y flujo funcional.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
@@ -1728,8 +1916,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "tco_blindado_total_usd": tco_blindado,
         "tco_blindado_todo_margen_usd": tco_blindado_todo_margen,
         "notas_validacion_financiera": (
-            f"Estimación referencial en USD (modo {modo}; llave en mano {'sí' if req.llave_en_mano else 'no'}; "
-            f"factor modalidad {factor_mod}x; factor ML {multiplicador_ml}x; margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
+            f"Estimación referencial en USD (tarifa hora servicio ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr; modo {modo}; "
+            f"llave en mano {'sí' if req.llave_en_mano else 'no'}; factor modalidad {factor_mod}x; factor ML {multiplicador_ml}x; "
+            f"margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
         ),
     }
 
@@ -1778,6 +1967,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     ) or "Sin agentes específicos listados."
 
     prompt_usuario = f"""
+    Tarifa de Referencia por Hora de Servicio: ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora
     Modo de Generación: {modo} (guiado_por_modulo | un_clic_ecosistema | solo_licencias)
     Es Preset Orientativo (sin especialista): {"Sí (mantener alcance acotado y costo contenido)" if req.es_preset_orientativo else "No"}
     Solución Llave en Mano (integración completa de lo seleccionado): {"Sí" if req.llave_en_mano else "No"}
@@ -1813,7 +2003,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
 
-    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues migraciones ni servicios que no correspondan al caso. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
+    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. Adapta los casos de uso y áreas al proyecto real (sin repetir áreas de otros proyectos si no aplican), e incluye capas de migración, ciclo SDLC/GitLab o ciberseguridad cuando correspondan. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
 
     Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
     {catalogo_txt}
