@@ -446,14 +446,15 @@
           <div class="form-group" style="margin-bottom:8px;">
             <label class="field-label" for="caso_negocio_preconfig">Selecciona el Escenario Principal</label>
             <select id="caso_negocio_preconfig" onchange="aplicarPreconfiguracionCaso(this.value)">
-              <option value="renovacion_automatizacion_bajo_costo" selected>Renovación Licencias + Automatización Económica por Equipo (ej. HESTIA)</option>
+              <option value="personalizado" selected>Configuración Libre / Según Alcance</option>
+              <option value="renovacion_automatizacion_bajo_costo">Renovación Licencias + Automatización Económica por Equipo</option>
               <option value="combinado_agentes_ciber_migracion">Proyecto Combinado (Agentes + Ciberseguridad + Migración / Nube)</option>
               <option value="ciberseguridad_secops_mandiant_wiz">Ciberseguridad (Google Security Operations / Mandiant / Wiz)</option>
               <option value="migracion_nube_correo">Migración (Infraestructura / Correo / Licencias)</option>
               <option value="solo_licenciamiento_pool">Solo Licenciamiento / Pool de Asientos</option>
             </select>
             <div id="descPreconfigCaso" class="field-hint">
-              Prepara 18 licencias de Google Workspace (9 Starter, 9 Standard), enfoque de presupuesto ajustado por equipo y desactiva módulos pesados no solicitados.
+              Configura manualmente los campos del caso o elige un escenario preconfigurado para ajustar el alcance.
             </div>
           </div>
         </div>
@@ -488,7 +489,7 @@
 
         <div class="checks-2" style="margin-bottom:12px;">
           <label class="check-card">
-            <input id="es_preset_orientativo" type="checkbox" checked />
+            <input id="es_preset_orientativo" type="checkbox" />
             <span><strong>Preset orientativo</strong> (costos contenidos, sin sumar suites extra)</span>
           </label>
           <label class="check-card">
@@ -500,7 +501,7 @@
         <div class="row-2">
           <div>
             <label class="field-label" for="cliente_nombre">Cliente / Cuenta</label>
-            <input id="cliente_nombre" type="text" required value="HESTIA" />
+            <input id="cliente_nombre" type="text" required placeholder="Nombre del cliente o cuenta" />
           </div>
           <div>
             <label class="field-label" for="pais_moneda">Moneda / País</label>
@@ -511,11 +512,11 @@
         <div class="row-2">
           <div>
             <label class="field-label" for="usuario_nombre">Preparado para (Nombre)</label>
-            <input id="usuario_nombre" type="text" value="Kay Alvarez" placeholder="Ej. Kay Alvarez" />
+            <input id="usuario_nombre" type="text" placeholder="Nombre del contacto o solicitante" />
           </div>
           <div>
             <label class="field-label" for="usuario_cargo">Cargo del Solicitante</label>
-            <input id="usuario_cargo" type="text" value="Compras" placeholder="Ej. Compras / TI / Arquitectura" />
+            <input id="usuario_cargo" type="text" placeholder="Ej. Compras / TI / Arquitectura" />
           </div>
         </div>
 
@@ -553,7 +554,7 @@
               <option value="Módulo 3: Almacenamiento, Analítica y Bases de Datos">Módulo 3: Almacenamiento, Analítica y Bases de Datos</option>
               <option value="Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)">Módulo 4: Ciclo de Desarrollo (SDLC / GitLab / DevSecOps)</option>
               <option value="Módulo 5: Ciberseguridad y Cumplimiento">Módulo 5: Ciberseguridad y Cumplimiento</option>
-              <option value="Módulo 6: Licenciamiento y Migración Workspace / M365" selected>Módulo 6: Licenciamiento y Migración Workspace / M365</option>
+              <option value="Módulo 6: Licenciamiento y Migración Workspace / M365">Módulo 6: Licenciamiento y Migración Workspace / M365</option>
             </select>
           </div>
         </div>
@@ -566,7 +567,7 @@
               <label class="field-label" for="marca_especifica_sel">Marca / Solución a Dimensionar</label>
               <select id="marca_especifica_sel" onchange="aplicarMarcaEspecifica()">
                 <option value="">Seleccionar o escribir en marcas...</option>
-                <option value="Google Workspace" selected>Google Workspace (Starter / Standard / Plus / Enterprise)</option>
+                <option value="Google Workspace">Google Workspace (Starter / Standard / Plus / Enterprise)</option>
                 <option value="Microsoft 365">Microsoft 365 (Business Basic / Standard / E3 / E5)</option>
                 <option value="Google Cloud">Google Cloud (Cloud Run / Vertex AI / BigQuery / Cloud Storage)</option>
                 <option value="AWS">AWS (Amazon EC2 / Amazon EKS / AWS Lambda / Amazon Bedrock)</option>
@@ -587,7 +588,7 @@
               <label class="field-label" for="tier_licencia_sel">Nivel / Tipo de Licencia</label>
               <select id="tier_licencia_sel" onchange="aplicarMarcaEspecifica()">
                 <option value="">Estándar / Según alcance</option>
-                <option value="Starter / Business Standard" selected>Starter / Business Standard (Licenciamiento mixto por asiento)</option>
+                <option value="Starter / Business Standard">Starter / Business Standard (Licenciamiento mixto por asiento)</option>
                 <option value="Premium">Premium (Funciones avanzadas, soporte ampliado y automatización)</option>
                 <option value="Enterprise / Ultimate">Enterprise / Ultimate (Gobernanza empresarial, compliance y SLA superior)</option>
                 <option value="Pro / Team">Pro / Team (Equipos y carga moderada)</option>
@@ -606,7 +607,7 @@
           <div class="row-2" style="margin-bottom:8px;">
             <div>
               <label class="field-label" for="gcp_licencias_pool_detalle">Licencias / Pool (Cantidad y Planes)</label>
-              <input id="gcp_licencias_pool_detalle" type="text" value="18 licencias Google Workspace (9 Business Starter, 9 Business Standard) + pool/asistencia acotada" />
+              <input id="gcp_licencias_pool_detalle" type="text" placeholder="Ej. Asientos, planes o pool de licencias" />
               <div class="field-hint">Define asientos, planes o pool compartido para evitar confundir suscripciones con uso API.</div>
             </div>
             <div>
@@ -645,7 +646,7 @@
               <option value="Módulo 1: IA & Plataformas Agénticas">[Módulo 1: IA & Plataformas Agénticas]</option>
               <option value="Módulo 2: Infraestructura Cloud & DR">[Módulo 2: Infraestructura Cloud & DR]</option>
               <option value="Módulo 3: Ciberseguridad & Respaldo Inmutable">[Módulo 3: Ciberseguridad & Respaldo Inmutable]</option>
-              <option value="Módulo 4: Migración a Google Workspace" selected>[Módulo 4: Migración / Renovación Google Workspace]</option>
+              <option value="Módulo 4: Migración a Google Workspace">[Módulo 4: Migración / Renovación Google Workspace]</option>
               <option value="Módulo 5: Proyecto Híbrido / Integral">[Módulo 5: Proyecto Híbrido / Integral]</option>
             </select>
 
@@ -709,7 +710,7 @@
                 <label class="field-label" for="mig_correo_licencias">Migración / Renovación Correo y Licencias</label>
                 <select id="mig_correo_licencias">
                   <option value="">No aplica</option>
-                  <option value="Renovación / asignación de licencias Google Workspace" selected>Renovación / asignación de licencias Google Workspace</option>
+                  <option value="Renovación / asignación de licencias Google Workspace">Renovación / asignación de licencias Google Workspace</option>
                   <option value="Google Workspace -> Microsoft 365">Google Workspace → Microsoft 365</option>
                   <option value="Microsoft 365 -> Google Workspace">Microsoft 365 → Google Workspace</option>
                   <option value="Solo cotización / asignación de licencias">Solo cotización / asignación de licencias</option>
@@ -723,7 +724,7 @@
               </div>
               <div>
                 <label class="field-label" for="mig_buzones_licencias">Buzones / Licencias</label>
-                <input id="mig_buzones_licencias" type="number" min="0" value="18" />
+                <input id="mig_buzones_licencias" type="number" min="0" value="0" />
               </div>
             </div>
           </div>
@@ -746,7 +747,7 @@
             </label>
             <div class="form-group">
               <label class="field-label" for="herramientas_seleccionadas_input">Marcas / Nubes / Herramientas a Usar (Separadas por Coma)</label>
-              <input id="herramientas_seleccionadas_input" type="text" value="Google Workspace, Gemini" placeholder="Ej. Google Workspace, Google Cloud, AWS, Azure" />
+              <input id="herramientas_seleccionadas_input" type="text" placeholder="Ej. Google Workspace, Google Cloud, AWS, Azure" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="field-label" for="bases_de_datos_y_sdlc">Bases de Datos y SDLC / AppSec</label>
@@ -802,7 +803,7 @@
 
           <div class="form-group">
             <label class="field-label" for="contexto_cliente">Descripción del Caso del Cliente</label>
-            <textarea id="contexto_cliente" rows="4" required>Renovación de 18 licencias de Google Workspace (9 Business Starter y 9 Business Standard) para HESTIA, con automatización austera y de bajo presupuesto por equipo: 1) Equipo técnico de arquitectos e ingenieros para apoyo en medidas, planos y verificación de información; 2) Equipo legal para revisión ortográfica y gramatical y consulta rápida de información; 3) Equipo de comunicación y gestión social para mercadeo, generación de imágenes, presentaciones y comunicaciones. Priorizar flujos económicos y con validación humana previa.</textarea>
+            <textarea id="contexto_cliente" rows="4" required placeholder="Describe el requerimiento del cliente, licenciamiento, equipos o arquitectura..."></textarea>
           </div>
         </div>
 
@@ -819,7 +820,7 @@
           <div class="row-2">
             <div>
               <label class="field-label" for="modelos_ia_base">Modelos IA (LLMs/SLMs) Base</label>
-              <input id="modelos_ia_base" type="text" value="Gemini (asistencia y generación de piezas/imágenes acotada)" placeholder="Ej. Gemini, Amazon Bedrock, Azure AI Foundry" />
+              <input id="modelos_ia_base" type="text" placeholder="Ej. Gemini, Amazon Bedrock, Azure AI Foundry" />
             </div>
             <div>
               <label class="field-label" for="modelos_ml_base">Modelos Machine Learning Base</label>
@@ -830,7 +831,7 @@
           <div class="row-2">
             <div>
               <label class="field-label" for="acoplamientos_voz_y_canales">Voz / Canales (Dialogflow CX, Vapi, etc.)</label>
-              <input id="acoplamientos_voz_y_canales" type="text" value="No aplica" placeholder="Ej. Dialogflow CX, Vapi, Web, APIs" />
+              <input id="acoplamientos_voz_y_canales" type="text" placeholder="Ej. Dialogflow CX, Vapi, Web, APIs" />
             </div>
             <div>
               <label class="field-label" for="lenguajes_frameworks_base">Lenguajes y Frameworks Base</label>
@@ -889,7 +890,7 @@
                 <span>SDLC / DevSecOps y Automatización</span>
               </label>
               <label class="check-card">
-                <input type="checkbox" value="Módulo 6: Licenciamiento y Migración Workspace / M365" class="mod-extra" checked onchange="renderizarParametrosPorModulo()" />
+                <input type="checkbox" value="Módulo 6: Licenciamiento y Migración Workspace / M365" class="mod-extra" onchange="renderizarParametrosPorModulo()" />
                 <span>Licencias y Workspace / M365</span>
               </label>
             </div>
@@ -1441,23 +1442,23 @@
     var INFO_MARCAS_DETALLE = {
       "Google Workspace": {
         licencia: "Suscripción por usuario/mes (Business Starter, Business Standard, Business Plus, Enterprise)",
-        precio: "Licenciamiento escalonado por asiento/usuario; permite combinar licencias como Starter y Standard según el rol de cada equipo y añadir asistencia/flujos acotados."
+        precio: "Licenciamiento escalonado por asiento/usuario; permite combinar planes por equipo y añadir asistencia o flujos acotados."
       },
       "Microsoft 365": {
         licencia: "Suscripción por usuario/mes (Business Basic, Business Standard, Business Premium, E3, E5)",
         precio: "Planes públicos por usuario/mes según nivel de ofimática, correo, seguridad y colaboración."
       },
       "Google Cloud": {
-        licencia: "Pay-as-you-go / Committed Use Discounts (Cloud Run, Vertex AI, BigQuery, Cloud Storage, IAM)",
-        precio: "Tarifa pública de Google Cloud: 4 vCPU/16 GB VM ref. ~$140/mes; Cloud Run por vCPU-seg/GiB-seg; BigQuery por TB consultado/slots; Cloud Storage por GiB/mes."
+        licencia: "Pay-as-you-go / Committed Use Discounts / Pool o consumo GCP (Compute Engine, Cloud Run, Vertex AI, BigQuery, Cloud Storage)",
+        precio: "Tarifa pública de Google Cloud; dimensionar según pool/licencias o consumo variable real (tokens, GB, cómputo)."
       },
       "AWS": {
         licencia: "Pay-as-you-go / Savings Plans / Reserved Instances (Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, AWS WAF)",
-        precio: "Tarifa pública de AWS: 4 vCPU/16 GB VM ref. ~$140.16/mes (m5.xlarge) o ~$60.74/mes (t3.large); Amazon EKS ~$0.10/hr control plane; AWS Lambda $0.20/1M solicitudes."
+        precio: "Tarifa pública de AWS; 4 vCPU/16 GB VM ref. ~$60.74-$140.16/mes; Amazon EKS ~$0.10/hr control plane; AWS Lambda $0.20/1M solicitudes."
       },
       "Azure": {
         licencia: "Pay-as-you-go / Reservations / Azure Hybrid Benefit (Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel)",
-        precio: "Tarifa pública de Azure: 4 vCPU/16 GB VM ref. ~$140.16/mes (D4s_v5) o ~$70.08/mes (D2s_v5); Azure Functions $0.20/1M ejecuciones; Microsoft Sentinel por GB ingerido."
+        precio: "Tarifa pública de Azure; 4 vCPU/16 GB VM ref. ~$70.08-$140.16/mes; Azure Functions $0.20/1M ejecuciones; Microsoft Sentinel por GB ingerido."
       },
       "Google Security Operations": {
         licencia: "Ingesta GB/día (Standard, Enterprise, Enterprise Plus) + SOAR + UEBA",
@@ -1506,12 +1507,12 @@
         { key: "caso_uso", label: "1. Caso de uso principal y objetivo de automatización", help: "¿Qué resultado o automatización objetiva resolverán los agentes, voz o ML predictivo?", placeholder: "Ej. Flujos por equipo con revisión humana y bajo costo" },
         { key: "ecosistema_ia", label: "2. Ecosistema, Modelos IA/ML y Voz (Dialogflow CX, Vapi, etc.)", help: "¿Qué modelos IA/ML, conectores múltiples o acoplamientos de voz deseas usar?", placeholder: "Ej. Gemini, Google Workspace o No aplica" },
         { key: "consumo_gcp", label: "3. Consumo de Nube / Infraestructura", help: "¿Incluye consumo de nube/infraestructura o No aplica (ej. solo licencias o despliegue local)?", placeholder: "Ej. Bajo consumo / Solo licencias" },
-        { key: "volumen_integraciones", label: "4. Analítica en Servidores/Apps y Volumen", help: "¿Analítica en servidores o aplicaciones, usuarios, predicciones/mes y sistemas conectados?", placeholder: "Ej. 18 usuarios, sin analítica de servidores" },
+        { key: "volumen_integraciones", label: "4. Analítica en Servidores/Apps y Volumen", help: "¿Analítica en servidores o aplicaciones, usuarios, predicciones/mes y sistemas conectados?", placeholder: "Ej. Usuarios estimados, sin analítica de servidores" },
         { key: "comparativa", label: "5. Comparativa o Reemplazo", help: "¿Reemplaza alguna herramienta/plataforma actual o No aplica?", placeholder: "Ej. Renovación o No aplica" }
       ],
       "Módulo 2: Infraestructura Cloud & DR": [
         { key: "nube_destino", label: "1. Origen y Nube destino (VMware, Nutanix, Proxmox, Hyper-V → Nube)", help: "¿Desde qué virtualización/entorno migra y hacia qué nube pública o híbrido?", placeholder: "Ej. Google Cloud / AWS / Azure o No aplica" },
-        { key: "cargas_trabajo", label: "2. Cargas de trabajo, Bases de Datos y Tipo de Migración", help: "Cantidad de VMs/nodos, bases de datos, almacenamiento (TB) y tipo de migración (Rehost/Replatform/Refactor).", placeholder: "Ej. 25 VMs, PostgreSQL, 2.5 TB o No aplica" },
+        { key: "cargas_trabajo", label: "2. Cargas de trabajo, Bases de Datos y Tipo de Migración", help: "Cantidad de VMs/nodos, bases de datos, almacenamiento (TB) y tipo de migración (Rehost/Replatform/Refactor).", placeholder: "Ej. VMs/nodos, bases de datos o No aplica" },
         { key: "conectividad_red", label: "3. Conectividad y Red", help: "¿Requiere enlace dedicado, VPN Site-to-Site o acceso Zero Trust?", placeholder: "Ej. 100% Cloud / SaaS o No aplica" },
         { key: "sitio_alterno_dr", label: "4. Sitio Alterno / Disaster Recovery (DR)", help: "¿Requiere Sitio Alterno o DR? Indica RPO/RTO o responde No aplica.", placeholder: "Ej. No aplica" },
         { key: "comparativa_origen", label: "5. Comparativa / Origen", help: "¿Compara proveedores o reemplaza entorno actual, o No aplica?", placeholder: "Ej. No aplica" }
@@ -1522,14 +1523,14 @@
         { key: "sitio_alterno_ransomware", label: "3. Sitio Alterno / Recuperación ante Ransomware", help: "¿Se incluirá estrategia de recuperación aislada o No aplica?", placeholder: "Ej. No aplica" }
       ],
       "Módulo 4: Migración a Google Workspace": [
-        { key: "entorno_origen", label: "1. Entorno de origen y destino (Workspace ↔ Microsoft 365)", help: "¿Renovación de Google Workspace o migración desde/hacia otro entorno?", placeholder: "Ej. Renovación Google Workspace (9 Starter, 9 Standard)" },
-        { key: "usuarios_licenciamiento", label: "2. Cantidad de usuarios y Licenciamiento", help: "Total de buzones/licencias y plan/edición objetivo.", placeholder: "Ej. 18 licencias: 9 Starter y 9 Standard" },
+        { key: "entorno_origen", label: "1. Entorno de origen y destino (Workspace ↔ Microsoft 365)", help: "¿Renovación de Google Workspace o migración desde/hacia otro entorno?", placeholder: "Ej. Renovación Google Workspace o migración" },
+        { key: "usuarios_licenciamiento", label: "2. Cantidad de usuarios y Licenciamiento", help: "Total de buzones/licencias y plan/edición objetivo.", placeholder: "Ej. Cantidad y planes por equipo" },
         { key: "volumen_datos", label: "3. Volumen de datos", help: "Tamaño de buzones y TB en Drive/SharePoint/OneDrive o No aplica.", placeholder: "Ej. No aplica o volumen estimado" },
         { key: "coexistencia_dominios", label: "4. Coexistencia y Dominios", help: "¿Cantidad de dominios y si requiere coexistencia durante el corte, o No aplica?", placeholder: "Ej. No aplica" }
       ],
       "Módulo 5: Proyecto Híbrido / Integral": [
-        { key: "modulos_y_objetivo", label: "1. Alcance combinado (Agentes + Ciberseguridad + Migración/Nube)", help: "Indica qué soluciones/marcas se combinan y si aplica consumo cloud o No aplica.", placeholder: "Ej. Agentes + Google Security Operations / Wiz + Migración" },
-        { key: "volumetria_integral", label: "2. Volumetría consolidada", help: "Resume usuarios, VMs/nodos, buzones/licencias, logs GB/día o predicciones/mes.", placeholder: "Ej. 150 usuarios, 25 VMs, 60 GB/día logs" },
+        { key: "modulos_y_objetivo", label: "1. Alcance combinado (Agentes + Ciberseguridad + Migración/Nube)", help: "Indica qué soluciones/marcas se combinan y si aplica consumo cloud o No aplica.", placeholder: "Ej. Agentes + Ciberseguridad + Migración" },
+        { key: "volumetria_integral", label: "2. Volumetría consolidada", help: "Resume usuarios, VMs/nodos, buzones/licencias, logs GB/día o predicciones/mes.", placeholder: "Ej. Usuarios, VMs, buzones o logs/día" },
         { key: "comparativa_y_dr", label: "3. Comparativa / reemplazo y Sitio Alterno o DR", help: "Indica comparativas o DR si aplican, o responde No aplica.", placeholder: "Ej. No aplica" }
       ]
     };
@@ -1589,6 +1590,11 @@
       var ctxInp = document.getElementById("contexto_cliente");
       var ciberSolInp = document.getElementById("cs_soluciones_evaluar");
 
+      if (casoKey === "personalizado") {
+        if (descEl) descEl.textContent = "Configura manualmente los campos del caso o elige un escenario preconfigurado para ajustar el alcance.";
+        return;
+      }
+
       if (casoKey === "renovacion_automatizacion_bajo_costo") {
         seleccionarModoGeneracion("guiado_por_modulo");
         if (presetChk) presetChk.checked = true;
@@ -1597,7 +1603,7 @@
         if (paso1) paso1.value = "Módulo 4: Migración a Google Workspace";
         if (usuariosInp) usuariosInp.value = "18";
         if (poolInp) poolInp.value = "18 licencias Google Workspace (9 Business Starter, 9 Business Standard) + pool/asistencia acotada";
-        if (tipoConsumoGcp) tipoConsumoGcp.value = "Solo licencias / renovación sin consumo GCP variable";
+        if (tipoConsumoGcp) tipoConsumoGcp.value = "Consumo GCP bajo y controlado (presupuesto ajustado / HITL)";
         if (herrInp) herrInp.value = "Google Workspace, Gemini";
         if (ciberSolInp) ciberSolInp.value = "";
         marcarBloqueNoAplica("migracion");
@@ -1607,7 +1613,7 @@
         if (document.getElementById("mig_correo_licencias")) document.getElementById("mig_correo_licencias").value = "Renovación / asignación de licencias Google Workspace";
         if (document.getElementById("mig_buzones_licencias")) document.getElementById("mig_buzones_licencias").value = "18";
         if (ctxInp) {
-          ctxInp.value = "Renovación de 18 licencias de Google Workspace (9 Business Starter y 9 Business Standard) con automatización de bajo presupuesto por equipo: 1) Arquitectos e ingenieros (medidas, planos y verificación de información); 2) Legal (ortografía, gramática y consulta de información); 3) Comunicación y gestión social (mercadeo, generación de imágenes, presentaciones y comunicaciones).";
+          ctxInp.value = "Renovación de licencias de Google Workspace (9 Business Starter y 9 Business Standard) con automatización económica por equipo (técnico, legal y comunicación) y presupuesto ajustado con validación humana.";
         }
         if (descEl) descEl.textContent = "Prepara 18 licencias de Google Workspace (9 Starter, 9 Standard), enfoque de presupuesto ajustado por equipo y desactiva módulos pesados no solicitados.";
       } else if (casoKey === "combinado_agentes_ciber_migracion") {
@@ -1616,16 +1622,12 @@
         if (inyCiber) inyCiber.checked = true;
         if (modPrinc) modPrinc.value = "Módulo 1: IA, Agentes, Voz y ML Predictivo";
         if (paso1) paso1.value = "Módulo 5: Proyecto Híbrido / Integral";
-        if (usuariosInp) usuariosInp.value = "150";
         if (poolInp) poolInp.value = "Pool de licencias / usuarios según roles y flujos agénticos";
         if (tipoConsumoGcp) tipoConsumoGcp.value = "Mixto: Pool de licencias + Consumo GCP por uso";
         if (herrInp) herrInp.value = "Google Cloud, Google Security Operations, Wiz";
         if (ciberSolInp) ciberSolInp.value = "Google Security Operations, Wiz";
         if (document.getElementById("mig_origen")) document.getElementById("mig_origen").value = "VMware";
         if (document.getElementById("mig_destino")) document.getElementById("mig_destino").value = "Google Cloud";
-        if (document.getElementById("cs_endpoints")) document.getElementById("cs_endpoints").value = "150";
-        if (document.getElementById("cs_cloud")) document.getElementById("cs_cloud").value = "25";
-        if (document.getElementById("cs_logs_gb")) document.getElementById("cs_logs_gb").value = "60";
         if (ctxInp) {
           ctxInp.value = "Proyecto combinado que integra flujos agénticos con HITL, ciberseguridad (Google Security Operations / Wiz) y migración/arquitectura cloud con trazabilidad de licencias y consumo GCP.";
         }
@@ -1640,10 +1642,6 @@
         if (tipoConsumoGcp) tipoConsumoGcp.value = "Consumo GCP variable por uso (Gemini / Vertex AI / Cloud Run / Storage)";
         if (herrInp) herrInp.value = "Google Security Operations, Mandiant, Wiz";
         if (ciberSolInp) ciberSolInp.value = "Google Security Operations, Mandiant, Wiz";
-        if (document.getElementById("cs_endpoints")) document.getElementById("cs_endpoints").value = "150";
-        if (document.getElementById("cs_cloud")) document.getElementById("cs_cloud").value = "25";
-        if (document.getElementById("cs_logs_gb")) document.getElementById("cs_logs_gb").value = "60";
-        if (document.getElementById("cs_retencion")) document.getElementById("cs_retencion").value = "90";
         marcarBloqueNoAplica("migracion");
         marcarBloqueNoAplica("analitica_ml");
         if (ctxInp) {
@@ -1659,9 +1657,6 @@
         if (poolInp) poolInp.value = "Licencias / buzones o nodos según origen y destino";
         if (tipoConsumoGcp) tipoConsumoGcp.value = "Consumo GCP variable por uso (Gemini / Vertex AI / Cloud Run / Storage)";
         if (herrInp) herrInp.value = "Google Cloud, AWS, Azure";
-        if (document.getElementById("mig_origen")) document.getElementById("mig_origen").value = "VMware";
-        if (document.getElementById("mig_destino")) document.getElementById("mig_destino").value = "Google Cloud";
-        if (document.getElementById("mig_vms_nodos")) document.getElementById("mig_vms_nodos").value = "20";
         marcarBloqueNoAplica("analitica_ml");
         marcarBloqueNoAplica("pentesting_teams");
         if (ctxInp) {
@@ -1691,6 +1686,7 @@
       consultaActivaId = null;
       propuestaActual = null;
       if (document.getElementById("btnGuardarEdicion")) document.getElementById("btnGuardarEdicion").classList.add("hidden");
+      if (document.getElementById("caso_negocio_preconfig")) document.getElementById("caso_negocio_preconfig").value = "personalizado";
       if (document.getElementById("cliente_nombre")) document.getElementById("cliente_nombre").value = "";
       if (document.getElementById("usuario_nombre")) document.getElementById("usuario_nombre").value = "";
       if (document.getElementById("usuario_cargo")) document.getElementById("usuario_cargo").value = "";
@@ -3168,7 +3164,7 @@
     sincronizarTarjetaModalidad();
     pintarMlStateEnFormulario();
     aplicarMarcaEspecifica();
-    renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 4: Migración a Google Workspace");
+    renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
     renderizarParametrosPorModulo();
     cargarSesion();
     cargarPoliticaCalibracionDashboard();
