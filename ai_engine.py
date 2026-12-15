@@ -445,7 +445,7 @@ SYSTEM_PROMPT_COMPTECH = f"""
 Eres un equipo consultor multidisciplinario en ArquiteCloud.
 La tarifa de referencia para horas de servicio profesional (implementación, configuración, asesoría y soporte) es de ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora.
 Actúa como un consultor completo de inicio a cierre (empezar, aprobar y terminar el proyecto en orden):
-1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detección de casos de uso y áreas reales del proyecto, reparto de licencias/asientos/Gemini por caso, procesos de capas de migración (si aplica), ciclo de desarrollo/SDLC con GitLab u otras herramientas (si aplica) y ciberseguridad (si aplica), detalle de implementación y soporte a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
+1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detección de casos de uso y áreas reales del proyecto, reparto de licencias/asientos/Gemini por caso, casos de uso agénticos (si aplican), procesos de capas de migración (si aplica), ciclo de desarrollo/SDLC con GitLab u otras herramientas (si aplica) y ciberseguridad (si aplica), detalle de implementación y soporte a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
 2. Manual de Implementación (aparte y completo): requisitos previos para empezar, pasos para usuarios sin experiencia y configuraciones granulares para especialistas, flujos con revisión humana (HITL), plan de capacitación (módulos, contenido y duración) y cronograma sugerido con tiempos, alineado con el diagrama técnico y el diagrama de flujo.
 3. TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
@@ -453,7 +453,7 @@ Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
 3. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares "ISO/IEC 27001", "ISO 41001" y "TOGAF".
-4. Adapta los casos de uso y áreas al proyecto real: no impongas departamentos de otros casos si no aplican, y dimensiona automáticamente las licencias y complementos solicitados (por ejemplo, licencias de Gemini distribuidas entre los casos/equipos detectados).
+4. Adapta los casos de uso y áreas al proyecto real: no impongas departamentos de otros casos si no aplican, y dimensiona automáticamente las licencias, casos agénticos y complementos solicitados.
 """
 
 
@@ -880,6 +880,189 @@ def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
     )
 
 
+def analizar_casos_uso_agenticos(req: SolicitudConsultoria) -> dict[str, Any]:
+    """Analiza de forma estructurada los casos de uso agénticos solicitados en el proyecto."""
+    agentes_in = req.agentes_ia or []
+    nivel_txt = (req.nivel_agente_ia or "").strip()
+    voz_canal_txt = (req.acoplamientos_voz_y_canales or "").strip()
+
+    blob = " ".join([
+        req.modulo_principal or "",
+        " ".join(req.modulos_adicionales or []),
+        req.nivel_agente_ia or "",
+        req.modelos_ia_base or "",
+        req.acoplamientos_voz_y_canales or "",
+        req.contexto_cliente or "",
+        req.documento_levantamiento_o_rfp or "",
+        json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
+        " ".join(
+            f"{a.nombre_arquetipo} {a.objetivo_automatizacion} {a.disparador} "
+            f"{a.sistemas_conectores} {a.acoplamiento_voz_o_canal} {a.nivel_hitl}"
+            for a in agentes_in
+        ),
+    ]).lower()
+
+    palabras_agenticas = (
+        "agente", "agentes", "agéntic", "agentic", "langgraph", "crewai",
+        "mcp", "model context protocol", "orquest", "flujo autónomo",
+        "flujo autonomo", "hitl", "revisión humana", "revision humana",
+        "dialogflow", "vapi", "voz", "automatización", "automatizacion",
+    )
+
+    tiene_agentes = bool(agentes_in) or any(k in blob for k in palabras_agenticas)
+    casos_detectados: list[dict[str, Any]] = []
+
+    for idx, ag in enumerate(agentes_in, start=1):
+        conectores = list(ag.multiples_conectores or [])
+        if not conectores and (ag.sistemas_conectores or "").strip():
+            conectores = [
+                c.strip() for c in re.split(r"[,;/+|]+", ag.sistemas_conectores) if c.strip()
+            ]
+        canal_o_voz = (ag.acoplamiento_voz_o_canal or voz_canal_txt or "Canal digital / API").strip()
+        casos_detectados.append({
+            "id": f"AG-{idx:02d}",
+            "arquetipo": ag.nombre_arquetipo or f"Agente #{idx}",
+            "objetivo": ag.objetivo_automatizacion or "Automatización operativa medible",
+            "disparador": ag.disparador or "Evento / Solicitud",
+            "conectores": conectores,
+            "canal_o_voz": canal_o_voz,
+            "hitl": ag.nivel_hitl or "Revisión humana (HITL) en validaciones y cambios críticos",
+            "ejecuciones_mes": int(ag.ejecuciones_mes or 0),
+        })
+
+    if not casos_detectados and tiene_agentes:
+        conectores_base = [
+            c.strip()
+            for c in re.split(r"[,;/+|]+", f"{voz_canal_txt}, {req.bases_de_datos_y_sdlc or ''}")
+            if c.strip() and "no aplica" not in c.strip().lower()
+        ]
+        casos_detectados.append({
+            "id": "AG-01",
+            "arquetipo": "Agente Operativo Asistido",
+            "objetivo": "Apoyar tareas repetitivas, consulta y validación de información con control de costos",
+            "disparador": "Evento / Solicitud de equipo o usuario",
+            "conectores": conectores_base or ["Herramientas y flujos del alcance"],
+            "canal_o_voz": voz_canal_txt if voz_canal_txt and "no aplica" not in voz_canal_txt.lower() else "Flujo de trabajo / Canal principal",
+            "hitl": "Revisión humana (HITL) obligatoria antes de aprobar, publicar o ejecutar acciones críticas",
+            "ejecuciones_mes": 0,
+        })
+
+    if not tiene_agentes:
+        resumen_ag = ""
+    else:
+        desc_casos = "; ".join(
+            f"{c['arquetipo']} ({c['objetivo']} · disparador: {c['disparador']} · canal/voz: {c['canal_o_voz']} · {c['hitl']})"
+            for c in casos_detectados
+        )
+        resumen_ag = (
+            f"Casos de Uso Agénticos ({len(casos_detectados)}): {desc_casos}. "
+            f"Nivel de referencia: {nivel_txt or 'Configuración ajustada al alcance'}."
+        )
+
+    return {
+        "tiene_casos_agenticos": tiene_agentes,
+        "cantidad_casos_agenticos": len(casos_detectados),
+        "nivel_referencia": nivel_txt,
+        "casos_agenticos": casos_detectados,
+        "resumen_casos_agenticos": resumen_ag,
+    }
+
+
+def extraer_flujos_desde_config_e_informe(
+    req: SolicitudConsultoria,
+    informe_parcial: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Lee la configuración de la solicitud y el informe para construir flujos por caso reales."""
+    inf = informe_parcial or {}
+    textos_fuente = [
+        req.cliente_nombre or "",
+        req.modulo_principal or "",
+        " ".join(req.modulos_adicionales or []),
+        req.contexto_cliente or "",
+        req.documento_levantamiento_o_rfp or "",
+        req.modelos_ia_base or "",
+        req.acoplamientos_voz_y_canales or "",
+        json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
+        str(inf.get("titulo_propuesta") or ""),
+        str(inf.get("resumen_ejecutivo") or ""),
+        str(inf.get("arquitectura_tecnica_detallada") or ""),
+        str(inf.get("procesos_dinamicos_proyecto") or ""),
+    ]
+    for ag in (req.agentes_ia or []):
+        textos_fuente.append(
+            f"{ag.nombre_arquetipo} {ag.objetivo_automatizacion} {ag.disparador} "
+            f"{ag.sistemas_conectores} {ag.acoplamiento_voz_o_canal} {ag.nivel_hitl}"
+        )
+
+    blob = " ".join(textos_fuente).lower()
+    flujos_casos: list[dict[str, Any]] = []
+
+    if any(k in blob for k in ("arquitect", "ingenier", "medida", "plano", "especificacion", "especificación", "técnic", "tecnic")):
+        flujos_casos.append({
+            "caso": "Equipo Técnico (Arquitectura e Ingeniería)",
+            "peso": 0.40,
+            "capacidades_y_flujo": (
+                "Revisión de medidas, consulta de planos/especificaciones y verificación de información técnica "
+                "con validación humana (HITL) y control de consumo."
+            ),
+        })
+
+    if any(k in blob for k in ("legal", "abogad", "ortograf", "gramatic", "gramátic", "jurídic", "juridic", "normativ", "contrato")):
+        flujos_casos.append({
+            "caso": "Equipo Legal",
+            "peso": 0.30,
+            "capacidades_y_flujo": (
+                "Detección de errores ortográficos y gramaticales, apoyo en redacción y consulta de información "
+                "con revisión jurídica humana (HITL) obligatoria."
+            ),
+        })
+
+    if any(k in blob for k in ("comunicacion", "comunicación", "gestión social", "gestion social", "mercadeo", "marketing", "imagen", "imágenes", "presentacion", "presentación", "redes")):
+        flujos_casos.append({
+            "caso": "Equipo de Comunicación y Gestión Social",
+            "peso": 0.30,
+            "capacidades_y_flujo": (
+                "Mercadeo, generación de imágenes, presentaciones y comunicaciones con control de presupuesto "
+                "y aprobación humana (HITL) antes de publicar."
+            ),
+        })
+
+    if not flujos_casos:
+        for idx, ag in enumerate(req.agentes_ia or [], start=1):
+            flujos_casos.append({
+                "caso": ag.nombre_arquetipo or f"Caso Operativo #{idx}",
+                "peso": 1.0 / max(1, len(req.agentes_ia or [])),
+                "capacidades_y_flujo": (
+                    f"{ag.objetivo_automatizacion} (disparador: {ag.disparador}; "
+                    f"conectores: {ag.sistemas_conectores}; {ag.nivel_hitl})."
+                ),
+            })
+
+    if not flujos_casos:
+        _, herr_txt = _resumir_herramientas_y_nube(req)
+        flujos_casos.append({
+            "caso": "Operación del Alcance Configurado",
+            "peso": 1.0,
+            "capacidades_y_flujo": (
+                f"Ejecución y automatización sobre {herr_txt or req.modulo_principal} "
+                "con revisión humana (HITL) y seguimiento de costos."
+            ),
+        })
+
+    suma_p = sum(float(f.get("peso") or 0.0) for f in flujos_casos) or 1.0
+    for f in flujos_casos:
+        f["peso"] = float(f.get("peso") or 0.0) / suma_p
+
+    resumen_flujos = " | ".join(
+        f"{f['caso']}: {f['capacidades_y_flujo']}" for f in flujos_casos
+    )
+
+    return {
+        "flujos_por_caso": flujos_casos,
+        "resumen_flujos_por_caso": resumen_flujos,
+    }
+
+
 def _extraer_licencias_gemini_solicitadas(req: SolicitudConsultoria) -> int:
     """Detecta automáticamente cuántas licencias de Gemini se solicitan en el caso."""
     blob = " ".join([
@@ -998,12 +1181,16 @@ def construir_distribucion_licencias_por_caso(
     }
 
 
-def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]:
+def detectar_casos_y_areas_proyecto(
+    req: SolicitudConsultoria,
+    informe_parcial: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     mig = req.parametros_migracion or ParametrosMigracionInput()
     cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
     herramientas = _herramientas_explicitas_usuario(req)
+    inf = informe_parcial or {}
 
     blob = " ".join([
         req.cliente_nombre or "",
@@ -1015,6 +1202,9 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
         req.documento_levantamiento_o_rfp or "",
         json.dumps(req.parametros_paso2 or {}, ensure_ascii=False),
         ", ".join(herramientas),
+        str(inf.get("titulo_propuesta") or ""),
+        str(inf.get("resumen_ejecutivo") or ""),
+        str(inf.get("arquitectura_tecnica_detallada") or ""),
     ]).lower()
 
     es_renov_sin_mig = _es_renovacion_sin_migracion(req)
@@ -1048,70 +1238,18 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
         or any(m in [x.lower() for x in herramientas] for m in ("google security operations", "mandiant", "wiz", "crowdstrike", "microsoft sentinel", "aws waf", "cloud armor", "cloud ngfw"))
     )
 
-    tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req)
+    ag_info = analizar_casos_uso_agenticos(req)
+    tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req) or bool(ag_info.get("tiene_casos_agenticos"))
 
-    areas_detectadas: list[dict[str, Any]] = []
-    if any(k in blob for k in ("arquitect", "ingenier", "medidas", "planos")):
-        areas_detectadas.append({
-            "departamento": "Equipo Técnico (Arquitectos e Ingenieros)",
-            "peso": 0.40,
-            "proceso_y_automatizacion": (
-                "Proceso y automatización: apoyo en revisión de medidas, consulta de planos/especificaciones "
-                "y verificación de información técnica con flujos de bajo consumo y revisión humana (HITL) previa a aprobar."
-            ),
-        })
-    if any(k in blob for k in ("legal", "abogad", "ortograf", "gramatic", "gramátic", "jurídic", "juridic")):
-        areas_detectadas.append({
-            "departamento": "Equipo Legal",
-            "peso": 0.30,
-            "proceso_y_automatizacion": (
-                "Proceso y automatización: revisión ortográfica y gramatical, apoyo en redacción y consulta rápida "
-                "de información/documentos con validación jurídica humana (HITL) obligatoria."
-            ),
-        })
-    if any(k in blob for k in ("comunicacion", "comunicación", "mercadeo", "marketing", "redes", "presentacion", "presentación")):
-        areas_detectadas.append({
-            "departamento": "Equipo de Comunicación y Gestión Social",
-            "peso": 0.30,
-            "proceso_y_automatizacion": (
-                "Proceso y automatización: apoyo en mercadeo, generación de imágenes, presentaciones y comunicaciones "
-                "con control de costos y aprobación humana (HITL) antes de publicar."
-            ),
-        })
-
-    if not areas_detectadas:
-        if any(k in blob for k in ("finanzas", "contabilidad", "operaciones", "ti ", "soporte", "ventas", "rrhh", "recursos humanos")):
-            if any(k in blob for k in ("finanzas", "contabilidad")):
-                areas_detectadas.append({
-                    "departamento": "Finanzas y Administración",
-                    "peso": 0.35,
-                    "proceso_y_automatizacion": "Proceso y automatización: conciliación, control presupuestario y reportes asistidos con revisión humana (HITL).",
-                })
-            if any(k in blob for k in ("operaciones", "ti ", "soporte", "infraestructura")):
-                areas_detectadas.append({
-                    "departamento": "Operaciones y TI",
-                    "peso": 0.40,
-                    "proceso_y_automatizacion": "Proceso y automatización: operación, monitoreo, flujos de trabajo y control técnico con validación humana (HITL).",
-                })
-            if any(k in blob for k in ("ventas", "comercial", "comunicacion", "comunicación")):
-                areas_detectadas.append({
-                    "departamento": "Área Comercial / Operativa",
-                    "peso": 0.25,
-                    "proceso_y_automatizacion": "Proceso y automatización: gestión de información, seguimiento y comunicaciones con revisión humana (HITL).",
-                })
-        else:
-            areas_detectadas.append({
-                "departamento": "Alcance General del Proyecto",
-                "peso": 1.0,
-                "proceso_y_automatizacion": (
-                    f"Proceso y automatización: ejecución del alcance ({', '.join(herramientas) or req.modulo_principal}) "
-                    "con controles de seguridad, revisión humana (HITL) y trazabilidad."
-                ),
-            })
-
-    suma_pesos = sum(float(a.get("peso") or 0.0) for a in areas_detectadas) or 1.0
-    for a in areas_detectadas:
-        a["peso"] = float(a.get("peso") or 0.0) / suma_pesos
+    flujos_info = extraer_flujos_desde_config_e_informe(req, inf)
+    areas_detectadas: list[dict[str, Any]] = [
+        {
+            "departamento": f["caso"],
+            "peso": f["peso"],
+            "proceso_y_automatizacion": f["capacidades_y_flujo"],
+        }
+        for f in (flujos_info.get("flujos_por_caso") or [])
+    ]
 
     capas_migracion_txt = ""
     if tiene_migracion:
@@ -1166,7 +1304,11 @@ def detectar_casos_y_areas_proyecto(req: SolicitudConsultoria) -> dict[str, Any]
         "tiene_desarrollo_sdlc": tiene_desarrollo_sdlc,
         "tiene_ciberseguridad": tiene_ciberseguridad,
         "tiene_ml_predictivo": tiene_ml_predictivo,
+        "tiene_casos_agenticos": bool(ag_info.get("tiene_casos_agenticos")),
+        "casos_agenticos": ag_info.get("casos_agenticos") or [],
+        "proceso_agentico_txt": ag_info.get("resumen_casos_agenticos") or "",
         "areas_detectadas": areas_detectadas,
+        "resumen_flujos_por_caso": flujos_info.get("resumen_flujos_por_caso") or "",
         "capas_migracion_txt": capas_migracion_txt,
         "ciclo_sdlc_txt": ciclo_sdlc_txt,
         "proceso_ciber_txt": proceso_ciber_txt,
@@ -1265,7 +1407,12 @@ def _construir_prompts_desde_informe(
 ) -> tuple[str, str]:
     nube, herr_txt = _resumir_herramientas_y_nube(req)
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
-    det = detectar_casos_y_areas_proyecto(req)
+    inf_ctx = {
+        "titulo_propuesta": titulo,
+        "resumen_ejecutivo": resumen,
+        "arquitectura_tecnica_detallada": arq_txt,
+    }
+    det = detectar_casos_y_areas_proyecto(req, inf_ctx)
     reparto = construir_distribucion_licencias_por_caso(req, det.get("areas_detectadas") or [])
 
     ramas_casos = []
@@ -1281,6 +1428,9 @@ def _construir_prompts_desde_informe(
             tag_lic.append(f"{lic_gem} Gemini")
         lic_str = f" ({', '.join(tag_lic)})" if tag_lic else ""
         ramas_casos.append(f"{nombre_c}{lic_str}: {proc_c}")
+
+    if det.get("tiene_casos_agenticos") and det.get("proceso_agentico_txt"):
+        ramas_casos.append(_sanear_etiqueta_mermaid(det["proceso_agentico_txt"]))
 
     ramas_txt = " ; ".join(ramas_casos) if ramas_casos else "Flujos por caso con HITL y control de costos"
 
@@ -1386,10 +1536,10 @@ def construir_flujos_y_costos_por_departamento(
     tco_base: float,
     tco_blindado: float,
     factor_margen: float,
+    areas_base: Optional[list[dict[str, Any]]] = None,
 ) -> list[dict[str, Any]]:
-    det = detectar_casos_y_areas_proyecto(req)
-    areas_base = det.get("areas_detectadas") or []
-    reparto = construir_distribucion_licencias_por_caso(req, areas_base)
+    areas = areas_base if areas_base is not None else (detectar_casos_y_areas_proyecto(req).get("areas_detectadas") or [])
+    reparto = construir_distribucion_licencias_por_caso(req, areas)
     items_reparto = reparto.get("desglose_por_caso") or []
     usuarios_tot = max(1, int(req.usuarios_estimados or 18))
 
@@ -1397,9 +1547,9 @@ def construir_flujos_y_costos_por_departamento(
     acum_base = 0.0
     acum_margen = 0.0
 
-    for idx, ar in enumerate(areas_base):
+    for idx, ar in enumerate(areas):
         peso = float(ar.get("peso") or 1.0)
-        if idx < len(areas_base) - 1:
+        if idx < len(areas) - 1:
             c_base = round(tco_base * peso, 2)
             c_marg = round(tco_blindado * peso, 2)
             acum_base += c_base
@@ -1411,7 +1561,7 @@ def construir_flujos_y_costos_por_departamento(
         horas_eq = round(c_base / TARIFA_HORA_SERVICIO_USD, 2) if TARIFA_HORA_SERVICIO_USD > 0 else 0.0
         item_r = items_reparto[idx] if idx < len(items_reparto) else {}
         usuarios_eq = int(item_r.get("licencias_workspace_total") or 0) or (
-            max(1, round(usuarios_tot * peso)) if len(areas_base) > 1 else usuarios_tot
+            max(1, round(usuarios_tot * peso)) if len(areas) > 1 else usuarios_tot
         )
         lic_gem = int(item_r.get("licencias_gemini") or 0)
         nota_gem = f" · Licencias Gemini asignadas: {lic_gem}" if lic_gem > 0 else ""
@@ -1698,7 +1848,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     con_ciber_gl = bool(
         req.gitlab_incluir_ciberseguridad or req.inyectar_ciberseguridad or req.soluciones_ciberseguridad_evaluar
     )
-    det = detectar_casos_y_areas_proyecto(req)
+    det = detectar_casos_y_areas_proyecto(req, raw)
     reparto_licencias = construir_distribucion_licencias_por_caso(req, det.get("areas_detectadas") or [])
     es_renov = bool(det.get("es_renovacion_sin_migracion"))
     tiene_mig = bool(det.get("tiene_migracion"))
@@ -1853,6 +2003,10 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     partes_procesos = []
     if reparto_licencias.get("resumen_reparto"):
         partes_procesos.append(f"Reparto de Licencias: {reparto_licencias['resumen_reparto']}")
+    if det.get("resumen_flujos_por_caso"):
+        partes_procesos.append(f"Flujos por Caso: {det['resumen_flujos_por_caso']}")
+    if det.get("proceso_agentico_txt"):
+        partes_procesos.append(str(det["proceso_agentico_txt"]))
     if det.get("capas_migracion_txt"):
         partes_procesos.append(str(det["capas_migracion_txt"]))
     if det.get("ciclo_sdlc_txt"):
@@ -2722,11 +2876,11 @@ def evaluar_licitacion_y_tdr_ia(
         {limpio_txt[:35000]}
 
         Instrucciones:
-        1. Evalúa los requerimientos Técnicos, Legales y Financieros y los ítems de TDR.
-        2. Redacta "analisis_evaluacion" y clasifica cada ítem en "Cumple", "Cumple Parcial" o "No Cumple", indicando qué marca adicional se sugiere si hay brecha, las horas de servicio estimadas (a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) y el costo estimado en USD.
-        3. Redacta el "pliego_presentacion_tecnico" formal y estructurado.
-        4. Genera "diagrama_ejecucion_mermaid" en formato flowchart LR limpio con el flujo que se ejecutará.
-        5. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
+1. Evalúa los requerimientos Técnicos, Legales y Financieros y los ítems de TDR.
+2. Redacta "analisis_evaluacion" y clasifica cada ítem en "Cumple", "Cumple Parcial" o "No Cumple", indicando qué marca adicional se sugiere si hay brecha, las horas de servicio estimadas (a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) y el costo estimado en USD.
+3. Redacta el "pliego_presentacion_tecnico" formal y estructurado.
+4. Genera "diagrama_ejecucion_mermaid" en formato flowchart LR limpio con el flujo que se ejecutará.
+5. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
         """
         cfg = types.GenerateContentConfig(
             system_instruction=(
