@@ -61,6 +61,7 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
     "google secops": "Google Security Operations",
     "google security operations": "Google Security Operations",
     "chronicle": "Google Security Operations",
+    "mandiant": "Mandiant",
     "cloud armor": "Cloud Armor",
     "cloud ngfw": "Cloud NGFW",
     "apigee": "Apigee",
@@ -90,7 +91,7 @@ NOMBRES_OFICIALES_EN: dict[str, str] = {
 CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     "Google Cloud": {
         "licenciamiento": "Pay-as-you-go / Committed Use Discounts / Pool o consumo GCP (Compute Engine, Cloud Run, Cloud IAM, Virtual Private Cloud)",
-        "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; internet egress ~$0.08-$0.09/GB after free tier",
+        "precio_publico_o_ref": "Public cloud pricing; 4 vCPU/16 GB VM ref. ~$140/month; dimensionar pool/licencias o consumo variable según uso real",
     },
     "Vertex AI": {
         "licenciamiento": "Pay-as-you-go per prediction hour, batch job hour, pipeline run, or token/API call",
@@ -98,7 +99,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Gemini": {
         "licenciamiento": "Por asiento/pool de licencias o pay-as-you-go por 1M tokens / API",
-        "precio_publico_o_ref": "Public token pricing per 1M tokens via Gemini API or Vertex AI (varies by model tier and context size); también aplicable a pool/asientos según alcance",
+        "precio_publico_o_ref": "Tarifa pública por 1M tokens vía Gemini API / Vertex AI o suscripción/pool según alcance y volumen",
     },
     "Gemini Enterprise": {
         "licenciamiento": "Per-user/month subscription, pool de licencias, or Flexible Savings Plan (1-year / 3-year)",
@@ -136,6 +137,10 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
         "licenciamiento": "Per-GB/day log ingestion (Standard / Enterprise / Enterprise Plus) + SOAR + UEBA",
         "precio_publico_o_ref": "Enterprise quote; market reference ~$1.95-$4.60/GB/year ingested depending on tier and commitment",
     },
+    "Mandiant": {
+        "licenciamiento": "Suscripción / consultoría / respuesta a incidentes / validación de seguridad",
+        "precio_publico_o_ref": "Cotización empresarial según horas, alcance de respuesta/asesoría o suscripción de inteligencia/validación",
+    },
     "Security Command Center": {
         "licenciamiento": "Standard (included) / Enterprise tier per asset/workload/log volume",
         "precio_publico_o_ref": "Standard included; Enterprise tier priced by cloud asset/workload footprint and security modules",
@@ -166,7 +171,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "AWS": {
         "licenciamiento": "Pay-as-you-go / Savings Plans / Reserved Instances (Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, AWS WAF)",
-        "precio_publico_o_ref": "Public AWS pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (m5.xlarge) or ~$60.74/mo (t3.large); S3 Standard ref. ~$0.023/GB/mo ($230/10TB); Lambda $0.20/1M reqs",
+        "precio_publico_o_ref": "Public AWS pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (m5.xlarge) or ~$60.74/mo (t3.large); S3 Standard ref. ~$0.023/GB/mo; Lambda $0.20/1M reqs",
     },
     "Amazon EC2": {
         "licenciamiento": "Pay-as-you-go per hour/second, Savings Plans, or Reserved Instances",
@@ -190,7 +195,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Azure": {
         "licenciamiento": "Pay-as-you-go / Reservations / Azure Hybrid Benefit (Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel)",
-        "precio_publico_o_ref": "Public Azure pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (D4s_v5) or ~$70.08/mo (D2s_v5); Blob Hot ref. ~$0.018/GB/mo ($180/10TB); Functions $0.20/1M reqs",
+        "precio_publico_o_ref": "Public Azure pricing: 4 vCPU/16 GB VM ref. ~$140.16/mo (D4s_v5) or ~$70.08/mo (D2s_v5); Blob Hot ref. ~$0.018/GB/mo; Functions $0.20/1M reqs",
     },
     "Azure Virtual Machines": {
         "licenciamiento": "Pay-as-you-go per hour/second, Azure Reservations, or Hybrid Benefit",
@@ -230,7 +235,7 @@ CATALOGO_MARCAS_Y_PRECIOS: dict[str, dict[str, str]] = {
     },
     "Google Workspace": {
         "licenciamiento": "Suscripción por usuario/mes (Business Starter/Standard/Plus, Enterprise, Gemini)",
-        "precio_publico_o_ref": "Planes públicos por usuario/mes (Business Starter ref. ~$7/usuario/mes; Business Standard ref. ~$14/usuario/mes; migración según volumen)",
+        "precio_publico_o_ref": "Planes públicos por usuario/mes (Business Starter ref. ~$7/usuario/mes; Business Standard ref. ~$14/usuario/mes; soporta combinación por roles)",
     },
     "Microsoft 365": {
         "licenciamiento": "Suscripción por usuario/mes (Business Basic/Standard/Premium, E3/E5, Copilot)",
@@ -325,24 +330,24 @@ class AgenteIAInputItem(BaseModel):
 class ParametrosAnaliticaServidoresAppInput(BaseModel):
     objetivo_analitico: str = "Monitoreo, diagnóstico y predicción sobre servidores y aplicaciones"
     tipo_objetivo: str = "Servidores y Aplicaciones"
-    cantidad_servidores_o_apps: int = 10
+    cantidad_servidores_o_apps: int = 0
     metricas_y_senales: str = "CPU, RAM, disco, latencia, tasa de error, throughput y logs"
     frecuencia_analisis: str = "Casi en tiempo real / cada 1-5 minutos"
 
 
 class ParametrosMLPredictivoInput(BaseModel):
-    horizonte_prediccion: str = "7 a 30 días / ventana operativa"
-    variable_o_evento_objetivo: str = "Demanda, anomalías, saturación, churn o riesgo operativo"
-    granularidad_y_frecuencia: str = "Horaria / diaria con evaluación continua"
-    estrategia_drift_y_reentrenamiento: str = "Detección de drift + reentrenamiento controlado + validación shadow"
-    volumen_predicciones_mes: int = 50000
+    horizonte_prediccion: str = "No aplica"
+    variable_o_evento_objetivo: str = "No aplica"
+    granularidad_y_frecuencia: str = "No aplica"
+    estrategia_drift_y_reentrenamiento: str = "No aplica"
+    volumen_predicciones_mes: int = 0
 
 
 class ParametrosMLOpsInput(BaseModel):
-    casos_uso_ml: str = "Predicción/clasificación, anomalías, series de tiempo y RAG"
-    pipeline_mlops_y_drift: str = "Ingestión, feature store/validación, entrenamiento, despliegue, drift y reentrenamiento"
-    frecuencia_entrenamiento_y_inferencia: str = "Programado o por drift e inferencia continua"
-    volumen_inferencias_mes: int = 50000
+    casos_uso_ml: str = "No aplica"
+    pipeline_mlops_y_drift: str = "No aplica"
+    frecuencia_entrenamiento_y_inferencia: str = "No aplica"
+    volumen_inferencias_mes: int = 0
 
 
 class ParametrosMigracionInput(BaseModel):
@@ -355,13 +360,13 @@ class ParametrosMigracionInput(BaseModel):
 
 
 class ParametrosCiberseguridadInput(BaseModel):
-    endpoints_y_servidores: int = 150
-    cargas_cloud_y_contenedores: int = 25
-    ingesta_logs_gb_dia: float = 60.0
-    retencion_logs_dias: int = 90
-    alcance_pentesting: str = "Web/APIs, cloud/red, SDLC/código y pruebas de intrusión (OWASP / PTES)"
-    equipos_ofensivos_defensivos: str = "Red Team, Blue Team y Purple Team (MITRE ATT&CK / NIST)"
-    frecuencia_pentesting_y_ejercicios: str = "Pentesting semestral · Purple/Red trimestral"
+    endpoints_y_servidores: int = 0
+    cargas_cloud_y_contenedores: int = 0
+    ingesta_logs_gb_dia: float = 0.0
+    retencion_logs_dias: int = 30
+    alcance_pentesting: str = "No aplica"
+    equipos_ofensivos_defensivos: str = "No aplica"
+    frecuencia_pentesting_y_ejercicios: str = "No aplica"
 
 
 class SolicitudConsultoria(BaseModel):
@@ -382,9 +387,9 @@ class SolicitudConsultoria(BaseModel):
     herramientas_seleccionadas: List[str] = Field(default_factory=list)
     inyectar_ciberseguridad: bool = False
     nivel_agente_ia: Optional[str] = (
-        "Nivel 3 - Ecosistema Multi-Conector con Machine Learning Predictivo"
+        "Nivel 1 - Configuración estándar No-Code/Low-Code (ej. Gemini Enterprise)"
     )
-    metodo_conexion: Optional[str] = "VPN IPsec HA On-Premise + Identidad Federada"
+    metodo_conexion: Optional[str] = "100% Cloud / SaaS sin VPN On-Premise"
     forma_conexion_identidad: Optional[str] = ""
     modelos_ia_base: Optional[str] = ""
     modelos_ml_base: Optional[str] = ""
@@ -412,7 +417,7 @@ class SolicitudConsultoria(BaseModel):
     marcas_competencia: List[str] = Field(default_factory=list)
     documento_levantamiento_o_rfp: Optional[str] = ""
     contexto_cliente: str = Field(..., min_length=5)
-    usuarios_estimados: int = 100
+    usuarios_estimados: int = 18
     horizonte_meses: int = 12
     rol_operador: Optional[str] = "tenant_user"
     ml_state: dict[str, Any] = Field(default_factory=dict)
@@ -466,17 +471,16 @@ class PropuestaEjecutivaCompactaJSON(BaseModel):
 
 SYSTEM_PROMPT_COMPTECH = """
 Eres un equipo consultor multidisciplinario en ArquiteCloud.
-Separa claramente tres propósitos:
-- Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, ML predictivo, comparativa y estimación de costos/TCO.
-- Manual de Instalación a Detalle: guía práctica de instalación, configuración, pruebas, operación y rollback, incluyendo requisitos del lado del cliente e información previa para iniciar.
-- TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
+Separa claramente:
+1. Informe de Consultoría: diagnóstico, arquitectura, licenciamiento/pool vs. consumo GCP, detalle de implementación y soporte según la solución, cumplimiento ISO/IEC 27001, ISO 41001 y TOGAF, costos/TCO y recomendaciones completas al final.
+2. Manual de Implementación (aparte y completo): requisitos previos del lado del cliente, guía paso a paso para usuarios sin experiencia y configuraciones granulares para especialistas, plan de capacitación (módulos, contenido y duración) y cronograma sugerido con tiempos, alineado con el diagrama técnico y el diagrama de flujo.
+3. TDR para Licitación: objeto, alcance licitable, requisitos técnicos mínimos, entregables exigidos, SLAs y criterios de aceptación.
 
 Reglas críticas:
 1. Responde ÚNICAMENTE con un objeto JSON válido con las claves en el nivel superior (nunca envuelto en "informe_consultoria" ni "cliente").
 2. Todos los campos de texto requeridos deben ser strings planos (nunca dicts ni listas), sin notación LaTeX, sin virgulillas (~) ni caracteres de escape como \\$.
-3. Usa siempre los nombres oficiales en inglés para servicios de Google (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, Cloud Functions, Dataflow, BigQuery, Cloud Storage, Cloud SQL, Cloud Spanner, Cloud IAM, Virtual Private Cloud, Google Security Operations, Cloud Armor, Cloud NGFW, Apigee, Chrome Enterprise Premium, Dialogflow CX, Dialogflow ES), AWS y Azure.
-4. Distingue entre Licencias / Pool (asientos, planes o pool de licencias) y Consumo GCP (consumo variable pay-as-you-go en GCP). Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos, respetando si el consumo cloud está excluido o acotado.
-5. Usa estándares y marcos reconocidos con su nombre exacto: "ISO/IEC 27001" para gestión de seguridad de la información, "ISO 41001" para gestión de instalaciones y soporte (Facility Management) cuando aplique, y "TOGAF" para arquitectura empresarial. No inventes normas inexistentes como "ISO 4700" ni escribas "TOAF".
+3. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares "ISO/IEC 27001", "ISO 41001" y "TOGAF".
+4. Respeta estrictamente el alcance: si el caso es de renovación de licencias sin migración ni clústeres de servidores, no inventes pasos de migración cruzada ni métricas de servidores/CPU/RAM. Si incluye ML predictivo y motor, detalla variable objetivo, horizonte, frecuencia/drift, volumen y motor.
 """
 
 
@@ -716,25 +720,22 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
         if fallback_type == "flujo":
             txt = (
                 "flowchart LR\n"
-                '  EP["Endpoints y Servidores"]:::azul --> CS["CrowdStrike Falcon Sensor"]:::ambar\n'
-                '  CS --> DET["Deteccion y Telemetria"]:::indigos\n'
-                '  DET --> RESP["Contencion y Respuesta"]:::coral\n'
-                '  RESP --> AUD["Auditoria y Politicas"]:::verde'
+                '  A["1. Diagnostico y Alcance"]:::azul --> B["2. Licencias y Configuracion"]:::ambar\n'
+                '  B --> C["3. Pruebas y Revision HITL"]:::indigos\n'
+                '  C --> D["4. Capacitacion y Entrega"]:::verde'
             )
         else:
             txt = (
                 "flowchart TD\n"
-                '  subgraph Entorno_Cliente["Entorno del Cliente"]\n'
-                '    EP["Endpoints y Servidores"]:::azul\n'
-                '    CLD["Cargas Cloud"]:::azul\n'
+                '  subgraph Cliente["Entorno del Cliente"]\n'
+                '    USR["Equipos y Usuarios"]:::azul\n'
                 '  end\n'
-                '  subgraph Seguridad["Capa de Ciberseguridad"]\n'
-                '    CS["CrowdStrike Falcon"]:::ambar\n'
-                '    CON["Consola y Politicas"]:::verde\n'
+                '  subgraph Solucion["Solucion Configurada"]\n'
+                '    LIC["Licencias / Pool y Servicios"]:::ambar\n'
+                '    SEG["Controles ISO 27001 / TOGAF"]:::verde\n'
                 '  end\n'
-                '  EP -->|"Telemetria"| CS\n'
-                '  CLD -->|"Proteccion"| CS\n'
-                '  CS -->|"Alertas y Respuesta"| CON'
+                '  USR -->|"Operacion"| LIC\n'
+                '  LIC -->|"Gobierno y Seguridad"| SEG'
             )
     else:
         lineas_out: list[str] = []
@@ -748,11 +749,12 @@ def _limpiar_mermaid(raw_code: str, fallback_type: str = "arquitectura") -> str:
             if s_ln.startswith("subgraph "):
                 m_sub = re.match(r'^subgraph\s+([A-Za-z0-9_]+)(?:\s*\[([^\]]*)\])?$', s_ln)
                 if m_sub:
-                    sub_id = m_sub.group(1)
+                    sub_id = re.sub(r"[^A-Za-z0-9_]", "_", m_sub.group(1))
                     sub_lbl = _sanear_etiqueta_mermaid(m_sub.group(2) or sub_id)
                     lineas_out.append(f'  subgraph {sub_id}["{sub_lbl}"]')
                 else:
-                    lineas_out.append(f"  {_sanear_etiqueta_mermaid(s_ln)}")
+                    sub_limpio = re.sub(r"[^A-Za-z0-9_]", "_", s_ln.replace("subgraph", "").strip()) or "Bloque"
+                    lineas_out.append(f'  subgraph {sub_limpio}["{_sanear_etiqueta_mermaid(s_ln)}"]')
                 continue
 
             s_ln = re.sub(
@@ -851,8 +853,6 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
         nube = "AWS"
     elif "azure" in ctx_low or "azure" in paso2_str:
         nube = "Azure"
-    elif "google cloud" in ctx_low or "gcp" in ctx_low or "vertex" in ctx_low or "gemini" in ctx_low:
-        nube = "Google Cloud"
     else:
         nube = "Google Cloud"
 
@@ -861,35 +861,44 @@ def _resumir_herramientas_y_nube(req: SolicitudConsultoria) -> tuple[str, str]:
     return nube, resumen_h
 
 
-def _es_caso_crowdstrike(texto_referencia: str) -> bool:
-    low = (texto_referencia or "").lower()
-    return "crowdstrike" in low or "falcon" in low
+def _es_renovacion_sin_migracion(req: SolicitudConsultoria) -> bool:
+    mig = req.parametros_migracion or ParametrosMigracionInput()
+    ctx_low = (req.contexto_cliente or "").lower()
+    paso2_str = json.dumps(req.parametros_paso2 or {}, ensure_ascii=False).lower()
+    tiene_mig_infra = bool(
+        (mig.origen_infraestructura and "no aplica" not in mig.origen_infraestructura.lower())
+        or (mig.destino_nube and "no aplica" not in mig.destino_nube.lower())
+        or (mig.cantidad_vms_o_nodos and mig.cantidad_vms_o_nodos > 0)
+    )
+    es_renov = ("renovacion" in ctx_low or "renovación" in ctx_low or "renovacion" in paso2_str)
+    sin_mig_correo = ("sin migracion" in ctx_low or "sin migración" in ctx_low or "sin migracion" in paso2_str)
+    return (es_renov or sin_mig_correo) and not tiene_mig_infra
 
 
 def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
+    mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
+    ml_p = req.parametros_mlops or ParametrosMLOpsInput()
+    if (mlp.volumen_predicciones_mes and mlp.volumen_predicciones_mes > 0) or (
+        ml_p.volumen_inferencias_mes and ml_p.volumen_inferencias_mes > 0
+    ):
+        return True
     if req.agentes_ia:
         return True
     for cfg in (req.configuracion_por_modulo or []):
         if (cfg.modelos_ia_y_ml or "").strip() or (cfg.lenguajes_frameworks_y_mlops or "").strip():
             return True
     campos = [
-        req.modelos_ia_base or "",
         req.modelos_ml_base or "",
         req.lenguajes_frameworks_base or "",
         req.modelos_y_stack_preferidos or "",
         req.acoplamientos_voz_y_canales or "",
-        req.contexto_cliente or "",
-        req.documento_levantamiento_o_rfp or "",
     ]
     blob = " ".join(campos).lower()
-    if "no aplica" in blob and not any(k in blob for k in ("vertex", "gemini", "langgraph", "crewai", "mcp", "mlops", "predictivo")):
+    if "no aplica" in blob and not any(k in blob for k in ("vertex", "langgraph", "crewai", "mcp", "mlops", "predictivo", "dialogflow", "vapi")):
         return False
     return any(
         k in blob
-        for k in (
-            "langgraph", "crewai", "mcp", "model context protocol", "vertex ai", "gemini",
-            "mlops", "predictivo", "agente", "agéntico", "agentico", "voz", "dialogflow", "vapi",
-        )
+        for k in ("langgraph", "crewai", "mcp", "vertex ai", "mlops", "predictivo", "dialogflow", "vapi")
     )
 
 
@@ -904,52 +913,32 @@ def _construir_prompts_desde_informe(
     modulo_limpio = _sanear_etiqueta_mermaid(req.modulo_principal or "Consultoría")
     base_resumen = _sanear_etiqueta_mermaid((resumen or arq_txt or titulo)[:180])
     base_ciber = _sanear_etiqueta_mermaid((ciber_txt or "")[:120])
-    cs_p = req.parametros_ciberseguridad or ParametrosCiberseguridadInput()
+    es_renov = _es_renovacion_sin_migracion(req)
 
-    contexto_total = f"{titulo} {resumen} {arq_txt} {ciber_txt} {herr_txt} {req.contexto_cliente or ''}"
-    pide_agentes = _solicita_ia_o_ml_explicito(req)
-
-    if _es_caso_crowdstrike(contexto_total) and not pide_agentes:
-        alcance_cs = (
-            f"{cs_p.endpoints_y_servidores} endpoints y servidores, "
-            f"{cs_p.cargas_cloud_y_contenedores} cargas cloud, "
-            f"{cs_p.ingesta_logs_gb_dia} GB/día de telemetría"
-        )
+    if es_renov:
         prompt_arq = (
-            f"Diagrama de arquitectura de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-            f"centrado estrictamente en CrowdStrike Falcon para el informe '{_sanear_etiqueta_mermaid(titulo)}'. "
-            f"Muestra en español: 1) Activos protegidos ({alcance_cs}), 2) Sensor y agente CrowdStrike Falcon "
-            f"(EDR/XDR, prevención de ransomware y protección de cargas cloud), 3) Telemetría segura y motor de detección/respuesta "
-            f"en la nube Falcon, 4) Consola de gestión, políticas y respuesta. "
-            f"No incluyas bloques de LangGraph, CrewAI, MCP ni bases de datos no solicitadas. "
-            f"Resumen del informe: {base_resumen}. {('Controles: ' + base_ciber + '.') if base_ciber else ''}"
+            f"Diagrama de arquitectura en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
+            f"de {req.cliente_nombre}. Muestra exclusivamente el alcance configurado ({herr_txt}, {req.usuarios_estimados} usuarios/licencias), "
+            f"organización por equipos/roles, políticas de seguridad y asistencia acotada sin inventar migraciones de servidores ni bases de datos no solicitadas. "
+            f"Resumen: {base_resumen}."
         )
         prompt_flujo = (
-            f"Diagrama de flujo operativo de ciberseguridad en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
-            f"basado en el informe de CrowdStrike Falcon ({alcance_cs}). "
-            f"Muestra pasos numerados en español: 1) Captura de eventos y telemetría desde endpoints, servidores y cargas cloud, "
-            f"2) Análisis conductual y detección en CrowdStrike Falcon, 3) Contención y respuesta ante amenazas, "
-            f"4) Auditoría, alertas y mejora continua de políticas. Todo el texto en español claro."
+            f"Diagrama de flujo operativo en español sobre fondo blanco (#FFFFFF) para '{_sanear_etiqueta_mermaid(titulo)}' "
+            f"({herr_txt}). Muestra en español: 1) Validación de licencias/pool y equipos, 2) Configuración de permisos y políticas, "
+            f"3) Ejecución de flujos/asistencia con revisión humana (HITL), 4) Capacitación, control de costos y seguimiento."
         )
         return prompt_arq, prompt_flujo
 
-    extras_nube_ia = ""
-    if pide_agentes or any(k in contexto_total.lower() for k in ("vertex", "gemini", "cloud run", "bigquery", "dataflow", "ec2", "azure")):
-        extras_nube_ia = (
-            " Usa nombres oficiales en inglés sin prefijos redundantes cuando apliquen: "
-            "Cloud Run, Cloud Functions, Dataflow, Cloud IAM, Virtual Private Cloud, Cloud Storage, Cloud SQL, Vertex AI, Gemini."
-        )
-
     prompt_arq = (
-        f"Diagrama de arquitectura técnica en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+        f"Diagrama de arquitectura técnica en español sobre fondo blanco (#FFFFFF), "
         f"alineado estrictamente al informe '{_sanear_etiqueta_mermaid(titulo)}' y al alcance '{modulo_limpio}'. "
-        f"Componentes del caso: {herr_txt}. Plataforma: {nube}.{extras_nube_ia} "
+        f"Componentes del caso: {herr_txt}. Plataforma: {nube}. "
         f"Resumen: {base_resumen}. {('Seguridad: ' + base_ciber + '. ') if base_ciber else ''}"
         f"Todas las etiquetas descriptivas y flechas en español claro."
     )
 
     prompt_flujo = (
-        f"Diagrama de flujo operativo en español para Google Nano Banana sobre fondo blanco (#FFFFFF), "
+        f"Diagrama de flujo operativo en español sobre fondo blanco (#FFFFFF), "
         f"basado en el informe '{_sanear_etiqueta_mermaid(titulo)}' y los componentes: {herr_txt}. "
         f"Muestra en español el flujo real de entrada de datos/eventos, procesamiento, controles de seguridad/validación "
         f"y salida/operación del alcance '{modulo_limpio}'."
@@ -1026,8 +1015,115 @@ def _info_marca_catalogo(nombre_marca: str) -> dict[str, str]:
     }
 
 
+def construir_capacitacion_y_cronograma(req: SolicitudConsultoria) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Construye plan de capacitación (contenido y tiempo por módulo) y cronograma sugerido con tiempos."""
+    seleccionadas = _herramientas_explicitas_usuario(req)
+    herr_str = ", ".join(seleccionadas) if seleccionadas else "Solución configurada"
+    es_renov = _es_renovacion_sin_migracion(req)
+    es_mig = "migr" in (req.modalidad_proyecto or "").lower() and not es_renov
+
+    capacitacion = [
+        {
+            "modulo": "Módulo 1 · Uso Diario y Buenas Prácticas por Equipo",
+            "duracion": "1.5 horas (sesión práctica)",
+            "contenido": (
+                f"Operación cotidiana sobre {herr_str}, organización por áreas/roles, "
+                "uso responsable con revisión humana (HITL) y control de consumo/presupuesto."
+            ),
+        },
+        {
+            "modulo": "Módulo 2 · Seguridad, Privacidad y Cumplimiento (ISO/IEC 27001)",
+            "duracion": "1 hora",
+            "contenido": (
+                "Manejo seguro de información, autenticación, permisos/roles, prevención de fugas "
+                "y lineamientos de gobernanza (ISO/IEC 27001, ISO 41001 y TOGAF)."
+            ),
+        },
+        {
+            "modulo": "Módulo 3 · Administración, Seguimiento y Contingencia",
+            "duracion": "1.5 horas (taller técnico/operativo)",
+            "contenido": (
+                "Administración de licencias/pool, revisión de uso y costos, atención de incidencias "
+                "y procedimientos de reversión o escalamiento."
+            ),
+        },
+    ]
+
+    if es_renov:
+        cronograma = [
+            {
+                "fase": "Fase 1 · Validación de Licencias, Pool y Roles",
+                "duracion": "Días 1–2",
+                "actividades": f"Confirmar {req.usuarios_estimados} licencias/asientos, asignación por equipo, permisos y requisitos previos.",
+                "entregable": "Matriz de licencias y asignaciones aprobada.",
+            },
+            {
+                "fase": "Fase 2 · Configuración, Flujos Económicos y Piloto HITL",
+                "duracion": "Días 3–5",
+                "actividades": f"Configurar políticas, flujos de bajo costo en {herr_str} y pruebas con revisión humana por equipo.",
+                "entregable": "Entorno configurado y pruebas piloto validadas.",
+            },
+            {
+                "fase": "Fase 3 · Capacitación, Despliegue y Cierre",
+                "duracion": "Días 6–8",
+                "actividades": "Impartir módulos de capacitación (4 horas totales), activar operación regular y verificar costos.",
+                "entregable": "Equipos capacitados, acta de entrega y seguimiento activo.",
+            },
+        ]
+    elif es_mig:
+        cronograma = [
+            {
+                "fase": "Fase 1 · Levantamiento, Arquitectura y Diseño",
+                "duracion": "Semanas 1–2",
+                "actividades": f"Relevar inventario, licencias/pool y consumo en {herr_str}; definir arquitectura y plan de corte.",
+                "entregable": "Documento de arquitectura, licenciamiento y plan de migración.",
+            },
+            {
+                "fase": "Fase 2 · Implementación Base y Piloto",
+                "duracion": "Semanas 3–4",
+                "actividades": "Configurar entorno, controles de seguridad, migración piloto y pruebas funcionales/HITL.",
+                "entregable": "Piloto validado y checklist de seguridad/reversión.",
+            },
+            {
+                "fase": "Fase 3 · Corte Controlado y Capacitación",
+                "duracion": "Semanas 5–6",
+                "actividades": "Ejecutar oleadas de corte, capacitar usuarios y administradores y estabilizar operación.",
+                "entregable": "Producción operativa y módulos de capacitación completados.",
+            },
+            {
+                "fase": "Fase 4 · Soporte Operativo y Optimización",
+                "duracion": "Mes 2 en adelante",
+                "actividades": "Monitoreo, optimización de costos/consumo, soporte y mejora continua.",
+                "entregable": "Reportes de operación y transferencia consolidada.",
+            },
+        ]
+    else:
+        cronograma = [
+            {
+                "fase": "Fase 1 · Diagnóstico, Alcance y Diseño",
+                "duracion": "Semana 1",
+                "actividades": f"Validar alcance, licencias/pool vs. consumo, arquitectura y requisitos previos sobre {herr_str}.",
+                "entregable": "Diseño aprobado y alcance validado.",
+            },
+            {
+                "fase": "Fase 2 · Implementación y Pruebas",
+                "duracion": "Semanas 2–3",
+                "actividades": "Implementar componentes, controles de seguridad, flujos/motor y pruebas integrales.",
+                "entregable": "Solución implementada y pruebas aprobadas.",
+            },
+            {
+                "fase": "Fase 3 · Capacitación, Puesta en Marcha y Soporte",
+                "duracion": "Semana 4 y seguimiento",
+                "actividades": "Ejecutar capacitación por módulos, habilitar operación y dar soporte según acuerdo.",
+                "entregable": "Entrega formal, capacitación y soporte activo.",
+            },
+        ]
+
+    return capacitacion, cronograma
+
+
 def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
-    """Construye el Manual de Instalación a Detalle (con requisitos del cliente e información previa) y el TDR de Licitación."""
+    """Construye el Manual de Implementación (aparte y completo) y el TDR de Licitación."""
     mig = req.parametros_migracion or ParametrosMigracionInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ana = req.parametros_analitica_servidores_app or ParametrosAnaliticaServidoresAppInput()
@@ -1039,159 +1135,98 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
     )
     seleccionadas = _herramientas_explicitas_usuario(req)
     herr_str = ", ".join(seleccionadas) if seleccionadas else "Alcance configurado"
-    es_cs = _es_caso_crowdstrike(f"{herr_str} {req.contexto_cliente or ''}") and not _solicita_ia_o_ml_explicito(req)
+    es_renov = _es_renovacion_sin_migracion(req)
     incluye_ml = _solicita_ia_o_ml_explicito(req)
+    capacitacion, cronograma = construir_capacitacion_y_cronograma(req)
 
-    if es_cs:
-        requisitos_cliente: list[str] = [
-            f"Accesos y permisos: cuentas administrativas y roles necesarios en {herr_str} (y directorio/identidad si aplica), más un responsable técnico asignado por {req.cliente_nombre}.",
-            "Red, proxy y conectividad: dominios/puertos HTTPS salientes hacia la consola/nube de protección, reglas de firewall y política de identidad/acceso aprobada.",
-            f"Inventario y exclusiones: relación de {cs_p.endpoints_y_servidores} endpoints/servidores, {cs_p.cargas_cloud_y_contenedores} cargas cloud, {cs_p.ingesta_logs_gb_dia} GB/día de telemetría ({cs_p.retencion_logs_dias} días de retención), aplicaciones críticas a excluir o validar y ventanas de despliegue.",
-            "Credenciales y criterios de aceptación: entrega segura de instaladores/tokens y definición de hosts piloto, protocolos de escalamiento y criterios de aceptación operativa bajo ISO/IEC 27001.",
-        ]
+    requisitos_cliente: list[str] = [
+        f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico/operativo por {req.cliente_nombre}.",
+        "Identidad, red y seguridad: confirmación de políticas de acceso/MFA, dominios/DNS o endpoints necesarios y canal seguro para credenciales (sin enviar secretos por texto plano).",
+        f"Licencias/pool y consumo: confirmación de asientos, planes o pool de licencias, detalle de {req.usuarios_estimados} usuarios estimados y topes/límites de consumo.",
+        "Validación humana y criterios de aceptación: definición de usuarios piloto, puntos de revisión humana (HITL) donde aplique y criterios de aceptación de entrega.",
+    ]
+
+    pasos_sin_experiencia = [
+        "1. Reúne los datos básicos antes de empezar: ten a mano la lista de usuarios/equipos, el tipo de licencia o pool y el nombre de la persona que aprobará las pruebas.",
+        "2. Confirma el acceso inicial: verifica que la cuenta administradora pueda entrar sin bloqueos y que los usuarios de prueba tengan su correo o acceso activo.",
+        "3. Prueba primero con un grupo pequeño: usa un equipo o caso piloto antes de activar todo para todos, revisando que los resultados sean correctos.",
+        "4. Completa la capacitación y pide apoyo si hay dudas: sigue las sesiones prácticas por módulo y anota cualquier ajuste antes de pasar a uso diario.",
+    ]
+
+    pasos_especialista = [
+        f"1. Gobernanza, RBAC y políticas: configurar unidades organizacionales/roles, políticas de acceso, MFA y controles alineados con ISO/IEC 27001 y TOGAF sobre {herr_str}.",
+        "2. Parametrización de licencias/pool, flujos y motor: provisionar/renovar licencias o pool, configurar conectores/APIs/flujos y, si aplica, ajustar parámetros del motor y ML (drift, umbrales y cuotas).",
+        "3. Pruebas técnicas, seguridad y HITL: validar latencia, permisos, manejo de errores, controles de consumo y puntos de revisión humana antes del paso a producción.",
+        "4. Corte/activación, telemetría y rollback: ejecutar la activación controlada, verificar bitácoras y métricas y mantener procedimiento de reversión o ajuste documentado.",
+    ]
+
+    if es_renov:
         pasos_instalacion = [
-            "1. Preparación de consola, políticas y exclusiones: configurar roles RBAC, políticas de prevención/detección y exclusiones de aplicaciones críticas o entornos sensibles antes de instalar agentes.",
-            f"2. Despliegue piloto de sensores y protección: instalar los sensores/agentes en un grupo piloto de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.cargas_cloud_y_contenedores} cargas cloud mediante despliegue centralizado.",
-            "3. Pruebas de detección, contención y telemetría: verificar reporte en consola, envío de telemetría/logs, alertas y comportamiento de contención sin afectar la operación.",
-            "4. Masificación controlada y reversión: extender el despliegue por oleadas a toda la flota y mantener procedimiento documentado de desinstalación/reversión y ajuste de políticas.",
+            "1. Revisión de licencias actuales y padrón: verificar cantidades por plan/edición, vigencia, licencias/pool y distribución por equipo sin realizar migración de buzones entre suites.",
+            f"2. Renovación y ajuste de políticas: confirmar la renovación de {req.usuarios_estimados} licencias, ajustar roles/permisos y configurar las automatizaciones económicas por equipo sobre {herr_str}.",
+            "3. Pruebas con revisión humana (HITL): validar casos reales por equipo (técnico, legal y comunicación) verificando calidad, precisión y bajo consumo.",
+            "4. Capacitación y cierre: realizar los módulos de capacitación, confirmar el seguimiento de costos/consumo y entregar la documentación operativa.",
         ]
         recomendacion_instalacion = (
-            "Iniciar con un grupo piloto representativo de endpoints, servidores y cargas cloud con exclusiones validadas "
-            "antes de masificar a toda la operación."
+            "Al tratarse de renovación con automatización económica y sin migración de plataforma, prioriza la validación "
+            "de licencias/pool, pruebas por equipo con revisión humana (HITL) y control estricto de costos."
         )
-        tdr_licitacion = {
-            "objeto_y_alcance": (
-                f"Contratar el suministro, configuración y puesta en marcha de {herr_str} para {req.cliente_nombre} "
-                f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
-                f"cubriendo {cs_p.endpoints_y_servidores} endpoints/servidores, {cs_p.cargas_cloud_y_contenedores} cargas cloud "
-                f"y {cs_p.ingesta_logs_gb_dia} GB/día de telemetría."
-            ),
-            "requisitos_tecnicos_minimos": (
-                f"Soporte sobre {herr_str}, despliegue centralizado, políticas de prevención y respuesta, telemetría/logs "
-                f"({cs_p.retencion_logs_dias} días de retención), alineación con ISO/IEC 27001 y compatibilidad con el entorno del cliente."
-            ),
-            "entregables_exigidos": [
-                "Documento de arquitectura y diseño de políticas aprobado.",
-                "Solución instalada y configurada conforme al Manual de Instalación.",
-                "Evidencias de pruebas piloto, telemetría, detección/contención y verificación operativa.",
-                "Manual operativo, configuración de políticas/exclusiones y transferencia técnica al equipo del cliente.",
-            ],
-            "slas_y_criterios_aceptacion": (
-                "Disponibilidad de consola/servicios y tiempos de respuesta acordados según severidad, registro de incidencias y "
-                "aceptación formal tras superar las pruebas de operación acordadas con el cliente."
-            ),
-        }
-    else:
-        vol_txt = f", {mlp.volumen_predicciones_mes} predicciones/mes" if incluye_ml else ""
-        requisitos_cliente = [
-            f"Accesos y permisos: cuentas administrativas o de servicio con roles necesarios en {herr_str} y designación de un responsable técnico del cliente.",
-            "Red y conectividad: dominios/DNS, endpoints/APIs o webhooks accesibles, reglas de firewall/puertos y método de conexión o federación de identidad aprobado.",
-            f"Licencias/pool y consumo GCP: confirmación de asientos, planes o pool de licencias, detalle de {req.usuarios_estimados} usuarios estimados{vol_txt} y límites o topes de consumo GCP.",
-            "Credenciales y entrega segura: canal cifrado/gestor de secretos para credenciales o tokens (sin enviar secretos por texto plano) y definición de usuarios de prueba y criterios de aceptación.",
+    elif modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
+        pasos_instalacion = [
+            "1. Verificación de padrón, planes y pool: validar usuarios, asientos, planes/tiers, pool de licencias y datos de facturación/titularidad.",
+            "2. Alta, renovación o asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias o pool a cuentas y configurar roles iniciales.",
+            "3. Verificación de acceso y entrega: comprobar inicio de sesión, permisos y disponibilidad de licencias asignadas y emitir acta de entrega.",
+            "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos/pool utilizados y procedimiento de ampliación o baja.",
         ]
+        recomendacion_instalacion = (
+            "Validar cantidades finales, planes/pool y modalidad de suscripción antes de activar o renovar licencias."
+        )
+    elif mig.origen_infraestructura or mig.destino_nube or mig.migracion_correo_licencias:
+        origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or "Entorno origen"
+        destino = _normalizar_nombre_herramienta(mig.destino_nube) or "Nube destino"
+        pasos_instalacion = [
+            f"1. Inventario y pre-chequeo ({origen} → {destino}): registrar VMs/nodos, buzones/licencias, dependencias, bases de datos y ventanas de mantenimiento.",
+            f"2. Configuración base en {destino} ({mig.tipo_migracion}): preparar red, identidad/IAM, controles de seguridad y componentes ({herr_str}).",
+            "3. Pruebas piloto, sincronización y cutover: ejecutar pruebas en lote piloto, validar seguridad/flujos y realizar el corte controlado con plan de reversión.",
+            "4. Capacitación, estabilización y soporte: capacitar a los equipos, monitorear operación/consumo y activar el esquema de soporte.",
+        ]
+        recomendacion_instalacion = (
+            f"Ejecutar una prueba piloto en {origen} → {destino} antes del corte general, manteniendo plan de reversión documentado."
+        )
+    else:
+        pasos_instalacion = [
+            f"1. Preparación de entorno, licencias/pool y controles: configurar accesos, permisos, licencias/pool y controles base sobre {herr_str}.",
+            "2. Implementación de flujos, motor y/o seguridad: desplegar la configuración solicitada (y motor/ML o ciberseguridad si aplican).",
+            "3. Pruebas integrales y revisión humana: probar escenarios reales, validar controles y verificar límites de consumo.",
+            "4. Capacitación, operación y soporte: ejecutar el plan de capacitación, pasar a operación y dar seguimiento con soporte.",
+        ]
+        recomendacion_instalacion = (
+            f"Validar primero en entorno piloto o grupo acotado sobre {herr_str} antes de extender a toda la organización."
+        )
 
-        if tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github") or tipo_gl == "implementacion_gitlab":
-            requisitos_cliente.append(
-                "Repositorios y CI/CD: listado de repositorios, ramas protegidas, variables/secretos, runners y políticas de seguridad/AppSec"
-                + (" habilitadas." if con_ciber_gl else " (sin ciberseguridad adicional solicitada).")
-            )
-        elif mig.origen_infraestructura or mig.destino_nube or mig.migracion_correo_licencias:
-            requisitos_cliente.append(
-                f"Datos de migración: inventario de VMs/nodos ({mig.cantidad_vms_o_nodos}), buzones/licencias ({mig.cantidad_buzones_o_licencias}), registros DNS y plan de ventana de corte."
-            )
-
-        if modo == "solo_licencias" or tipo_gl == "adquisicion_licencias":
-            pasos_instalacion = [
-                "1. Verificación de padrón, planes y pool: validar usuarios, asientos, planes/tiers (ej. Business Starter / Business Standard), pool de licencias y datos de facturación/titularidad.",
-                "2. Alta, renovación o asignación de licencias: provisionar suscripciones/planes elegidos, asignar licencias o pool a cuentas y configurar roles iniciales.",
-                "3. Verificación de acceso y entrega: comprobar inicio de sesión, permisos y disponibilidad de licencias asignadas y emitir acta de entrega.",
-                "4. Control operativo y renovaciones: registrar fechas de vigencia, asientos/pool utilizados y procedimiento de ampliación o baja.",
-            ]
-            recomendacion_instalacion = (
-                "Validar cantidades finales, planes/pool y modalidad de suscripción antes de activar o renovar licencias, "
-                "manteniendo estrictamente lo solicitado."
-            )
-        elif tipo_gl in ("migracion_github_a_gitlab", "migracion_gitlab_a_github"):
-            origen_repo = "GitHub" if tipo_gl == "migracion_github_a_gitlab" else "GitLab"
-            destino_repo = "GitLab" if tipo_gl == "migracion_github_a_gitlab" else "GitHub"
-            pasos_instalacion = [
-                f"1. Auditoría de origen ({origen_repo}): relevar repositorios, ramas protegidas, pipelines, variables, runners/webhooks y permisos.",
-                f"2. Instalación y configuración en {destino_repo}: crear grupos/organizaciones, configurar SSO/identidad, runners y"
-                + (" controles SAST/SCA/secretos." if con_ciber_gl else " configuración base sin seguridad adicional."),
-                f"3. Migración piloto, pruebas y cutover: migrar repositorios e historial, adaptar pipelines, validar builds/permisos en lote piloto y ejecutar sincronización final y corte.",
-                "4. Estabilización y rollback: verificar operación en producción, revocar accesos obsoletos y mantener respaldo/plan de reversión.",
-            ]
-            recomendacion_instalacion = (
-                f"Ejecutar la migración de {origen_repo} a {destino_repo} por oleadas (piloto primero y producción después) "
-                "con congelamiento de cambios durante el corte final."
-            )
-        elif tipo_gl == "implementacion_gitlab":
-            pasos_instalacion = [
-                "1. Preparación de entorno y topología: definir grupos, proyectos, identidad/SSO, cuotas y políticas de ramas en GitLab.",
-                "2. Instalación de runners y pipelines: desplegar runners, configurar plantillas de CI/CD y entornos de build/test/despliegue"
-                + (" con escaneos de seguridad/AppSec." if con_ciber_gl else " sin ciberseguridad adicional."),
-                "3. Pruebas funcionales y de permisos: ejecutar pipelines de prueba, validar roles de equipo y verificar despliegues.",
-                "4. Operación y respaldo: documentar operación de runners, respaldo de configuración y soporte.",
-            ]
-            recomendacion_instalacion = (
-                "Estandarizar plantillas de CI/CD y control de accesos desde el inicio para facilitar el mantenimiento."
-            )
-        elif mig.migracion_correo_licencias and "no aplica" not in mig.migracion_correo_licencias.lower():
-            pasos_instalacion = [
-                f"1. Auditoría de origen ({mig.migracion_correo_licencias}): relevar buzones, alias, grupos, archivos, permisos y licencias activas.",
-                "2. Configuración de destino y DNS: registrar dominios, configurar MX/SPF/DKIM/DMARC, identidad y coexistencia.",
-                "3. Migración por oleadas, pruebas y cutover: migrar lotes de datos, validar correo/archivos en piloto, correr sincronización incremental (delta) y conmutar MX/licencias.",
-                "4. Cierre y contingencia: comprobar flujo en producción, reasignar licencias y mantener plan de reversión de DNS/enrutamiento.",
-            ]
-            recomendacion_instalacion = (
-                f"Realizar {mig.migracion_correo_licencias} por oleadas con coexistencia y sincronización delta para minimizar el impacto a los usuarios."
-            )
-        elif mig.origen_infraestructura or mig.destino_nube:
-            origen = _normalizar_nombre_herramienta(mig.origen_infraestructura) or "Entorno origen"
-            destino = _normalizar_nombre_herramienta(mig.destino_nube) or "Nube destino"
-            pasos_instalacion = [
-                f"1. Inventario y pre-chequeo ({origen} → {destino}): registrar VMs/nodos, dependencias de red, bases de datos, IOPS y ventanas de mantenimiento.",
-                f"2. Instalación base en {destino} ({mig.tipo_migracion}): configurar red, IAM/seguridad, servicios ({herr_str}) y conectores de telemetría.",
-                "3. Replicación, pruebas y cutover: replicar cargas, validar métricas de servidores/aplicaciones y pruebas funcionales antes del corte productivo.",
-                "4. Operación, respaldo y rollback: monitorear estabilidad post-corte, verificar respaldos/DRP y conservar punto de reversión.",
-            ]
-            recomendacion_instalacion = (
-                f"Probar primero con cargas no críticas en una ola piloto ({origen} → {destino}) para validar replicación, corte, telemetría y rollback."
-            )
-        else:
-            pasos_instalacion = [
-                f"1. Preparación de entorno, licencias/pool y telemetría: configurar accesos, permisos, licencias/pool y señales/métricas de {ana.tipo_objetivo} ({ana.metricas_y_senales}).",
-                f"2. Instalación y configuración de servicios: desplegar conectores, flujos y componentes ({herr_str}).",
-                "3. Pruebas integrales y validación: probar flujos, controles de acceso/seguridad y reglas de validación ante desvíos o casos sensibles.",
-                "4. Operación, monitoreo y rollback: vigilar latencia, disponibilidad, consumo GCP/licencias y estabilidad, con procedimiento de reversión de versiones.",
-            ]
-            recomendacion_instalacion = (
-                f"Desplegar primero en entorno controlado/piloto sobre {ana.tipo_objetivo}, validando funcionamiento, consumo y controles antes de ampliar a toda la operación."
-            )
-
-        tdr_licitacion = {
-            "objeto_y_alcance": (
-                f"Contratar la provisión, renovación y/o puesta en marcha para {req.cliente_nombre} "
-                f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
-                f"cubriendo {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}), {req.usuarios_estimados} usuarios/asientos "
-                f"y el stack solicitado ({herr_str})."
-            ),
-            "requisitos_tecnicos_minimos": (
-                f"Soporte sobre {herr_str}, separación clara entre licencias/pool y consumo GCP, integración con {ana.metricas_y_senales}"
-                + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes" if incluye_ml else "")
-                + ", controles de acceso/seguridad alineados con ISO/IEC 27001 y compatibilidad con el entorno del cliente."
-            ),
-            "entregables_exigidos": [
-                "Documento de arquitectura, licenciamiento/pool y diseño técnico aprobado.",
-                "Solución/licencias configuradas y operativas conforme al Manual de Instalación.",
-                "Evidencias de pruebas funcionales, de integración, control de consumo y validación de seguridad.",
-                "Manual operativo, documentación de configuración y transferencia técnica al equipo del cliente.",
-            ],
-            "slas_y_criterios_aceptacion": (
-                "Disponibilidad y tiempos de respuesta acordados según criticidad, registro de incidencias y "
-                "aceptación formal tras superar las pruebas pactadas con el cliente."
-            ),
-        }
+    tdr_licitacion = {
+        "objeto_y_alcance": (
+            f"Contratar la provisión/renovación, implementación, capacitación y soporte para {req.cliente_nombre} "
+            f"bajo modalidad {req.modalidad_proyecto or 'Greenfield (1.0x)'} y horizonte de {req.horizonte_meses} meses, "
+            f"cubriendo {req.usuarios_estimados} usuarios/asientos y el alcance solicitado ({herr_str})."
+        ),
+        "requisitos_tecnicos_minimos": (
+            f"Soporte sobre {herr_str}, separación clara entre licencias/pool y consumo variable"
+            + (f", capacidad para {mlp.volumen_predicciones_mes} predicciones/mes y {ana.cantidad_servidores_o_apps} {ana.tipo_objetivo}" if incluye_ml else "")
+            + (f", cobertura de {cs_p.endpoints_y_servidores} endpoints/servidores y {cs_p.ingesta_logs_gb_dia} GB/día de logs" if cs_p.endpoints_y_servidores or cs_p.ingesta_logs_gb_dia else "")
+            + ", alineación con ISO/IEC 27001, ISO 41001 y TOGAF."
+        ),
+        "entregables_exigidos": [
+            "Informe de consultoría con arquitectura, licenciamiento/pool vs. consumo, detalle de implementación/soporte, costos/TCO y recomendaciones.",
+            "Manual de implementación (aparte y completo) con requisitos previos, pasos para usuarios sin experiencia y especialistas, capacitación y cronograma.",
+            "Evidencias de pruebas, validación humana/seguridad y acta de entrega operativa.",
+            "Transferencia de conocimiento y soporte según modalidad acordada.",
+        ],
+        "slas_y_criterios_aceptacion": (
+            "Disponibilidad y tiempos de atención acordados según severidad, trazabilidad de incidencias y "
+            "aceptación formal tras superar las pruebas pactadas con el cliente."
+        ),
+    }
 
     return {
         "modo_generacion": modo,
@@ -1200,12 +1235,18 @@ def construir_manual_y_tdr(req: SolicitudConsultoria) -> dict[str, Any]:
         "llave_en_mano": bool(req.llave_en_mano),
         "herramientas_consideradas": seleccionadas,
         "manual_instalacion": {
-            "titulo": "Manual de Instalación a Detalle",
+            "titulo": "Manual de Implementación (Documento / Sección Aparte)",
             "requisitos_lado_cliente": requisitos_cliente,
             "informacion_previa_instalacion": requisitos_cliente,
+            "pasos_sin_experiencia": pasos_sin_experiencia,
+            "pasos_especialista": pasos_especialista,
             "pasos_instalacion": pasos_instalacion,
             "recomendacion_instalacion": recomendacion_instalacion,
+            "capacitacion_modulos": capacitacion,
+            "cronograma_implementacion": cronograma,
         },
+        "capacitacion_modulos": capacitacion,
+        "cronograma_implementacion": cronograma,
         "tdr_licitacion": tdr_licitacion,
         "paso_a_paso": pasos_instalacion,
         "recomendacion": recomendacion_instalacion,
@@ -1228,29 +1269,13 @@ def recomendar_y_evolucionar_herramientas_ml(
         nombre = _normalizar_nombre_herramienta(h.get("herramienta_o_servicio") or "Herramienta")
         cons_m = float(h.get("costo_consumo_mensual_usd") or 0.0)
         impl = float(h.get("costo_implementacion_usd") or 0.0)
-
-        if factor_aprendido > 1.05:
-            accion = "Evolucionar y optimizar capacidad"
-            justificacion = (
-                f"El factor histórico ({factor_aprendido:.2f}x) sobre {ana.tipo_objetivo} recomienda "
-                "ajustar dimensionamiento y consumo para contener costos."
-            )
-        elif factor_aprendido < 0.95:
-            accion = "Mantener y consolidar"
-            justificacion = (
-                f"El factor histórico ({factor_aprendido:.2f}x) indica eficiencia; mantener configuración "
-                f"y vigilar drift ({mlp.granularidad_y_frecuencia})."
-            )
-        else:
-            accion = "Adoptar en fase inicial y evaluar con telemetría"
-            justificacion = (
-                f"Sin desvío histórico previo; validar en operación real con señales de {ana.tipo_objetivo} "
-                f"({mlp.variable_o_evento_objetivo}) antes de escalar."
-            )
-
+        justificacion = (
+            f"Dimensionada con factor {factor_aprendido:.2f}x según el caso solicitado "
+            "y el control de presupuesto/consumo configurado."
+        )
         recomendaciones_herramientas.append({
             "herramienta": nombre,
-            "accion_evolucion": accion,
+            "accion_evolucion": "Mantener y ajustar según uso real",
             "costo_implementacion_usd": impl,
             "costo_consumo_mensual_usd": cons_m,
             "justificacion_predictiva": justificacion,
@@ -1393,7 +1418,9 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     tco_base = round(total_impl + total_cons_h + total_sop_h, 2)
     cons_blindado_m = round(total_cons_m * factor_margen, 2)
     cons_blindado_h = round(total_cons_h * factor_margen, 2)
+    impl_y_sop_con_margen = round((total_impl + total_sop_h) * factor_margen, 2)
     tco_blindado = round(total_impl + cons_blindado_h + total_sop_h, 2)
+    tco_blindado_todo_margen = round((total_impl + total_cons_h + total_sop_h) * factor_margen, 2)
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
@@ -1412,7 +1439,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
             m in [x.lower() for x in _herramientas_explicitas_usuario(req)]
             for m in (
                 "checkmarx", "snyk", "sonarqube", "crowdstrike", "wiz",
-                "google security operations", "cloud armor", "cloud ngfw", "microsoft sentinel", "aws waf",
+                "google security operations", "mandiant", "cloud armor", "cloud ngfw", "microsoft sentinel", "aws waf",
             )
         )
     )
@@ -1430,12 +1457,12 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     sistemas_txt = (
         _limpiar_texto_latex_simple(str(raw.get("sistemas_agenticos_mlops_y_datos") or ""))
         if incluye_ml
-        else "No se solicitaron componentes de IA agéntica, MLOps ni analítica predictiva en este alcance."
+        else "No se solicitaron componentes de ML predictivo ni MLOps en este alcance."
     )
     mig_raw = _limpiar_texto_latex_simple(str(raw.get("migracion_y_continuidad_drp_resumen") or ""))
     mig_txt = (
         "Continuidad y DRP: No aplica migración ni sitio alterno (DRP) adicional para este proyecto."
-        if (sin_dr or not (mig_p.origen_infraestructura or mig_p.destino_nube or mig_p.migracion_correo_licencias)) and not mig_raw
+        if (sin_dr or _es_renovacion_sin_migracion(req)) and not mig_raw
         else mig_raw
     )
     proc_raw = _limpiar_texto_latex_simple(str(raw.get("proceso_explicativo_implementacion") or ""))
@@ -1469,9 +1496,40 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     rubro_3_limpio = (
         f"Implementación: ${total_impl:,.2f} USD · "
         f"Soporte y optimización ({meses}m): ${total_sop_h:,.2f} USD · "
-        f"TCO Base: ${tco_base:,.2f} USD · TCO con margen {margen_lbl} (Impl. + Consumo c/ margen + Soporte): ${tco_blindado:,.2f} USD."
+        f"Implementación + Soporte con margen {margen_lbl}: ${impl_y_sop_con_margen:,.2f} USD · "
+        f"TCO Base: ${tco_base:,.2f} USD · TCO con margen {margen_lbl} (consumo): ${tco_blindado:,.2f} USD · "
+        f"TCO con margen {margen_lbl} (todo el proyecto): ${tco_blindado_todo_margen:,.2f} USD."
     )
     resumen_rubros_consistente = f"{rubro_1_limpio} | {rubro_3_limpio}"
+
+    herr_nombres = ", ".join([x["herramienta_o_servicio"] for x in desglose_herramientas]) or "la solución configurada"
+    detalle_implementacion_consultoria = (
+        f"Implementación ({herr_nombres}): comprende la validación de requisitos previos, configuración de licencias/pool, "
+        f"ajustes de políticas/seguridad, integración o flujos de trabajo según el alcance y pruebas de aceptación "
+        f"({'en modalidad llave en mano' if req.llave_en_mano else 'por fases/alcance definido'})."
+    )
+    detalle_soporte_consultoria = (
+        f"Soporte y Operación ({herr_nombres}, horizonte {meses} meses): cubre seguimiento de operación, "
+        f"resolución de incidencias conforme a SLAs, control de consumo/licencias, revisión de políticas y "
+        f"acompañamiento posterior a la capacitación."
+    )
+
+    gobernanza_y_recomendaciones = {
+        "iso_27001": (
+            "ISO/IEC 27001: gestión de identidad y control de accesos (principio de mínimo privilegio y MFA), "
+            "cifrado en tránsito y reposo, protección de credenciales/secretos, registro y auditoría de eventos, "
+            "continuidad/respaldos y gestión de incidentes y proveedores."
+        ),
+        "iso_41001_y_togaf": (
+            "ISO 41001 y TOGAF: alineación de la infraestructura, espacios/operación y soporte (Facility Management) "
+            "con la arquitectura empresarial (TOGAF), definiendo roles, trazabilidad de activos, SLAs y mejora continua."
+        ),
+        "recomendaciones_finales": [
+            "Confirmar antes de contratar las cantidades exactas de licencias/pool, los límites de consumo y los puntos de revisión humana (HITL).",
+            "Ejecutar primero una prueba o piloto acotado con usuarios clave para validar flujos, seguridad y costos reales antes de ampliar.",
+            "Mantener los módulos de capacitación y la revisión periódica del margen y consumo para evitar sobrecostos a lo largo del horizonte.",
+        ],
+    }
 
     ml_predictivo_detalle = (
         [
@@ -1492,8 +1550,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     mlops_detalle = (
         [
             {
-                "componente_mlops": "Pipeline ML Predictivo, Agentes y Feedback Loop",
-                "parametro_entrada": f"Objetivo: {mlp.variable_o_evento_objetivo} · Analítica: {ana.tipo_objetivo} · Predicciones/mes: {mlp.volumen_predicciones_mes}",
+                "componente_mlops": "Motor y Pipeline ML Predictivo",
+                "parametro_entrada": f"Objetivo: {mlp.variable_o_evento_objetivo} · Predicciones/mes: {mlp.volumen_predicciones_mes}",
                 "dimensionamiento_y_flujo": f"{ml_p.pipeline_mlops_y_drift} | {mlp.estrategia_drift_y_reentrenamiento}",
                 "consumo_y_esfuerzo_estimado": ml_p.frecuencia_entrenamiento_y_inferencia,
             }
@@ -1512,8 +1570,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                     f"{cs_p.ingesta_logs_gb_dia} GB/día logs ({cs_p.retencion_logs_dias}d)"
                 ),
                 "estandar_y_metodologia": (
-                    f"Marco/Estándar: ISO/IEC 27001 · Alcance: {cs_p.alcance_pentesting} | Teams: {cs_p.equipos_ofensivos_defensivos} "
-                    f"({cs_p.frecuencia_pentesting_y_ejercicios})"
+                    f"Marco/Estándar: ISO/IEC 27001 · Alcance: {cs_p.alcance_pentesting}"
                 ),
                 "costo_implementacion_o_consultoria_usd": round(total_impl, 2),
                 "costo_consumo_u_operacion_mensual_usd": round(total_cons_m + total_sop_m, 2),
@@ -1533,29 +1590,6 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
                 "dimensionamiento_aplicado": _limpiar_texto_latex_simple(str(fd.get("dimensionamiento_aplicado") or "")),
                 "supuesto_o_validacion": _limpiar_texto_latex_simple(str(fd.get("supuesto_o_validacion") or "")),
             })
-
-    if incluye_ml:
-        filas_limpias.append({
-            "parametro_o_variable": "Analítica de Servidores / Aplicaciones y ML Predictivo",
-            "valor_solicitado_o_base": f"Objetivo: {ana.tipo_objetivo} ({ana.cantidad_servidores_o_apps}) · Métricas: {ana.metricas_y_senales}",
-            "dimensionamiento_aplicado": f"Frecuencia: {ana.frecuencia_analisis} · Predicciones/mes: {mlp.volumen_predicciones_mes} · Horizonte: {mlp.horizonte_prediccion}",
-            "supuesto_o_validacion": "Supuesto Técnico / Validar telemetría y umbrales",
-        })
-
-    if mig_p.origen_infraestructura or mig_p.destino_nube or mig_p.migracion_correo_licencias:
-        filas_limpias.append({
-            "parametro_o_variable": "Migración / Licenciamiento / Pool configurado",
-            "valor_solicitado_o_base": (
-                f"Origen: {_normalizar_nombre_herramienta(mig_p.origen_infraestructura) or 'N/A'} | "
-                f"Destino: {_normalizar_nombre_herramienta(mig_p.destino_nube) or 'N/A'} | "
-                f"Correo/Licencias: {mig_p.migracion_correo_licencias or 'N/A'}"
-            ),
-            "dimensionamiento_aplicado": (
-                f"Tipo: {mig_p.tipo_migracion} · VMs/Nodos: {mig_p.cantidad_vms_o_nodos} · "
-                f"Buzones/Licencias: {mig_p.cantidad_buzones_o_licencias}"
-            ),
-            "supuesto_o_validacion": "Configurado / Supuesto Técnico",
-        })
 
     prompt_arq_auto, prompt_flujo_auto = _construir_prompts_desde_informe(
         req=req,
@@ -1590,6 +1624,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "factor_aprendido": round(multiplicador_ml, 4),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
+        "tco_blindado_todo_margen_usd": tco_blindado_todo_margen,
     }
 
     return {
@@ -1615,8 +1650,13 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         ),
         "arquitectura_tecnica_detallada": arq_limpio,
         "esquema_ciberseguridad_aplicado": ciber_limpio,
+        "detalle_implementacion_consultoria": detalle_implementacion_consultoria,
+        "detalle_soporte_consultoria": detalle_soporte_consultoria,
+        "gobernanza_y_recomendaciones": gobernanza_y_recomendaciones,
         "proceso_explicativo_implementacion": proc_txt,
         "manual_instalacion": guia_manual_y_tdr["manual_instalacion"],
+        "capacitacion_modulos": guia_manual_y_tdr["capacitacion_modulos"],
+        "cronograma_implementacion": guia_manual_y_tdr["cronograma_implementacion"],
         "guia_paso_a_paso_y_recomendacion": guia_manual_y_tdr,
         "ml_predictivo_y_evolucion_herramientas": evolucion_ml,
         "catalogo_marcas_y_precios": CATALOGO_MARCAS_Y_PRECIOS,
@@ -1634,8 +1674,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
                 f"Modo: {modo} | Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
-                f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m | "
-                f"Endpoints/Servidores: {cs_p.endpoints_y_servidores} | Cargas Cloud: {cs_p.cargas_cloud_y_contenedores}"
+                f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m"
             ),
             "filas": filas_limpias,
             "ml_predictivo_detalle": ml_predictivo_detalle,
@@ -1673,11 +1712,11 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "bitacora_imagenes": [],
         "ml_learning_payload": ml_learning_payload,
         "arte_y_diagramas_specs": {
-            "validacion_autocritica": "Prompts en español con nombres oficiales en inglés sin prefijos redundantes para Nano Banana.",
+            "validacion_autocritica": "Prompts en español alineados al proyecto, arquitectura y flujo.",
             "prompt_maestro_infografia_ingles": str(raw.get("prompt_maestro_infografia_ingles") or ""),
             "prompt_arquitectura_espanol": prompt_arq_auto,
             "prompt_flujo_espanol": prompt_flujo_auto,
-            "regla_mejora_sugerida": "Ajusta selección de herramientas, licencias/pool, consumo GCP, escenario GitLab, llave en mano o margen para recalcular.",
+            "regla_mejora_sugerida": "Ajusta selección de herramientas, licencias/pool, consumo GCP o margen para recalcular.",
         },
         "total_implementacion_usd": round(total_impl, 2),
         "consumo_base_mensual_usd": round(total_cons_m, 2),
@@ -1687,6 +1726,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "total_soporte_horizonte_usd": round(total_sop_h, 2),
         "tco_total_usd": tco_base,
         "tco_blindado_total_usd": tco_blindado,
+        "tco_blindado_todo_margen_usd": tco_blindado_todo_margen,
         "notas_validacion_financiera": (
             f"Estimación referencial en USD (modo {modo}; llave en mano {'sí' if req.llave_en_mano else 'no'}; "
             f"factor modalidad {factor_mod}x; factor ML {multiplicador_ml}x; margen sugerido {margen_sugerido}%, margen aplicado {margen_lbl})."
@@ -1773,7 +1813,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     Levantamiento / RFP: {doc_txt}
     Caso del Cliente: {req.contexto_cliente}
 
-    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec (como GitLab, GitHub o Checkmarx), bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues agentes, IA, ML predictivo, MCP ni migración/DRP si no forman parte del alcance solicitado. Usa nombres oficiales en inglés para servicios de Google, AWS y Azure y los nombres correctos de estándares/marcos (ISO/IEC 27001, ISO 41001, TOGAF).
+    Regla de Alcance Estricto: Incluye en herramientas_costos SOLO las marcas, licencias, nubes, hipervisores, herramientas SDLC/repositorios/AppSec, bases de datos, acoplamientos o conectores seleccionados o explícitamente pedidos. No agregues migraciones ni servicios que no correspondan al caso. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
 
     Referencia de Licenciamiento y Precios Públicos / Estimados por Marca:
     {catalogo_txt}
@@ -1838,8 +1878,8 @@ class RespuestaTutorDimensionamiento(BaseModel):
 
 
 SYSTEM_PROMPT_TUTOR = """
-Eres un equipo consultor multidisciplinario (Arquitecto Cloud, Especialista en Ciberseguridad, Especialista en Cloud/Infraestructura, Especialista en IA Agéntica y Especialista en Bases de Datos/Desarrollo de Software) dentro de ArquiteCloud.
-Usa los nombres oficiales en inglés para servicios de Google, AWS y Azure (Google Cloud, Vertex AI, Gemini, Gemini Enterprise, Cloud Run, Cloud Functions, Dataflow, BigQuery, Cloud Storage, Cloud SQL, Cloud Spanner, Cloud IAM, Virtual Private Cloud, Google Security Operations, Cloud Armor, Cloud NGFW, Dialogflow CX, Amazon EC2, Amazon EKS, AWS Lambda, Amazon Bedrock, Azure Virtual Machines, Azure Kubernetes Service, Azure Functions, Azure AI Foundry, Microsoft Sentinel) y los nombres correctos de estándares/marcos (ISO/IEC 27001, ISO 41001, TOGAF).
+Eres un equipo consultor multidisciplinario dentro de ArquiteCloud.
+Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
 Responde ÚNICAMENTE con un objeto JSON válido.
 """
 
