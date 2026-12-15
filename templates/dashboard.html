@@ -2740,12 +2740,12 @@
     function _limpiarTextoMermaidSimple(str, maxLen) {
       var lim = String(str == null ? "" : str)
         .replace(/subgraph\s+/gi, " ")
-        .replace(/["\(\)\[\]\{\}|]/g, " ")
+        .replace(/["\(\)\[\]\{\}|…]/g, " ")
         .replace(/[-_]{2,}/g, " ")
         .replace(/\s+/g, " ")
         .trim() || "Paso";
       if (maxLen && lim.length > maxLen) {
-        return lim.slice(0, maxLen - 1).trim() + "…";
+        return lim.slice(0, maxLen).trim();
       }
       return lim;
     }
@@ -2829,6 +2829,32 @@
         s = s.replace(/-->\s*\|([^|]*)\|/g, function (_, edgeLbl) {
           return '-->|"' + _limpiarTextoMermaidSimple(edgeLbl, 24) + '"|';
         });
+
+        // Descartar flechas huérfanas que empiezan sin nodo origen
+        if (/^\s*--+[>-]/.test(s)) {
+          continue;
+        }
+
+        // Convertir "A -- Etiqueta --> B" en 'A -->|"Etiqueta"| B'
+        s = s.replace(
+          /([A-Za-z0-9_]+)\s+--+\s+([^-]+?)\s+--+>\s*([A-Za-z0-9_]+)/g,
+          function (_, n1, lbl, n2) {
+            return n1 + ' -->|"' + _limpiarTextoMermaidSimple(lbl, 22) + '"| ' + n2;
+          }
+        );
+
+        // Si quedan múltiples "-->" en una misma línea, dividir en conexiones de a dos nodos
+        var partesFlecha = s.split(/\s*-->\s*/);
+        if (partesFlecha.length > 2) {
+          for (var pf = 0; pf < partesFlecha.length - 1; pf++) {
+            var izq = partesFlecha[pf].trim();
+            var der = partesFlecha[pf + 1].trim();
+            if (izq && der) {
+              lineasLimpias.push("  " + izq + " --> " + der);
+            }
+          }
+          continue;
+        }
 
         lineasLimpias.push("  " + s);
       }
