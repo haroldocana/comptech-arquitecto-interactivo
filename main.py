@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 import os
@@ -6,10 +7,10 @@ import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -38,6 +39,8 @@ from ai_engine import (
     NOMBRES_OFICIALES_EN,
     SolicitudConsultoria,
     asesorar_dimensionamiento_ia,
+    evaluar_licitacion_y_tdr_ia,
+    extraer_texto_archivo_licitacion,
     generar_imagen_nano_banana,
     generar_propuesta_ia,
 )
@@ -54,7 +57,11 @@ from auth import (
     obtener_usuario_actual_en_vivo,
     verificar_state_firmado,
 )
-from document_exporter import generar_docx_bytes, generar_pdf_bytes
+from document_exporter import (
+    generar_docx_bytes,
+    generar_licitacion_docx_bytes,
+    generar_pdf_bytes,
+)
 from models import (
     BitacoraSoporte,
     ConsultaGuardada,
@@ -522,6 +529,19 @@ class RegistroPagoPublicoReq(BaseModel):
 class GenerarImagenConsultaReq(BaseModel):
     tipo: str = Field(default="arquitectura", pattern="^(arquitectura|flujo)$")
     prompt_personalizado: Optional[str] = Field(default=None, max_length=2000)
+
+
+class EvaluarLicitacionReq(BaseModel):
+    cliente_nombre: str = Field(default="Cliente Licitación", min_length=1, max_length=180)
+    texto_licitacion: str = Field(default="")
+    marcas_base: List[str] = Field(default_factory=list)
+    margen_porcentaje: float = Field(default=15.0, ge=0.0, le=200.0)
+    horizonte_meses: int = Field(default=12, ge=1, le=60)
+
+
+class ExportarLicitacionDocxReq(BaseModel):
+    evaluacion: dict[str, Any]
+    cliente_nombre: str = Field(default="Cliente Licitación", max_length=180)
 
 
 def parsear_fecha(fecha_str: Optional[str]) -> Optional[datetime]:
@@ -2199,6 +2219,100 @@ async def api_eliminar_consulta(
         usuario_objetivo_id=usuario.get("id"),
     )
     return {"eliminada": True, "id": consulta_id}
+
+
+# ==============================================================================
+# MÓDULO APARTE: LICITACIONES, TDR, CUMPLIMIENTO, PLIEGO TÉCNICO Y COSTOS
+# ==============================================================================
+
+@app.post("/api/licitaciones/evaluar")
+async def api_evaluar_licitacion_texto(
+    payload: EvaluarLicitacionReq,
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    try:
+        evaluacion = evaluar_licitacion_y_tdr_ia(
+            texto_licitacion=payload.texto_licitacion,
+            cliente_nombre=payload.cliente_nombre,
+            marcas_base=payload.marcas_base,
+            margen_pct=payload.margen_porcentaje,
+            horizonte_meses=payload.horizonte_meses,
+        )
+        _registrar_bitacora(
+            db=db,
+            actor=usuario,
+            accion="evaluar_licitacion_tdr",
+            detalle=f"Evaluación de licitación/TDR generada para '{payload.cliente_nombre}' (documento independiente).",
+            empresa_id=usuario.get("empresa_id"),
+            usuario_objetivo_id=usuario.get("id"),
+        )
+        return {"ok": True, "evaluacion": evaluacion}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Error al evaluar licitación: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Error al evaluar licitación: {exc}") from exc
+
+
+@app.post("/api/licitaciones/ingestar-archivo")
+async def api_ingestar_archivo_licitacion(
+    archivo: UploadFile = File(...),
+    cliente_nombre: str = Form("Cliente Licitación"),
+    margen_porcentaje: float = Form(15.0),
+    horizonte_meses: int = Form(12),
+    usuario: dict = Depends(requerir_usuario),
+    db: Session = Depends(get_db),
+):
+    try:
+        raw = await archivo.read()
+        texto = extraer_texto_archivo_licitacion(archivo.filename or "", raw)
+        if not texto.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="No se pudo extraer texto del archivo de licitación (prueba con .txt, .md, .csv, .json, .docx o pega el texto).",
+            )
+        evaluacion = evaluar_licitacion_y_tdr_ia(
+            texto_licitacion=texto,
+            cliente_nombre=cliente_nombre,
+            marcas_base=[],
+            margen_pct=margen_porcentaje,
+            horizonte_meses=horizonte_meses,
+        )
+        _registrar_bitacora(
+            db=db,
+            actor=usuario,
+            accion="ingestar_archivo_licitacion",
+            detalle=f"Archivo de licitación '{archivo.filename}' ingerido y evaluado para '{cliente_nombre}'.",
+            empresa_id=usuario.get("empresa_id"),
+            usuario_objetivo_id=usuario.get("id"),
+        )
+        return {"ok": True, "archivo_nombre": archivo.filename, "evaluacion": evaluacion}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Error al ingestar licitación: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Error al ingestar licitación: {exc}") from exc
+
+
+@app.post("/api/licitaciones/export/docx")
+async def api_export_licitacion_docx(
+    payload: ExportarLicitacionDocxReq,
+    usuario: dict = Depends(requerir_usuario),
+):
+    try:
+        docx_bytes = generar_licitacion_docx_bytes(
+            eval_data=payload.evaluacion,
+            cliente_nombre=payload.cliente_nombre or usuario.get("empresa_nombre") or "Cliente Licitación",
+        )
+        return Response(
+            content=docx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": 'attachment; filename="licitacion-cumplimiento-tdr.docx"'},
+        )
+    except Exception as exc:
+        logger.exception("Error exportando DOCX de licitación: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Error al exportar DOCX de licitación: {exc}") from exc
 
 
 @app.post("/export/docx")
