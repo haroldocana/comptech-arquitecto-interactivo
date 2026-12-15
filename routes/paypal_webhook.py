@@ -11,21 +11,25 @@ from models import BitacoraSoporte, SessionLocal, SuscripcionPago
 router = APIRouter()
 logger = logging.getLogger("paypal_webhook")
 
-PAYPAL_API_BASE = (os.getenv("PAYPAL_API_BASE") or "https://api-m.paypal.com").rstrip("/")
-PAYPAL_CLIENT_ID = (os.getenv("PAYPAL_CLIENT_ID") or "").strip()
-PAYPAL_CLIENT_SECRET = (os.getenv("PAYPAL_CLIENT_SECRET") or "").strip()
-PAYPAL_WEBHOOK_ID = (os.getenv("PAYPAL_WEBHOOK_ID") or "").strip()
-PAYPAL_VERIFY_SIGNATURE = (os.getenv("PAYPAL_VERIFY_SIGNATURE") or "true").strip().lower() == "true"
+
+def _config_paypal() -> dict[str, Any]:
+    return {
+        "api_base": (os.getenv("PAYPAL_API_BASE") or "https://api-m.paypal.com").rstrip("/"),
+        "client_id": (os.getenv("PAYPAL_CLIENT_ID") or "").strip(),
+        "client_secret": (os.getenv("PAYPAL_CLIENT_SECRET") or "").strip(),
+        "webhook_id": (os.getenv("PAYPAL_WEBHOOK_ID") or "").strip(),
+        "verify_signature": (os.getenv("PAYPAL_VERIFY_SIGNATURE") or "true").strip().lower() == "true",
+    }
 
 
-async def _obtener_access_token_paypal() -> str:
-    if not PAYPAL_CLIENT_ID or not PAYPAL_CLIENT_SECRET:
+async def _obtener_access_token_paypal(cfg: dict[str, Any]) -> str:
+    if not cfg["client_id"] or not cfg["client_secret"]:
         raise RuntimeError("Faltan PAYPAL_CLIENT_ID o PAYPAL_CLIENT_SECRET en las variables de entorno.")
 
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.post(
-            f"{PAYPAL_API_BASE}/v1/oauth2/token",
-            auth=(PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET),
+            f"{cfg['api_base']}/v1/oauth2/token",
+            auth=(cfg["client_id"], cfg["client_secret"]),
             data={"grant_type": "client_credentials"},
             headers={"Accept": "application/json"},
         )
@@ -37,11 +41,11 @@ async def _obtener_access_token_paypal() -> str:
         return str(token)
 
 
-async def _verificar_firma_paypal(request: Request, webhook_event: dict[str, Any]) -> bool:
-    if not PAYPAL_VERIFY_SIGNATURE:
+async def _verificar_firma_paypal(request: Request, webhook_event: dict[str, Any], cfg: dict[str, Any]) -> bool:
+    if not cfg["verify_signature"]:
         return True
 
-    if not PAYPAL_WEBHOOK_ID:
+    if not cfg["webhook_id"]:
         raise RuntimeError("Falta PAYPAL_WEBHOOK_ID en las variables de entorno.")
 
     headers = request.headers
@@ -55,20 +59,20 @@ async def _verificar_firma_paypal(request: Request, webhook_event: dict[str, Any
         logger.warning("Encabezados de firma de PayPal incompletos en la petición.")
         return False
 
-    access_token = await _obtener_access_token_paypal()
+    access_token = await _obtener_access_token_paypal(cfg)
     body_verificacion = {
         "transmission_id": transmission_id,
         "transmission_time": transmission_time,
         "cert_url": cert_url,
         "auth_algo": auth_algo,
         "transmission_sig": transmission_sig,
-        "webhook_id": PAYPAL_WEBHOOK_ID,
+        "webhook_id": cfg["webhook_id"],
         "webhook_event": webhook_event,
     }
 
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.post(
-            f"{PAYPAL_API_BASE}/v1/notifications/verify-webhook-signature",
+            f"{cfg['api_base']}/v1/notifications/verify-webhook-signature",
             json=body_verificacion,
             headers={
                 "Authorization": f"Bearer {access_token}",
@@ -84,17 +88,19 @@ async def _verificar_firma_paypal(request: Request, webhook_event: dict[str, Any
 
 @router.post("/api/webhooks/paypal")
 async def paypal_webhook(request: Request):
+    cfg = _config_paypal()
     raw_body = await request.body()
     try:
         payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
     except Exception:
+        logger.warning("Cuerpo de webhook PayPal no es JSON válido.")
         payload = {}
 
     if not isinstance(payload, dict):
         payload = {}
 
     try:
-        firma_valida = await _verificar_firma_paypal(request, payload)
+        firma_valida = await _verificar_firma_paypal(request, payload, cfg)
     except Exception as exc:
         logger.exception("Error verificando firma de PayPal: %s", exc)
         raise HTTPException(status_code=503, detail="No se pudo verificar la firma del webhook.") from exc
