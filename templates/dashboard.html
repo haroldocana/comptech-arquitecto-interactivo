@@ -573,6 +573,7 @@
                 <option value="AWS">AWS (Amazon EC2 / Amazon EKS / AWS Lambda / Amazon Bedrock)</option>
                 <option value="Azure">Azure (Azure Virtual Machines / Azure Kubernetes Service / Azure AI Foundry)</option>
                 <option value="Google Security Operations">Google Security Operations (SIEM / SOAR / UEBA)</option>
+                <option value="Mandiant">Mandiant (Respuesta / Asesoría / Validación)</option>
                 <option value="Wiz">Wiz (CNAPP Cloud Security)</option>
                 <option value="CrowdStrike">CrowdStrike Falcon (EDR / XDR / Identity)</option>
                 <option value="GitLab">GitLab (DevSecOps / CI-CD / SAST / SCA)</option>
@@ -1136,11 +1137,11 @@
 
       <div id="vacioBox" class="panel empty-box">
         <div style="margin-bottom:8px;color:#4f46e5;"><i data-lucide="layout-dashboard" class="ico ico-lg"></i></div>
-        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Informe y Manual de ArquiteCloud</b> para obtener el informe de consultoría, el manual de instalación a detalle y el TDR de licitación.
+        Usa las pestañas <b>1. Asistente</b>, <b>2. IA / ML</b>, <b>3. Ciber / RFP</b> o <b>4. Presets</b>, o haz clic en <b>Generar Informe y Manual de ArquiteCloud</b> para obtener el informe de consultoría y el manual de implementación aparte.
       </div>
 
       <div id="cargandoBox" class="panel loading-box hidden">
-        Estructurando informe de consultoría, manual de instalación a detalle, TDR de licitación, licenciamiento y diagramas...
+        Estructurando informe de consultoría, manual de implementación aparte, plan de capacitación, cronograma y diagramas...
       </div>
 
       <div id="resultadoBox" class="hidden">
@@ -1148,8 +1149,8 @@
           <button type="button" class="pill-nav active" onclick="filtrarSeccion('todas', this)">Todo</button>
           <button type="button" class="pill-nav pill-blue" onclick="filtrarSeccion('sec-arq', this)">Consultoría & Visuales</button>
           <button type="button" class="pill-nav pill-violet" onclick="filtrarSeccion('sec-dim', this)">Dimensionamiento & ML</button>
-          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Ciber & Cumplimiento</button>
-          <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Manual & TDR</button>
+          <button type="button" class="pill-nav pill-rose" onclick="filtrarSeccion('sec-ciber', this)">Normas & Recomendaciones</button>
+          <button type="button" class="pill-nav pill-amber" onclick="filtrarSeccion('sec-nubes', this)">Manual & Cronograma</button>
           <button type="button" class="pill-nav pill-emerald" onclick="filtrarSeccion('sec-fin', this)">Finanzas & TCO</button>
         </div>
 
@@ -1166,12 +1167,12 @@
             <textarea id="edit_resumen" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Agentes, ML/MLOps y Datos)</label>
+            <label class="field-label" for="edit_arquitectura">Arquitectura de la Solución (Diseño, Implementación, Soporte y ML/Motor)</label>
             <textarea id="edit_arquitectura" rows="5"></textarea>
           </div>
 
           <div class="white-box">
-            <div class="font-bold" style="margin-bottom:4px;">ML Predictivo y Evolución de Herramientas</div>
+            <div class="font-bold" style="margin-bottom:4px;">ML Predictivo, Motor y Evolución de Herramientas</div>
             <div id="prop_ml_evolucion_resumen_txt" style="font-size:12px;color:#334155;margin-bottom:6px;"></div>
             <div id="prop_ml_evolucion_items_div" style="font-size:11.5px;color:#334155;"></div>
           </div>
@@ -1181,7 +1182,7 @@
             <img id="imgArquitecturaGenerada" class="visual-gen-img" alt="Diagrama de Arquitectura Técnica" />
           </div>
 
-          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Diagrama de Conectividad y Red (Mermaid)</div>
+          <div class="font-semibold" style="margin-top:10px;margin-bottom:6px;">Diagrama Técnico y de Conectividad (Mermaid)</div>
           <div id="mermaidContainer" class="mermaid-wrap"></div>
           <div class="diagram-actions">
             <button type="button" class="btn-add" onclick="descargarDiagramaPng('mermaidContainer', 'diagrama-arquitectura.png')">Descargar PNG Arquitectura</button>
@@ -1189,8 +1190,8 @@
           </div>
 
           <div id="bloqueImgFlujo" class="hidden" style="margin-bottom:10px;">
-            <div class="font-semibold" style="margin-bottom:6px;">Flujo de Trabajo Operativo y Motor ML</div>
-            <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos y Motor ML" />
+            <div class="font-semibold" style="margin-bottom:6px;">Imagen de Flujo Operativo Generada en la App</div>
+            <img id="imgFlujoGenerada" class="visual-gen-img" alt="Diagrama de Flujo de Procesos" />
           </div>
 
           <div class="font-semibold" style="margin-bottom:6px;">Diagrama de Flujo del Proceso Operativo (Mermaid)</div>
@@ -1201,7 +1202,7 @@
           </div>
 
           <div id="bloqueMarcadorImgFlujo" class="white-box">
-            <div class="font-bold" style="margin-bottom:4px;">Flujo de Trabajo Operativo y Motor ML (Incrustar aquí {{IMG_FLUJO}})</div>
+            <div class="font-bold" style="margin-bottom:4px;">Flujo de Trabajo Operativo (Incrustar aquí {{IMG_FLUJO}})</div>
             <div id="textoMarcadorImgFlujo" style="font-size:11.5px;color:#334155;"></div>
           </div>
 
@@ -1216,10 +1217,10 @@
               <a id="linkDescargarImgArq" class="btn btn-emerald hidden" download>Descargar Arquitectura (.PNG)</a>
             </div>
 
-            <label class="field-label" for="edit_prompt_flujo">2. Prompt Flujo Operativo, Conectividad y Motor ML (Español)</label>
+            <label class="field-label" for="edit_prompt_flujo">2. Prompt Flujo Operativo y Conectividad (Español)</label>
             <textarea id="edit_prompt_flujo" rows="3" style="font-family: monospace; font-size: 11px;"></textarea>
             <div class="diagram-actions" style="margin-top:8px;margin-bottom:10px;">
-              <button type="button" class="btn btn-blue" onclick="generarImagenDesdePrompt('flujo', 'edit_prompt_flujo')">Generar Imagen Flujo ML</button>
+              <button type="button" class="btn btn-blue" onclick="generarImagenDesdePrompt('flujo', 'edit_prompt_flujo')">Generar Imagen Flujo</button>
               <a id="linkDescargarImgFlujo" class="btn btn-emerald hidden" download>Descargar Flujo (.PNG)</a>
             </div>
 
@@ -1241,7 +1242,7 @@
         </div>
 
         <div id="sec-dim" class="panel theme-violet seccion-bloque">
-          <h3><i data-lucide="activity" class="ico"></i> Dimensionamiento Estructurado y Machine Learning / MLOps</h3>
+          <h3><i data-lucide="activity" class="ico"></i> Dimensionamiento Estructurado y Machine Learning / Motor</h3>
           <p id="dim_resumen" class="font-semibold"></p>
           <div class="table-wrap">
             <table>
@@ -1256,12 +1257,12 @@
               <tbody id="tbodyDimensionamiento"></tbody>
             </table>
           </div>
-          <div class="font-semibold" style="margin-bottom:6px;">Pipeline ML y MLOps</div>
+          <div class="font-semibold" style="margin-bottom:6px;">Pipeline ML / Motor</div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Componente ML / MLOps</th>
+                  <th>Componente ML / Motor</th>
                   <th>Parámetro de Entrada</th>
                   <th>Dimensionamiento y Flujo</th>
                   <th>Consumo y Esfuerzo</th>
@@ -1274,14 +1275,15 @@
 
         <div id="sec-ciber" class="panel theme-rose seccion-bloque">
           <div class="flex-between">
-            <h3><i data-lucide="shield-alert" class="ico"></i> Ciberseguridad, Cumplimiento y Control Operativo</h3>
+            <h3><i data-lucide="shield-alert" class="ico"></i> Cumplimiento (ISO/IEC 27001, ISO 41001, TOGAF) y Recomendaciones</h3>
             <span class="badge badge-rose">ISO/IEC 27001 · ISO 41001 · TOGAF</span>
           </div>
           <div class="form-group">
-            <label class="field-label" for="edit_seguridad">Detalle de Ciberseguridad y Cumplimiento</label>
-            <textarea id="edit_seguridad" rows="3"></textarea>
+            <label class="field-label" for="edit_seguridad">Detalle de Seguridad, Cumplimiento y Recomendaciones</label>
+            <textarea id="edit_seguridad" rows="4"></textarea>
           </div>
-          <div class="table-wrap">
+          <div id="bloqueRecomendacionesFinales" class="white-box"></div>
+          <div class="table-wrap" style="margin-top:10px;">
             <table>
               <thead>
                 <tr>
@@ -1297,24 +1299,38 @@
           </div>
         </div>
 
-        <!-- Manual de Instalación a Detalle (Requisitos del Cliente + Pasos) y TDR de Licitación -->
+        <!-- Manual de Implementación (Aparte), Capacitación, Cronograma y TDR -->
         <div id="sec-nubes" class="panel theme-amber seccion-bloque">
-          <h3><i data-lucide="wrench" class="ico"></i> Manual de Instalación a Detalle, TDR para Licitación y Comparativa Cloud</h3>
+          <h3><i data-lucide="wrench" class="ico"></i> Manual de Implementación (Aparte), Capacitación, Cronograma y TDR</h3>
 
           <div class="white-box" id="bloqueManualInstalacion">
-            <div class="font-bold" style="margin-bottom:6px;color:#0f172a;">Manual de Instalación a Detalle</div>
-            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">Requisitos del Lado del Cliente e Información Previa para Iniciar la Instalación:</div>
+            <div class="font-bold" style="margin-bottom:6px;color:#0f172a;">Manual de Implementación (Documento Aparte)</div>
+            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">A. Requisitos Previos del Lado del Cliente:</div>
             <ul id="prop_requisitos_cliente_ul" style="margin:0 0 10px;padding-left:18px;font-size:12px;color:#334155;"></ul>
-            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">Procedimiento de Instalación y Configuración:</div>
+
+            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">B. Guía Paso a Paso (Sin Experiencia Técnica):</div>
+            <ul id="prop_pasos_sin_exp_ul" style="margin:0 0 10px;padding-left:18px;font-size:12px;color:#334155;"></ul>
+
+            <div class="font-semibold" style="margin-bottom:4px;color:#1e3a8a;">C. Procedimiento y Configuración Granular (Especialistas):</div>
             <div id="prop_recomendacion_txt" class="font-semibold" style="margin-bottom:6px;color:#0f172a;"></div>
             <ul id="prop_paso_a_paso_ul" style="margin:0;padding-left:18px;font-size:12px;color:#334155;"></ul>
+          </div>
+
+          <div class="white-box" id="bloqueCapacitacion">
+            <div class="font-bold" style="margin-bottom:6px;color:#0f172a;">D. Plan de Capacitación (Módulos, Contenido y Tiempos)</div>
+            <div id="listaCapacitacionModulos" style="font-size:12px;color:#334155;"></div>
+          </div>
+
+          <div class="white-box" id="bloqueCronograma">
+            <div class="font-bold" style="margin-bottom:6px;color:#0f172a;">E. Cronograma de Implementación Sugerido</div>
+            <div id="listaCronogramaFases" style="font-size:12px;color:#334155;"></div>
           </div>
 
           <div class="table-wrap" style="margin-top:12px;">
             <table>
               <thead>
                 <tr>
-                  <th>Proveedor / Nube</th>
+                  <th>Proveedor / Opción</th>
                   <th>Capacidades y Escalabilidad</th>
                   <th>ISO / Seguridad</th>
                   <th>Costos / SLA</th>
@@ -1330,7 +1346,7 @@
 
         <div id="sec-fin" class="panel theme-emerald seccion-bloque">
           <div class="flex-between">
-            <h3><i data-lucide="wallet" class="ico"></i> Desglose Financiero (3 Rubros) y TCO Base / Con Margen</h3>
+            <h3><i data-lucide="wallet" class="ico"></i> Costos, Margen Configurable y TCO</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               <span id="lblTcoTotal" class="badge badge-indigo">$0.00 USD</span>
               <span id="lblTcoBlindado" class="badge badge-emerald">Con margen: $0.00 USD</span>
@@ -1463,6 +1479,10 @@
       "Google Security Operations": {
         licencia: "Ingesta GB/día (Standard, Enterprise, Enterprise Plus) + SOAR + UEBA",
         precio: "Cotización empresarial; referencia de mercado ~$1.95-$4.60/GB/año ingerido según nivel y compromiso; Enterprise/Premium incorpora SOAR, UEBA y analítica ampliada."
+      },
+      "Mandiant": {
+        licencia: "Suscripción / consultoría / respuesta a incidentes / validación de seguridad",
+        precio: "Cotización empresarial según horas, alcance de respuesta/asesoría o suscripción de inteligencia/validación."
       },
       "Wiz": {
         licencia: "Suscripción anual CNAPP por volumen de recursos/cargas cloud y contenedores",
@@ -1613,7 +1633,7 @@
         if (document.getElementById("mig_correo_licencias")) document.getElementById("mig_correo_licencias").value = "Renovación / asignación de licencias Google Workspace";
         if (document.getElementById("mig_buzones_licencias")) document.getElementById("mig_buzones_licencias").value = "18";
         if (ctxInp) {
-          ctxInp.value = "Renovación de licencias de Google Workspace (9 Business Starter y 9 Business Standard) con automatización económica por equipo (técnico, legal y comunicación) y presupuesto ajustado con validación humana.";
+          ctxInp.value = "Renovación de licencias de Google Workspace (9 Business Starter y 9 Business Standard) con automatización económica por equipo y presupuesto ajustado con validación humana.";
         }
         if (descEl) descEl.textContent = "Prepara 18 licencias de Google Workspace (9 Starter, 9 Standard), enfoque de presupuesto ajustado por equipo y desactiva módulos pesados no solicitados.";
       } else if (casoKey === "combinado_agentes_ciber_migracion") {
@@ -1823,7 +1843,7 @@
       }
 
       var ciberInput = document.getElementById("cs_soluciones_evaluar");
-      var marcasCiber = ["Google Security Operations", "Wiz", "CrowdStrike", "GitLab", "Checkmarx", "Snyk", "SonarQube", "Wasabi", "Veeam Data Platform"];
+      var marcasCiber = ["Google Security Operations", "Mandiant", "Wiz", "CrowdStrike", "GitLab", "Checkmarx", "Snyk", "SonarQube", "Wasabi", "Veeam Data Platform"];
       if (ciberInput && marcasCiber.indexOf(marca) !== -1) {
         var actCiber = (ciberInput.value || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
         var etiqueta = tier ? (marca + " (" + tier + ")") : marca;
@@ -2673,6 +2693,7 @@
       var consBlindadoM = Number((totalConsM * factorMargen).toFixed(2));
       var consBlindadoH = Number((totalConsH * factorMargen).toFixed(2));
       var tcoBlindado = Number((totalImpl + consBlindadoH + totalSopH).toFixed(2));
+      var tcoTodoMargen = Number((tcoBase * factorMargen).toFixed(2));
 
       propuestaActual.margen_efectivo_pct = margenPct;
       propuestaActual.total_implementacion_usd = Number(totalImpl.toFixed(2));
@@ -2683,6 +2704,7 @@
       propuestaActual.total_soporte_horizonte_usd = Number(totalSopH.toFixed(2));
       propuestaActual.tco_total_usd = tcoBase;
       propuestaActual.tco_blindado_total_usd = tcoBlindado;
+      propuestaActual.tco_blindado_todo_margen_usd = tcoTodoMargen;
 
       document.getElementById("lblTotalImpl").textContent = fmtUsd(propuestaActual.total_implementacion_usd) + " USD";
       document.getElementById("lblConsumoBaseMes").textContent = fmtUsd(propuestaActual.consumo_base_mensual_usd) + " USD";
@@ -2694,9 +2716,10 @@
       var bloque3 = document.getElementById("bloqueTresRubros");
       if (bloque3) {
         bloque3.innerHTML =
-          '<div><b>Rubro A · Consumo / Licenciamiento:</b> Base ' + meses + 'm: ' + fmtUsd(propuestaActual.total_consumo_horizonte_usd) + ' USD (' + fmtUsd(propuestaActual.consumo_base_mensual_usd) + '/mes) · Con margen ' + margenPct + '% (' + meses + 'm): ' + fmtUsd(propuestaActual.total_consumo_blindado_horizonte_usd) + ' USD.</div>' +
+          '<div><b>Rubro A · Licencias / Pool y Consumo:</b> Base ' + meses + 'm: ' + fmtUsd(propuestaActual.total_consumo_horizonte_usd) + ' USD (' + fmtUsd(propuestaActual.consumo_base_mensual_usd) + '/mes) · Con margen ' + margenPct + '% (' + meses + 'm): ' + fmtUsd(propuestaActual.total_consumo_blindado_horizonte_usd) + ' USD.</div>' +
           '<div style="margin-top:6px;"><b>Rubro B · Implementación:</b> ' + fmtUsd(propuestaActual.total_implementacion_usd) + ' USD.</div>' +
-          '<div style="margin-top:6px;"><b>Rubro C · Soporte y Optimización:</b> ' + fmtUsd(propuestaActual.total_soporte_horizonte_usd) + ' USD en ' + meses + ' meses.</div>';
+          '<div style="margin-top:6px;"><b>Rubro C · Soporte y Optimización:</b> ' + fmtUsd(propuestaActual.total_soporte_horizonte_usd) + ' USD en ' + meses + ' meses.</div>' +
+          '<div style="margin-top:6px;"><b>TCO con Margen ' + margenPct + '% en Todo el Proyecto:</b> ' + fmtUsd(tcoTodoMargen) + ' USD.</div>';
       }
     }
 
@@ -2706,11 +2729,37 @@
       txt = txt.replace(/\s+(subgraph\s+)/g, "\n  $1");
       txt = txt.replace(/\s+(end)\b/g, "\n  $1");
       txt = txt.replace(/\s+(classDef\s+)/g, "\n  $1");
-      txt = txt.replace(/([A-Za-z0-9_]+)\s*\[([^\]]*)\]/g, function (_, id, lbl) {
-        var limpio = String(lbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
-        return id + '["' + limpio + '"]';
-      });
-      return txt;
+      var lineas = txt.split(/\r?\n/).map(function (ln) {
+        var s = ln.trim();
+        if (!s) return "";
+        if (/^(flowchart|graph)\b/i.test(s)) {
+          return s.replace(/^(flowchart|graph)\s+(TD|LR|TB|RL)?/i, function (_, kw, dir) {
+            return kw.toLowerCase() + " " + (dir ? dir.toUpperCase() : "TD");
+          });
+        }
+        if (/^(classDef|class|style|end)\b/i.test(s)) return "  " + s;
+        if (/^subgraph\b/i.test(s)) {
+          var mSub = s.match(/^subgraph\s+([^\[\s]+)(?:\s*\[([^\]]*)\])?$/i);
+          if (mSub) {
+            var sid = mSub[1].replace(/[^A-Za-z0-9_]/g, "_") || "Bloque";
+            var slbl = String(mSub[2] || mSub[1]).replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
+            return '  subgraph ' + sid + '["' + slbl + '"]';
+          }
+          var cleanSub = s.replace(/^subgraph\s+/i, "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
+          var fallbackId = cleanSub.replace(/[^A-Za-z0-9_]/g, "_") || "Bloque";
+          return '  subgraph ' + fallbackId + '["' + cleanSub + '"]';
+        }
+        s = s.replace(/([A-Za-z0-9_]+)\s*\[([^\]]*)\]/g, function (_, id, lbl) {
+          var limpio = String(lbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
+          return id + '["' + limpio + '"]';
+        });
+        s = s.replace(/-->\s*\|([^|]*)\|/g, function (_, edgeLbl) {
+          var elimpio = String(edgeLbl || "").replace(/["\(\)\[\]\{\}|]/g, " ").replace(/\s+/g, " ").trim();
+          return '-->|"' + elimpio + '"|';
+        });
+        return "  " + s;
+      }).filter(Boolean);
+      return lineas.join("\n");
     }
 
     async function renderizarMermaidEnContenedor(codigo, contenedorId, prefijo) {
@@ -2740,14 +2789,34 @@
       }
 
       var arqDet = propuestaActual.arquitectura_solucion_detallada || {};
-      var arqTexto = arqDet.diseno_tecnico_alto_y_bajo_nivel
-        ? ["Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel, "Agentes, IA y MLOps: " + (arqDet.sistemas_agenticos_ia_y_mlops || ""), "Procesamiento de Datos: " + (arqDet.procesamiento_datos_y_gobernanza || "")].filter(Boolean).join("\n\n")
-        : (propuestaActual.arquitectura_tecnica_detallada || "");
+      var arqTexto = [
+        arqDet.diseno_tecnico_alto_y_bajo_nivel ? ("Diseño Técnico: " + arqDet.diseno_tecnico_alto_y_bajo_nivel) : (propuestaActual.arquitectura_tecnica_detallada || ""),
+        propuestaActual.detalle_implementacion_consultoria ? ("Implementación: " + propuestaActual.detalle_implementacion_consultoria) : "",
+        propuestaActual.detalle_soporte_consultoria ? ("Soporte: " + propuestaActual.detalle_soporte_consultoria) : "",
+        arqDet.sistemas_agenticos_ia_y_mlops ? ("ML Predictivo / Motor: " + arqDet.sistemas_agenticos_ia_y_mlops) : ""
+      ].filter(Boolean).join("\n\n");
 
       document.getElementById("edit_titulo").value = propuestaActual.titulo_propuesta || "";
       document.getElementById("edit_resumen").value = propuestaActual.resumen_ejecutivo || "";
       document.getElementById("edit_arquitectura").value = arqTexto;
-      document.getElementById("edit_seguridad").value = arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "";
+
+      var gob = propuestaActual.gobernanza_y_recomendaciones || {};
+      var segParts = [
+        arqDet.ciberseguridad_zero_trust_y_cumplimiento || propuestaActual.esquema_ciberseguridad_aplicado || "",
+        gob.iso_27001 ? ("ISO/IEC 27001: " + gob.iso_27001) : "",
+        gob.iso_41001_y_togaf ? ("ISO 41001 y TOGAF: " + gob.iso_41001_y_togaf) : ""
+      ].filter(Boolean);
+      document.getElementById("edit_seguridad").value = segParts.join("\n\n");
+
+      var recBox = document.getElementById("bloqueRecomendacionesFinales");
+      if (recBox) {
+        var recs = Array.isArray(gob.recomendaciones_finales) ? gob.recomendaciones_finales : [];
+        recBox.innerHTML =
+          '<div class="font-bold" style="margin-bottom:4px;">Recomendaciones Finales de Consultoría</div>' +
+          (recs.length
+            ? '<ul style="margin:0;padding-left:18px;font-size:12px;color:#334155;">' + recs.map(function (r) { return "<li>" + escaparHtml(r) + "</li>"; }).join("") + "</ul>"
+            : '<div style="font-size:12px;color:#475569;">Validar licencias/pool, controles de seguridad y costos antes de ejecutar.</div>');
+      }
 
       var manual = propuestaActual.manual_instalacion || {};
       var guia = propuestaActual.guia_paso_a_paso_y_recomendacion || {};
@@ -2759,12 +2828,38 @@
           : "<li>Confirmar accesos, conectividad, inventarios y credenciales seguras antes de iniciar.</li>";
       }
 
+      var sinExpUl = document.getElementById("prop_pasos_sin_exp_ul");
+      if (sinExpUl) {
+        var sinExpList = Array.isArray(manual.pasos_sin_experiencia) ? manual.pasos_sin_experiencia : [];
+        sinExpUl.innerHTML = sinExpList.length
+          ? sinExpList.map(function (p) { return '<li style="margin-bottom:4px;">' + escaparHtml(p) + '</li>'; }).join("")
+          : "<li>Reunir datos básicos, confirmar acceso inicial, probar con un grupo pequeño y completar capacitación.</li>";
+      }
+
       var recEl = document.getElementById("prop_recomendacion_txt");
       var pasosUl = document.getElementById("prop_paso_a_paso_ul");
       if (recEl) recEl.textContent = manual.recomendacion_instalacion || guia.recomendacion || "";
       if (pasosUl) {
-        var pasos = Array.isArray(manual.pasos_instalacion) ? manual.pasos_instalacion : (Array.isArray(guia.paso_a_paso) ? guia.paso_a_paso : []);
-        pasosUl.innerHTML = pasos.length ? pasos.map(function (p) { return '<li style="margin-bottom:4px;">' + escaparHtml(p) + '</li>'; }).join("") : "<li>Sin pasos registrados.</li>";
+        var pasosEsp = Array.isArray(manual.pasos_especialista) ? manual.pasos_especialista : [];
+        var pasosBase = Array.isArray(manual.pasos_instalacion) ? manual.pasos_instalacion : (Array.isArray(guia.paso_a_paso) ? guia.paso_a_paso : []);
+        var pasosFinales = pasosEsp.length ? pasosEsp.concat(pasosBase) : pasosBase;
+        pasosUl.innerHTML = pasosFinales.length ? pasosFinales.map(function (p) { return '<li style="margin-bottom:4px;">' + escaparHtml(p) + '</li>'; }).join("") : "<li>Sin pasos registrados.</li>";
+      }
+
+      var capCont = document.getElementById("listaCapacitacionModulos");
+      if (capCont) {
+        var capArr = Array.isArray(propuestaActual.capacitacion_modulos) ? propuestaActual.capacitacion_modulos : (Array.isArray(manual.capacitacion_modulos) ? manual.capacitacion_modulos : []);
+        capCont.innerHTML = capArr.length ? capArr.map(function (c) {
+          return '<div style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;margin-top:5px;"><b>' + escaparHtml(c.modulo || "") + '</b> · <span style="color:#0284c7;font-weight:700;">' + escaparHtml(c.duracion || "") + '</span><div style="color:#475569;margin-top:2px;">' + escaparHtml(c.contenido || "") + '</div></div>';
+        }).join("") : "<div>Módulos prácticos de operación, seguridad y administración.</div>";
+      }
+
+      var cronCont = document.getElementById("listaCronogramaFases");
+      if (cronCont) {
+        var cronArr = Array.isArray(propuestaActual.cronograma_implementacion) ? propuestaActual.cronograma_implementacion : (Array.isArray(manual.cronograma_implementacion) ? manual.cronograma_implementacion : []);
+        cronCont.innerHTML = cronArr.length ? cronArr.map(function (f) {
+          return '<div style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;margin-top:5px;"><b>' + escaparHtml(f.fase || "") + '</b> · <span style="color:#059669;font-weight:700;">' + escaparHtml(f.duracion || "") + '</span><div style="color:#334155;margin-top:2px;">' + escaparHtml(f.actividades || "") + '</div><div style="color:#64748b;font-size:11px;margin-top:2px;">Entregable: ' + escaparHtml(f.entregable || "") + '</div></div>';
+        }).join("") : "<div>Cronograma por fases con tiempos estimados.</div>";
       }
 
       var evo = propuestaActual.ml_predictivo_y_evolucion_herramientas || {};
