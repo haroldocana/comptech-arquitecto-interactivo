@@ -787,6 +787,23 @@
             </div>
           </div>
 
+          <div class="sub-box sub-blue" style="margin-bottom:12px;">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="font-bold">Asignación de Licencias y Gemini</span>
+              <select id="modo_asignacion_licencias" onchange="alternarModoAsignacionLicencias()" style="width:auto;padding:5px 9px;font-size:11.5px;">
+                <option value="ml_proporcional" selected>Proporcional Automático (ML según tipo de proyecto)</option>
+                <option value="manual_por_usuario">Manual por Usuario / Colaborador</option>
+              </select>
+            </div>
+            <div id="bloqueAsignacionManualUsuarios" class="hidden">
+              <div class="flex-between" style="margin-bottom:6px;">
+                <span style="font-size:11px;color:#334155;">Asigna cada licencia de Workspace y si lleva Gemini:</span>
+                <button type="button" class="btn-add" onclick="agregarFilaAsignacionManual()">+ Agregar Usuario</button>
+              </div>
+              <div id="listaAsignacionesManuales"></div>
+            </div>
+          </div>
+
           <div id="bloqueCalibracionMargen" class="sub-box sub-emerald">
             <div class="flex-between" style="margin-bottom:6px;">
               <span class="font-bold" style="display:inline-flex;align-items:center;gap:6px;color:#065f46;">
@@ -1192,15 +1209,15 @@
           </div>
 
           <div id="bloqueRepartoLicenciasCaso" class="white-box hidden">
-            <div class="font-bold" style="margin-bottom:6px;">Reparto Automático de Licencias y Complementos por Caso</div>
+            <div class="font-bold" style="margin-bottom:6px;">Reparto de Licencias y Complementos por Caso / Usuario</div>
             <div id="resumenRepartoLicenciasTxt" style="font-size:11.5px;color:#334155;margin-bottom:8px;"></div>
             <div class="table-wrap" style="margin-bottom:0;">
               <table>
                 <thead>
                   <tr>
-                    <th>Caso / Equipo</th>
+                    <th>Caso / Equipo / Usuario</th>
                     <th class="text-right">Licencias</th>
-                    <th>Starter / Standard</th>
+                    <th>Starter / Standard / Plan</th>
                     <th class="text-right">Gemini</th>
                     <th>Flujo / Automatización</th>
                   </tr>
@@ -1609,6 +1626,56 @@
         .replace(/'/g, "&#39;");
     }
 
+    function alternarModoAsignacionLicencias() {
+      var sel = document.getElementById("modo_asignacion_licencias");
+      var box = document.getElementById("bloqueAsignacionManualUsuarios");
+      if (!sel || !box) return;
+      if (sel.value === "manual_por_usuario") {
+        box.classList.remove("hidden");
+        if (!document.querySelector("#listaAsignacionesManuales .asig-manual-row")) {
+          agregarFilaAsignacionManual({ usuario_o_equipo: "Usuario 1", plan_workspace: "Business Standard", licencias_workspace: 1, licencia_gemini: true });
+        }
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function agregarFilaAsignacionManual(init) {
+      var o = init || {};
+      var cont = document.getElementById("listaAsignacionesManuales");
+      if (!cont) return;
+      var div = document.createElement("div");
+      div.className = "step-item asig-manual-row";
+      div.innerHTML =
+        '<div class="row-2" style="margin-bottom:6px;">' +
+          '<div><label class="field-label">Usuario / Rol</label><input type="text" class="am-usr" value="' + escaparHtml(o.usuario_o_equipo || "") + '" placeholder="Nombre o rol" /></div>' +
+          '<div><label class="field-label">Plan Workspace</label><select class="am-plan">' +
+            '<option value="Business Starter"' + (o.plan_workspace === "Business Starter" ? " selected" : "") + '>Business Starter</option>' +
+            '<option value="Business Standard"' + ((o.plan_workspace || "Business Standard") === "Business Standard" ? " selected" : "") + '>Business Standard</option>' +
+            '<option value="Business Plus"' + (o.plan_workspace === "Business Plus" ? " selected" : "") + '>Business Plus</option>' +
+          '</select></div>' +
+        '</div>' +
+        '<div class="flex-between" style="margin-bottom:0;">' +
+          '<label class="check-card" style="padding:5px 8px;"><input type="checkbox" class="am-gem"' + (o.licencia_gemini ? " checked" : "") + ' /><span>Incluye Gemini</span></label>' +
+          '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<input type="number" min="1" class="am-cant input-sm" value="' + (parseInt(o.licencias_workspace, 10) || 1) + '" />' +
+            '<button type="button" class="btn-remove" onclick="this.closest(\'.asig-manual-row\').remove()">Quitar</button>' +
+          '</div>' +
+        '</div>';
+      cont.appendChild(div);
+    }
+
+    function obtenerAsignacionesManuales() {
+      return Array.from(document.querySelectorAll("#listaAsignacionesManuales .asig-manual-row")).map(function (row) {
+        return {
+          usuario_o_equipo: (row.querySelector(".am-usr") && row.querySelector(".am-usr").value.trim()) || "Usuario",
+          plan_workspace: (row.querySelector(".am-plan") && row.querySelector(".am-plan").value) || "Business Standard",
+          licencias_workspace: parseInt(row.querySelector(".am-cant") && row.querySelector(".am-cant").value, 10) || 1,
+          licencia_gemini: Boolean(row.querySelector(".am-gem") && row.querySelector(".am-gem").checked)
+        };
+      });
+    }
+
     function marcarBloqueNoAplica(bloque) {
       if (bloque === "migracion") {
         if (document.getElementById("mig_origen")) document.getElementById("mig_origen").value = "";
@@ -1661,7 +1728,7 @@
         if (modPrinc) modPrinc.value = "Módulo 6: Licenciamiento y Migración Workspace / M365";
         if (paso1) paso1.value = "Módulo 4: Migración a Google Workspace";
         if (usuariosInp) usuariosInp.value = "18";
-        if (poolInp) poolInp.value = "18 licencias Google Workspace (9 Business Starter, 9 Business Standard) + pool/asistencia acotada";
+        if (poolInp) poolInp.value = "18 licencias Google Workspace (9 Business Starter, 9 Business Standard) + 9 licencias Gemini";
         if (tipoConsumoGcp) tipoConsumoGcp.value = "Consumo GCP bajo y controlado (presupuesto ajustado / HITL)";
         if (herrInp) herrInp.value = "Google Workspace, Gemini";
         if (ciberSolInp) ciberSolInp.value = "";
@@ -1672,9 +1739,9 @@
         if (document.getElementById("mig_correo_licencias")) document.getElementById("mig_correo_licencias").value = "Renovación / asignación de licencias Google Workspace";
         if (document.getElementById("mig_buzones_licencias")) document.getElementById("mig_buzones_licencias").value = "18";
         if (ctxInp) {
-          ctxInp.value = "Renovación de licencias de Google Workspace (9 Business Starter y 9 Business Standard) con automatización económica por equipo y presupuesto ajustado con validación humana.";
+          ctxInp.value = "Renovación de 18 licencias de Google Workspace (9 Business Starter y 9 Business Standard) y 9 licencias de Gemini con automatización económica por equipo y presupuesto ajustado con validación humana (HITL).";
         }
-        if (descEl) descEl.textContent = "Prepara 18 licencias de Google Workspace (9 Starter, 9 Standard), enfoque de presupuesto ajustado por equipo y desactiva módulos pesados no solicitados.";
+        if (descEl) descEl.textContent = "Prepara 18 licencias de Google Workspace (9 Starter, 9 Standard), 9 licencias de Gemini y desactiva módulos pesados no solicitados.";
       } else if (casoKey === "combinado_agentes_ciber_migracion") {
         seleccionarModoGeneracion("guiado_por_modulo");
         if (presetChk) presetChk.checked = false;
@@ -1746,6 +1813,9 @@
       propuestaActual = null;
       if (document.getElementById("btnGuardarEdicion")) document.getElementById("btnGuardarEdicion").classList.add("hidden");
       if (document.getElementById("caso_negocio_preconfig")) document.getElementById("caso_negocio_preconfig").value = "personalizado";
+      if (document.getElementById("modo_asignacion_licencias")) document.getElementById("modo_asignacion_licencias").value = "ml_proporcional";
+      if (document.getElementById("listaAsignacionesManuales")) document.getElementById("listaAsignacionesManuales").innerHTML = "";
+      alternarModoAsignacionLicencias();
       if (document.getElementById("cliente_nombre")) document.getElementById("cliente_nombre").value = "";
       if (document.getElementById("usuario_nombre")) document.getElementById("usuario_nombre").value = "";
       if (document.getElementById("usuario_cargo")) document.getElementById("usuario_cargo").value = "";
@@ -2481,6 +2551,7 @@
         usuario_cargo: document.getElementById("usuario_cargo").value || "",
         modalidad_proyecto: document.getElementById("modalidad_proyecto").value || "",
         modo_generacion: document.getElementById("modo_generacion").value || "guiado_por_modulo",
+        modo_asignacion_licencias: (document.getElementById("modo_asignacion_licencias") && document.getElementById("modo_asignacion_licencias").value) || "ml_proporcional",
         es_preset_orientativo: Boolean(document.getElementById("es_preset_orientativo").checked),
         llave_en_mano: Boolean(document.getElementById("llave_en_mano").checked),
         tipo_proyecto_gitlab: document.getElementById("tipo_proyecto_gitlab").value || "",
@@ -2869,7 +2940,7 @@
           return id + '{"' + _limpiarTextoMermaidSimple(lbl, 44) + '"}';
         });
         s = s.replace(/([A-Za-z0-9_]+)\s*\(([^)]*)\)/g, function (_, id, lbl) {
-          return id + '("' + _limpiar_textoMermaidSimple(lbl, 44) + '")';
+          return id + '("' + _limpiarTextoMermaidSimple(lbl, 44) + '")';
         });
         s = s.replace(/-->\s*\|([^|]*)\|/g, function (_, edgeLbl) {
           return '-->|"' + _limpiarTextoMermaidSimple(edgeLbl, 24) + '"|';
@@ -2930,11 +3001,17 @@
         var res = await mermaid.render(prefijo + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000), limpio);
         cont.innerHTML = res.svg || "";
       } catch (e) {
-        var preErr = document.createElement("pre");
-        preErr.style.color = "#991b1b";
-        preErr.style.whiteSpace = "pre-wrap";
-        preErr.textContent = limpio;
-        cont.appendChild(preErr);
+        var fallbackLr =
+          "flowchart LR\n" +
+          '  A["1. Empezar y Licencias"] --> B["2. Aprobar y HITL"]\n' +
+          '  B --> C["3. Flujos por Caso"]\n' +
+          '  C --> D["4. Capacitacion y Cierre"]';
+        try {
+          var r2 = await mermaid.render(prefijo + "_fb_" + Date.now() + "_" + Math.floor(Math.random() * 1000), fallbackLr);
+          cont.innerHTML = r2.svg || "";
+        } catch (e2) {
+          cont.textContent = limpio;
+        }
       }
     }
 
@@ -3120,7 +3197,7 @@
       tbodyEl.innerHTML = items.map(function (it) {
         var st = Number(it.licencias_business_starter || 0);
         var sd = Number(it.licencias_business_standard || 0);
-        var tierStr = (st || sd) ? (st + " Starter / " + sd + " Standard") : "Según plan";
+        var tierStr = (st || sd) ? (st + " Starter / " + sd + " Standard") : (it.plan_workspace || "Según plan");
         return (
           "<tr>" +
             '<td class="font-bold">' + escaparHtml(it.caso_o_area || "") + "</td>" +
@@ -3347,6 +3424,10 @@
         if (data.horizonte_meses) document.getElementById("horizonte_meses").value = data.horizonte_meses;
         var sol = data.solicitud || {};
         if (sol.modo_generacion) seleccionarModoGeneracion(sol.modo_generacion);
+        if (sol.modo_asignacion_licencias && document.getElementById("modo_asignacion_licencias")) {
+          document.getElementById("modo_asignacion_licencias").value = sol.modo_asignacion_licencias;
+          alternarModoAsignacionLicencias();
+        }
         if (sol.modulo_principal && document.getElementById("modulo_principal")) document.getElementById("modulo_principal").value = sol.modulo_principal;
         if (sol.contexto_cliente && document.getElementById("contexto_cliente")) document.getElementById("contexto_cliente").value = sol.contexto_cliente;
         if (Array.isArray(sol.herramientas_seleccionadas) && document.getElementById("herramientas_seleccionadas_input")) {
@@ -3431,6 +3512,8 @@
       var margenSugerido = inpSug && inpSug.value !== "" ? parseInt(inpSug.value, 10) : calibracionActual.margen_sugerido_pct;
 
       var modoGen = (document.getElementById("modo_generacion") && document.getElementById("modo_generacion").value) || "guiado_por_modulo";
+      var modoAsigLic = (document.getElementById("modo_asignacion_licencias") && document.getElementById("modo_asignacion_licencias").value) || "ml_proporcional";
+      var asigManuales = obtenerAsignacionesManuales();
       var esPreset = Boolean(document.getElementById("es_preset_orientativo") && document.getElementById("es_preset_orientativo").checked);
       var llaveMano = Boolean(document.getElementById("llave_en_mano") && document.getElementById("llave_en_mano").checked);
       var tipoGitlab = (document.getElementById("tipo_proyecto_gitlab") && document.getElementById("tipo_proyecto_gitlab").value) || "";
@@ -3463,6 +3546,8 @@
         usuario_cargo: document.getElementById("usuario_cargo").value.trim(),
         modalidad_proyecto: document.getElementById("modalidad_proyecto").value,
         modo_generacion: modoGen,
+        modo_asignacion_licencias: modoAsigLic,
+        asignaciones_manuales_licencias: asigManuales,
         es_preset_orientativo: esPreset,
         llave_en_mano: llaveMano,
         tipo_proyecto_gitlab: tipoGitlab,
@@ -3611,6 +3696,7 @@
 
     aplicarIdentidadMarcaHeader();
     sincronizarTarjetaModalidad();
+    alternarModoAsignacionLicencias();
     pintarMlStateEnFormulario();
     aplicarMarcaEspecifica();
     renderizarPaso2Preguntas((document.getElementById("paso1_modulo") && document.getElementById("paso1_modulo").value) || "Módulo 1: IA & Plataformas Agénticas");
