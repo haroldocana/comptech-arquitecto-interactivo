@@ -286,6 +286,13 @@ class ParametroModuloStackItem(BaseModel):
     lenguajes_frameworks_y_mlops: str = ""
 
 
+class AsignacionManualUsuarioItem(BaseModel):
+    usuario_o_equipo: str = ""
+    plan_workspace: str = "Business Standard"
+    licencias_workspace: int = 1
+    licencia_gemini: bool = False
+
+
 class AgenteIAInputItem(BaseModel):
     nombre_arquetipo: str = "Agente de Automatización"
     objetivo_automatizacion: str = "Automatización objetiva y medible de flujo operativo"
@@ -346,6 +353,8 @@ class SolicitudConsultoria(BaseModel):
     usuario_cargo: Optional[str] = ""
     modalidad_proyecto: Optional[str] = "Greenfield (1.0x)"
     modo_generacion: Optional[str] = "guiado_por_modulo"
+    modo_asignacion_licencias: Optional[str] = "ml_proporcional"
+    asignaciones_manuales_licencias: List[AsignacionManualUsuarioItem] = Field(default_factory=list)
     es_preset_orientativo: bool = False
     llave_en_mano: bool = False
     tipo_proyecto_gitlab: Optional[str] = ""
@@ -854,30 +863,26 @@ def _es_renovacion_sin_migracion(req: SolicitudConsultoria) -> bool:
 
 
 def _solicita_ia_o_ml_explicito(req: SolicitudConsultoria) -> bool:
+    """Devuelve True solo cuando se solicitan predicciones/inferencias ML o un objetivo predictivo explícito."""
     mlp = req.parametros_ml_predictivo or ParametrosMLPredictivoInput()
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
     if (mlp.volumen_predicciones_mes and mlp.volumen_predicciones_mes > 0) or (
         ml_p.volumen_inferencias_mes and ml_p.volumen_inferencias_mes > 0
     ):
         return True
-    if req.agentes_ia:
+    obj_ml = (mlp.variable_o_evento_objetivo or "").strip().lower()
+    if obj_ml and obj_ml != "no aplica":
         return True
     for cfg in (req.configuracion_por_modulo or []):
-        if (cfg.modelos_ia_y_ml or "").strip() or (cfg.lenguajes_frameworks_y_mlops or "").strip():
+        if (cfg.lenguajes_frameworks_y_mlops or "").strip():
             return True
     campos = [
         req.modelos_ml_base or "",
         req.lenguajes_frameworks_base or "",
         req.modelos_y_stack_preferidos or "",
-        req.acoplamientos_voz_y_canales or "",
     ]
     blob = " ".join(campos).lower()
-    if "no aplica" in blob and not any(k in blob for k in ("vertex", "langgraph", "crewai", "mcp", "mlops", "predictivo", "dialogflow", "vapi")):
-        return False
-    return any(
-        k in blob
-        for k in ("langgraph", "crewai", "mcp", "vertex ai", "mlops", "predictivo", "dialogflow", "vapi")
-    )
+    return any(k in blob for k in ("vertex ai", "mlops", "predictivo", "data drift"))
 
 
 def analizar_casos_uso_agenticos(req: SolicitudConsultoria) -> dict[str, Any]:
@@ -1113,15 +1118,82 @@ def _distribuir_enteros_proporcional(total: int, pesos: list[float]) -> list[int
     return base
 
 
+def _pesos_por_tipo_proyecto(req: SolicitudConsultoria, areas: list[dict[str, Any]]) -> list[float]:
+    """Ajusta los pesos proporcionales según el tipo de proyecto y las áreas detectadas."""
+    pesos = [float(a.get("peso") or 1.0) for a in areas]
+    mod_p = (req.modulo_principal or "").lower()
+    ctx = (req.contexto_cliente or "").lower()
+
+    if len(areas) > 1 and max(pesos) - min(pesos) < 1e-6:
+        ajustados: list[float] = []
+        for a in areas:
+            nom = (a.get("departamento") or "").lower()
+            w = 1.0
+            if "técnic" in nom or "tecnic" in nom or "arquitect" in nom or "ingenier" in nom:
+                w = 1.25
+            elif "legal" in nom:
+                w = 0.90
+            elif "comunic" in nom or "mercadeo" in nom or "social" in nom:
+                w = 0.85
+            if "migrac" in mod_p or "migrac" in ctx:
+                w *= 1.10 if ("técnic" in nom or "ti " in nom) else 0.95
+            ajustados.append(w)
+        return ajustados
+    return pesos
+
+
 def construir_distribucion_licencias_por_caso(
     req: SolicitudConsultoria,
     areas_detectadas: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Distribuye automáticamente licencias de Google Workspace y Gemini entre los casos/áreas solicitados."""
+    """Distribuye licencias de Workspace y Gemini de forma manual por usuario o proporcional por ML."""
+    modo_asig = (req.modo_asignacion_licencias or "ml_proporcional").strip().lower()
+    manuales = req.asignaciones_manuales_licencias or []
+
+    if modo_asig == "manual_por_usuario" and manuales:
+        items_manuales: list[dict[str, Any]] = []
+        tot_ws = 0
+        tot_gem = 0
+        tot_st = 0
+        tot_sd = 0
+        for idx, m in enumerate(manuales, start=1):
+            cant_ws = max(0, int(m.licencias_workspace or 0))
+            tiene_gem = 1 if m.licencia_gemini else 0
+            plan_low = (m.plan_workspace or "").lower()
+            st = cant_ws if "starter" in plan_low else 0
+            sd = cant_ws if "standard" in plan_low else 0
+            tot_ws += cant_ws
+            tot_gem += tiene_gem
+            tot_st += st
+            tot_sd += sd
+            items_manuales.append({
+                "caso_o_area": (m.usuario_o_equipo or f"Usuario/Asignación #{idx}").strip(),
+                "plan_workspace": m.plan_workspace or "Estándar",
+                "licencias_workspace_total": cant_ws,
+                "licencias_business_starter": st,
+                "licencias_business_standard": sd,
+                "licencias_gemini": tiene_gem,
+                "proceso_y_automatizacion": f"Asignación manual ({m.plan_workspace})" + (" + Gemini" if tiene_gem else ""),
+            })
+        resumen = " | ".join(
+            f"{x['caso_o_area']}: {x['licencias_workspace_total']} lic. ({x['plan_workspace']})"
+            + (", 1 Gemini" if x["licencias_gemini"] else "")
+            for x in items_manuales
+        )
+        return {
+            "modo_asignacion": "manual_por_usuario",
+            "total_usuarios_o_licencias": tot_ws,
+            "total_licencias_business_starter": tot_st,
+            "total_licencias_business_standard": tot_sd,
+            "total_licencias_gemini": tot_gem,
+            "desglose_por_caso": items_manuales,
+            "resumen_reparto": resumen,
+        }
+
     areas = areas_detectadas or [
         {"departamento": "Alcance General del Proyecto", "peso": 1.0, "proceso_y_automatizacion": ""}
     ]
-    pesos = [float(a.get("peso") or 0.0) for a in areas]
+    pesos = _pesos_por_tipo_proyecto(req, areas)
     total_usuarios = max(1, int(req.usuarios_estimados or 18))
 
     blob = " ".join([
@@ -1153,6 +1225,7 @@ def construir_distribucion_licencias_por_caso(
     for i, ar in enumerate(areas):
         items_por_caso.append({
             "caso_o_area": ar.get("departamento") or f"Caso {i + 1}",
+            "plan_workspace": "Starter / Standard" if tiene_9_starter_9_standard else "Según plan",
             "licencias_workspace_total": workspace_por_area[i],
             "licencias_business_starter": starter_por_area[i],
             "licencias_business_standard": standard_por_area[i],
@@ -1174,7 +1247,10 @@ def construir_distribucion_licencias_por_caso(
         resumen_partes.append(f"{it['caso_o_area']}: {', '.join(detalle_lic)}")
 
     return {
+        "modo_asignacion": "ml_proporcional",
         "total_usuarios_o_licencias": sum(workspace_por_area),
+        "total_licencias_business_starter": sum(starter_por_area),
+        "total_licencias_business_standard": sum(standard_por_area),
         "total_licencias_gemini": gemini_total,
         "desglose_por_caso": items_por_caso,
         "resumen_reparto": " | ".join(resumen_partes),
@@ -1239,7 +1315,7 @@ def detectar_casos_y_areas_proyecto(
     )
 
     ag_info = analizar_casos_uso_agenticos(req)
-    tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req) or bool(ag_info.get("tiene_casos_agenticos"))
+    tiene_ml_predictivo = _solicita_ia_o_ml_explicito(req)
 
     flujos_info = extraer_flujos_desde_config_e_informe(req, inf)
     areas_detectadas: list[dict[str, Any]] = [
@@ -1349,7 +1425,7 @@ def _construir_mermaid_por_caso(
             '  classDef verde fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#0F172A;'
         )
 
-    if not raw_flujo.strip():
+    if not raw_flujo.strip() or len(flujo_limpio.splitlines()) > 14:
         if det.get("tiene_migracion"):
             flujo_limpio = (
                 "flowchart LR\n"
@@ -1985,6 +2061,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         tco_base=tco_base,
         tco_blindado=tco_blindado_todo_margen,
         factor_margen=factor_margen,
+        areas_base=det.get("areas_detectadas") or [],
     )
 
     ml_p = req.parametros_mlops or ParametrosMLOpsInput()
@@ -2184,6 +2261,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         "usuario_nombre": req.usuario_nombre or "",
         "usuario_cargo": req.usuario_cargo or "",
         "modo_generacion": modo,
+        "modo_asignacion_licencias": reparto_licencias.get("modo_asignacion", "ml_proporcional"),
         "es_preset_orientativo": req.es_preset_orientativo,
         "llave_en_mano": bool(req.llave_en_mano),
         "tipo_proyecto_gitlab": tipo_gl or None,
@@ -2212,6 +2290,7 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
     return {
         "horizonte_meses": meses,
         "modo_generacion": modo,
+        "modo_asignacion_licencias": reparto_licencias.get("modo_asignacion", "ml_proporcional"),
         "es_preset_orientativo": req.es_preset_orientativo,
         "llave_en_mano": bool(req.llave_en_mano),
         "tipo_proyecto_gitlab": tipo_gl or None,
@@ -2259,7 +2338,8 @@ def _expandir_y_recalcular(raw: dict[str, Any], req: SolicitudConsultoria) -> di
         },
         "dimensionamiento_estructurado": {
             "resumen_dimensionamiento": (
-                f"Modo: {modo} | Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
+                f"Modo: {modo} | Licencias: {reparto_licencias.get('modo_asignacion')} | "
+                f"Llave en mano: {'Sí' if req.llave_en_mano else 'No'} | "
                 f"Usuarios/Asientos: {req.usuarios_estimados} | Horizonte: {meses}m | "
                 f"Hora servicio: ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr"
             ),
@@ -2368,6 +2448,7 @@ def generar_propuesta_ia(req: SolicitudConsultoria, incluir_imagenes: bool = Fal
     prompt_usuario = f"""
     Tarifa de Referencia por Hora de Servicio: ${TARIFA_HORA_SERVICIO_USD:,.2f} USD/hora
     Modo de Generación: {modo} (guiado_por_modulo | un_clic_ecosistema | solo_licencias)
+    Modo de Asignación de Licencias: {req.modo_asignacion_licencias or "ml_proporcional"}
     Es Preset Orientativo (sin especialista): {"Sí (mantener alcance acotado y costo contenido)" if req.es_preset_orientativo else "No"}
     Solución Llave en Mano (integración completa de lo seleccionado): {"Sí" if req.llave_en_mano else "No"}
     Escenario GitLab / Repositorios: {tipo_gl or "No especificado"} · Incluir ciberseguridad/AppSec en GitLab: {"Sí" if con_ciber_gl else "No"}
@@ -2876,11 +2957,11 @@ def evaluar_licitacion_y_tdr_ia(
         {limpio_txt[:35000]}
 
         Instrucciones:
-1. Evalúa los requerimientos Técnicos, Legales y Financieros y los ítems de TDR.
-2. Redacta "analisis_evaluacion" y clasifica cada ítem en "Cumple", "Cumple Parcial" o "No Cumple", indicando qué marca adicional se sugiere si hay brecha, las horas de servicio estimadas (a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) y el costo estimado en USD.
-3. Redacta el "pliego_presentacion_tecnico" formal y estructurado.
-4. Genera "diagrama_ejecucion_mermaid" en formato flowchart LR limpio con el flujo que se ejecutará.
-5. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
+        1. Evalúa los requerimientos Técnicos, Legales y Financieros y los ítems de TDR.
+        2. Redacta "analisis_evaluacion" y clasifica cada ítem en "Cumple", "Cumple Parcial" o "No Cumple", indicando qué marca adicional se sugiere si hay brecha, las horas de servicio estimadas (a ${TARIFA_HORA_SERVICIO_USD:,.2f}/hr) y el costo estimado en USD.
+        3. Redacta el "pliego_presentacion_tecnico" formal y estructurado.
+        4. Genera "diagrama_ejecucion_mermaid" en formato flowchart LR limpio con el flujo que se ejecutará.
+        5. Usa nombres oficiales en inglés para Google Cloud, AWS y Azure y los estándares ISO/IEC 27001, ISO 41001 y TOGAF.
         """
         cfg = types.GenerateContentConfig(
             system_instruction=(
